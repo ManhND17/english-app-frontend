@@ -1,4 +1,4 @@
-# DigiWorld Admin / Teacher Frontend
+# English App Admin / Teacher Frontend
 
 Base frontend cho hệ thống English App trong `D:\DATN`, dùng cùng hướng tiếp cận với `D:\VTIT\digiworld\dgw-fe`: React 18, TypeScript, Vite, React Router và Lucide icons.
 

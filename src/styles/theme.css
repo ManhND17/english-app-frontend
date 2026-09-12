@@ -1,4 +1,4 @@
-/* Shared DigiWorld visual language from D:\VTIT\digiworld\dgw-fe */
+/* English App theme, following the existing dgw-fe visual language */
 :root{--green:#e03e00;--deep:#111625;--mint:#fff4ed;--line:#e2e8f0;--muted:#64748b}
 body{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;background:#f8fafc}
 .sidebar{background:linear-gradient(180deg,#111625 0%,#0a0e1a 100%);border-right-color:rgba(255,255,255,.08);color:#fff}
