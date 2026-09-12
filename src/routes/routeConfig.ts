@@ -1,0 +1,11 @@
+import type { Role } from '../types'
+
+export const routes = [
+  { path: '/dashboard', label: 'Tổng quan', roles: ['ADMIN', 'TEACHER'] as Role[] },
+  { path: '/courses', label: 'Khóa học', roles: ['ADMIN', 'TEACHER'] as Role[] },
+  { path: '/students', label: 'Học viên', roles: ['ADMIN', 'TEACHER'] as Role[] },
+  { path: '/assignments', label: 'Bài tập & chấm điểm', roles: ['TEACHER'] as Role[] },
+  { path: '/users', label: 'Người dùng', roles: ['ADMIN'] as Role[] },
+  { path: '/questions', label: 'Ngân hàng câu hỏi', roles: ['ADMIN'] as Role[] },
+  { path: '/ipa', label: 'Phát âm IPA', roles: ['ADMIN'] as Role[] },
+]

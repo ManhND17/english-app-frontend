@@ -1,0 +1,9 @@
+/* Shared DigiWorld visual language from D:\VTIT\digiworld\dgw-fe */
+:root{--green:#e03e00;--deep:#111625;--mint:#fff4ed;--line:#e2e8f0;--muted:#64748b}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;background:#f8fafc}
+.sidebar{background:linear-gradient(180deg,#111625 0%,#0a0e1a 100%);border-right-color:rgba(255,255,255,.08);color:#fff}
+.brand-mark{background:#e03e00;border-radius:8px}.brand strong{color:#f8fafc;font-family:inherit}.brand span{color:rgba(253,186,116,.85)}.workspace-label{color:rgba(203,213,225,.55)}
+.nav-item{color:rgba(226,232,240,.75);border-radius:8px;font-family:inherit}.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}.nav-item.active{background:linear-gradient(135deg,#e03e00 0%,#c23300 100%);color:#fff;box-shadow:0 4px 14px rgba(224,62,0,.4)}.nav-count{background:rgba(255,255,255,.18);color:#fff}
+.help-card{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}.help-card strong{color:#f8fafc}.help-card p{color:rgba(203,213,225,.7)}.help-card button,.text-button{color:#e03e00}.help-icon{background:rgba(224,62,0,.18);color:#fb986c}
+.page-heading h1,.panel-head h2{font-family:inherit;color:#0f172a}.page-heading h1 span{color:#e03e00}.primary{background:#e03e00;border-radius:6px;font-family:inherit}.primary:hover{background:#c23300}.stat-card,.panel{border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.tone-0,.tone-1,.tone-2,.tone-3{background:#fff4ed;color:#e03e00}.course-dot,.quick-icon{background:#fff4ed;color:#e03e00}.progress-track i{background:#e03e00}.course-progress>b,.status.success{color:#16a34a}
