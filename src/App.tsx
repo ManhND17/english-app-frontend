@@ -1,47 +1,190 @@
-import { useMemo, useState } from 'react'
-import { Bell, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, ClipboardList, GraduationCap, LayoutDashboard, LogOut, Menu, Search, Settings, ShieldCheck, Sparkles, Users, X } from 'lucide-react'
-import type { Course, NavItem, Role } from './types'
-import CourseList from './pages/CourseList'
-
-const nav: NavItem[] = [
-  { label: 'Tổng quan', icon: 'dashboard', path: 'dashboard' },
-  { label: 'Khóa học', icon: 'courses', path: 'courses' },
-  { label: 'Học viên', icon: 'students', path: 'students', roles: ['ADMIN', 'TEACHER'] },
-  { label: 'Bài tập & chấm điểm', icon: 'assignments', path: 'assignments', roles: ['TEACHER'] },
-  { label: 'Người dùng', icon: 'users', path: 'users', roles: ['ADMIN'] },
-  { label: 'Ngân hàng câu hỏi', icon: 'questions', path: 'questions', roles: ['ADMIN'] },
-  { label: 'Phát âm IPA', icon: 'ipa', path: 'ipa', roles: ['ADMIN'] },
-]
-const courses: Course[] = [
-  { id: 1, name: 'English Foundation A1', description: 'Nền tảng tiếng Anh cho người mới bắt đầu', cefrTarget: 'A1', isActive: true, students: 128, progress: 72 },
-  { id: 2, name: 'Everyday English A2', description: 'Giao tiếp tiếng Anh trong đời sống hằng ngày', cefrTarget: 'A2', isActive: true, students: 96, progress: 54 },
-  { id: 3, name: 'Business Communication B1', description: 'Tiếng Anh giao tiếp trong môi trường công sở', cefrTarget: 'B1', isActive: false, students: 64, progress: 31 },
-]
-
-function Icon({ name }: { name: string }) { const props = { size: 18, strokeWidth: 1.9 }; const map: Record<string, JSX.Element> = { dashboard: <LayoutDashboard {...props}/>, courses: <BookOpen {...props}/>, students: <GraduationCap {...props}/>, assignments: <ClipboardList {...props}/>, users: <Users {...props}/>, questions: <CircleHelp {...props}/>, ipa: <Sparkles {...props}/> }; return map[name] || <Settings {...props}/> }
+import { FormEvent, useEffect, useState } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
+import { forgotPassword as requestPasswordReset, login } from './services/authService'
+import MessageComponent from './components/MessageComponent'
+import DashboardPage from './pages/DashboardPage'
 
 export default function App() {
-  const [role, setRole] = useState<Role>('ADMIN'); const [page, setPage] = useState('dashboard'); const [sidebarOpen, setSidebarOpen] = useState(false)
-  const items = useMemo(() => nav.filter(item => !item.roles || item.roles.includes(role)), [role])
-  const current = items.find(item => item.path === page) || items[0]
-  const isTeacher = role === 'TEACHER'
-  return <div className="app-shell">
-    <aside className={`sidebar ${sidebarOpen ? 'is-open' : ''}`}><div className="brand"><div className="brand-mark">E</div><div><strong>English App</strong><span>Learning workspace</span></div><button className="mobile-close" onClick={() => setSidebarOpen(false)}><X size={18}/></button></div>
-      <div className="workspace-label">WORKSPACE</div><nav>{items.map(item => <button className={current.path === item.path ? 'nav-item active' : 'nav-item'} key={item.path} onClick={() => { setPage(item.path); setSidebarOpen(false) }}><Icon name={item.icon}/><span>{item.label}</span>{item.path === 'courses' && <span className="nav-count">3</span>}</button>)}</nav>
-      <div className="sidebar-bottom"><button className="nav-item"><Settings size={18}/><span>Cài đặt</span></button></div>
-    </aside>
-    <main className="main"><header className="topbar"><button className="menu-button" onClick={() => setSidebarOpen(true)}><Menu size={20}/></button><div className="breadcrumb"><span>Workspace</span><ChevronRight size={15}/><strong>{current.label}</strong></div><div className="top-actions"><div className="role-switch"><ShieldCheck size={15}/><select value={role} onChange={e => { setRole(e.target.value as Role); setPage('dashboard') }}><option value="ADMIN">Quản trị viên</option><option value="TEACHER">Giáo viên</option></select></div><button className="icon-button notification"><Bell size={19}/><i/></button><div className="avatar">{isTeacher ? 'LH' : 'AM'}</div><div className="profile"><strong>{isTeacher ? 'Lê Hoàng' : 'Anh Minh'}</strong><span>{isTeacher ? 'Giáo viên' : 'Quản trị viên'}</span></div><ChevronDown size={16} className="muted"/></div></header>
-      <section className="content">{page === 'dashboard' ? <Dashboard isTeacher={isTeacher} onNavigate={setPage}/> : page === 'courses' ? <CourseList role={role}/> : <Placeholder page={current.label} isTeacher={isTeacher}/>}</section>
+  const [authenticated, setAuthenticated] = useState(Boolean(localStorage.getItem('english-app.accessToken')))
+  const [email, setEmail] = useState(localStorage.getItem('english-app.rememberedEmail') || '')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [remember, setRemember] = useState(Boolean(localStorage.getItem('english-app.rememberedEmail')))
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (window.location.pathname === '/dashboard') {
+      window.history.replaceState(null, '', '/')
+    }
+  }, [])
+
+  useEffect(() => {
+    const onSessionExpired = () => setAuthenticated(false)
+    window.addEventListener('english-app:session-expired', onSessionExpired)
+    return () => window.removeEventListener('english-app:session-expired', onSessionExpired)
+  }, [])
+
+  if (authenticated) return <DashboardPage onLogout={() => { localStorage.removeItem('english-app.accessToken'); localStorage.removeItem('english-app.refreshToken'); localStorage.removeItem('english-app.role'); localStorage.removeItem('english-app.fullName'); localStorage.removeItem('english-app.email'); setAuthenticated(false) }} />
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    setError('')
+    setNotice('')
+    setBusy(true)
+    try {
+      if (remember) {
+        localStorage.setItem('english-app.rememberedEmail', email)
+      } else {
+        localStorage.removeItem('english-app.rememberedEmail')
+      }
+      await login(email, password)
+      setAuthenticated(true)
+      window.location.href = '/'
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Đăng nhập thất bại')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function forgotPassword() {
+    if (!email) {
+      setError('Vui lòng nhập tên đăng nhập hoặc email trước')
+      return
+    }
+    setError('')
+    setNotice('')
+    setBusy(true)
+    try {
+      await requestPasswordReset(email)
+      setNotice('Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể gửi email khôi phục')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="login-page">
+      {/* Cột trái: Khối giới thiệu thương hiệu phong cách DigiWorld */}
+      <section className="login-showcase">
+        <header className="showcase-header">
+          <span className="brand-title">English App</span>
+          <span className="brand-subtitle">Enterprise English Learning Platform</span>
+        </header>
+
+        <div className="showcase-body">
+          <h1 className="showcase-heading">
+            Hệ thống quản lý và học tiếng Anh thông minh
+          </h1>
+          <p className="showcase-desc">
+            Xây dựng lộ trình học tập cá nhân hóa, quản lý bài giảng, luyện từ vựng - phát âm và theo dõi tiến độ học tập toàn diện — trên một nền tảng thống nhất.
+          </p>
+
+          <ul className="showcase-bullets">
+            <li>
+              <span className="bullet-dot" />
+              <span>Khóa học và lộ trình chuẩn hóa theo khung tham chiếu CEFR</span>
+            </li>
+            <li>
+              <span className="bullet-dot" />
+              <span>Ngân hàng từ vựng, phát âm IPA và bài tập tương tác thông minh</span>
+            </li>
+            <li>
+              <span className="bullet-dot" />
+              <span>Giao bài tập, kiểm tra và đánh giá năng lực học viên tự động</span>
+            </li>
+            <li>
+              <span className="bullet-dot" />
+              <span>Theo dõi tiến độ, thống kê hiệu suất học tập theo thời gian thực</span>
+            </li>
+          </ul>
+        </div>
+
+        <footer className="showcase-footer">
+          © English App Enterprise Platform — All rights reserved.
+        </footer>
+      </section>
+
+      {/* Cột phải: Thẻ Form Đăng nhập màu trắng nổi bật */}
+      <section className="login-panel">
+        <div className="login-card">
+          <h2 className="login-card-title">Đăng nhập</h2>
+
+          <form onSubmit={submit} className="login-form">
+            <div className="form-group">
+              <label htmlFor="account-input">Tài khoản</label>
+              <div className="input-field-wrap">
+                <input
+                  id="account-input"
+                  type="text"
+                  required
+                  autoComplete="username email"
+                  placeholder="Nhập tên đăng nhập"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="password-input">Mật khẩu</label>
+              <div className="input-field-wrap">
+                <input
+                  id="password-input"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  placeholder="Nhập mật khẩu"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  onClick={() => setShowPassword(v => !v)}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            <div className="login-actions-row">
+              <label className="remember-checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={e => setRemember(e.target.checked)}
+                />
+                <span>Ghi nhớ đăng nhập</span>
+              </label>
+
+              <button
+                type="button"
+                className="forgot-password-link"
+                onClick={forgotPassword}
+              >
+                Quên mật khẩu?
+              </button>
+            </div>
+
+            {error && <MessageComponent type="error" message={error} />}
+            {notice && <MessageComponent type="success" message={notice} />}
+
+            <button
+              type="submit"
+              className="login-primary-btn"
+              disabled={busy}
+            >
+              {busy ? 'Đang đăng nhập...' : 'Đăng nhập'}
+            </button>
+          </form>
+        </div>
+      </section>
     </main>
-  </div>
+  )
 }
-
-function Dashboard({ isTeacher, onNavigate }: { isTeacher: boolean; onNavigate: (page: string) => void }) { return <>
-  <div className="page-heading"><div><div className="eyebrow">THỨ NĂM, 12 THÁNG 9, 2026</div><h1>Chào buổi sáng, {isTeacher ? 'thầy Lê Hoàng' : 'Anh Minh'} <span>✦</span></h1><p>{isTeacher ? 'Cùng xem tình hình lớp học của thầy hôm nay.' : 'Đây là những gì đang diễn ra với English App hôm nay.'}</p></div><button className="primary" onClick={() => onNavigate('courses')}>+ {isTeacher ? 'Tạo bài tập' : 'Tạo khóa học'}</button></div>
-  <div className="stats-grid">{(isTeacher ? [['Khóa học đang dạy','04','+1 tháng này','book'],['Tổng học viên','288','+12.5%','students'],['Bài tập chờ chấm','18','Cần xử lý','assignments'],['Tỷ lệ hoàn thành','78.4%','+4.2% so với tháng trước','check']] : [['Tổng người dùng','1,248','+12.5% tháng này','users'],['Khóa học đang hoạt động','36','+4 tháng này','book'],['Học viên mới','86','+18.2% tháng này','students'],['Tỷ lệ hoàn thành','84.6%','+3.8% so với tháng trước','check']]).map(([label, value, note, icon], i) => <div className="stat-card" key={label}><div className={`stat-icon tone-${i}`}><Icon name={icon}/></div><div className="stat-copy"><span>{label}</span><strong>{value}</strong><small className={note.startsWith('+') ? 'positive' : ''}>{note}</small></div><div className="sparkline"><span style={{height: `${35+i*8}%`}}/><span style={{height: `${55-i*6}%`}}/><span style={{height: `${45+i*7}%`}}/><span style={{height: `${75-i*5}%`}}/><span style={{height: `${65+i*5}%`}}/></div></div>)}</div>
-  <div className="dashboard-grid"><div className="panel chart-panel"><div className="panel-head"><div><h2>Hoạt động học tập</h2><p>Lượt học viên hoạt động trong 7 ngày qua</p></div><select><option>7 ngày qua</option><option>30 ngày qua</option></select></div><div className="chart"><div className="y-labels"><span>300</span><span>200</span><span>100</span><span>0</span></div><div className="chart-area"><div className="gridline"/><div className="gridline"/><div className="gridline"/><div className="gridline"/><svg viewBox="0 0 600 180" preserveAspectRatio="none"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#d4f2e6" stopOpacity=".85"/><stop offset="1" stopColor="#d4f2e6" stopOpacity=".08"/></linearGradient></defs><path d="M0,140 C55,133 55,93 100,105 S160,128 200,84 S260,110 300,74 S360,93 400,53 S460,90 500,65 S555,50 600,25 L600,180 L0,180Z" fill="url(#fill)"/><path d="M0,140 C55,133 55,93 100,105 S160,128 200,84 S260,110 300,74 S360,93 400,53 S460,90 500,65 S555,50 600,25" fill="none" stroke="#2f9f76" strokeWidth="3"/></svg><div className="x-labels"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div></div></div></div>
-    <div className="panel progress-panel"><div className="panel-head"><div><h2>Tiến độ khóa học</h2><p>Cập nhật theo thời gian thực</p></div><button className="text-button" onClick={() => onNavigate('courses')}>Xem tất cả <ChevronRight size={15}/></button></div>{courses.map(course => <div className="course-progress" key={course.id}><div className="course-dot">{course.cefrTarget}</div><div className="course-info"><strong>{course.name}</strong><span>{course.students} học viên</span><div className="progress-track"><i style={{width: `${course.progress}%`}}/></div></div><b>{course.progress}%</b></div>)}</div></div>
-  <div className="lower-grid"><div className="panel"><div className="panel-head"><div><h2>{isTeacher ? 'Bài tập gần đây' : 'Khóa học nổi bật'}</h2><p>{isTeacher ? 'Các hoạt động cần thầy xử lý' : 'Những khóa học có nhiều học viên nhất'}</p></div><button className="text-button" onClick={() => onNavigate(isTeacher ? 'assignments' : 'courses')}>Xem tất cả <ChevronRight size={15}/></button></div><div className="table-wrap"><table><thead><tr><th>{isTeacher ? 'Bài tập' : 'Tên khóa học'}</th><th>{isTeacher ? 'Hạn nộp' : 'Trình độ'}</th><th>{isTeacher ? 'Đã nộp' : 'Học viên'}</th><th>Trạng thái</th></tr></thead><tbody>{(isTeacher ? [['Speaking practice - Unit 4','18/09/2026','24 / 38','Chờ chấm'],['Vocabulary review - Unit 3','15/09/2026','31 / 38','Đang mở'],['Writing task - My routine','12/09/2026','38 / 38','Đã chấm']] : courses.map(c => [c.name, c.cefrTarget, `${c.students}`, c.isActive ? 'Đang hoạt động' : 'Bản nháp'])).map((row, i) => <tr key={i}><td><strong>{row[0]}</strong></td><td>{row[1]}</td><td>{row[2]}</td><td><span className={`status ${row[3] === 'Bản nháp' || row[3] === 'Chờ chấm' ? 'warning' : 'success'}`}><i/>{row[3]}</span></td></tr>)}</tbody></table></div></div><div className="panel quick-panel"><div className="panel-head"><div><h2>Thao tác nhanh</h2><p>Truy cập các chức năng thường dùng</p></div></div>{(isTeacher ? [['assignments','Tạo bài tập mới','Giao bài và theo dõi tiến độ'],['students','Quản lý học viên','Xem danh sách và thành tích'],['courses','Quản lý khóa học','Nội dung và syllabus']] : [['users','Thêm người dùng','Tạo tài khoản admin, giáo viên'],['courses','Tạo khóa học','Thiết lập lớp học mới'],['questions','Thêm câu hỏi','Xây dựng ngân hàng câu hỏi']]).map(([icon, title, desc]) => <button className="quick-action" key={title} onClick={() => onNavigate(icon)}><div className="quick-icon"><Icon name={icon}/></div><div><strong>{title}</strong><span>{desc}</span></div><ChevronRight size={17} className="muted"/></button>)}</div></div>
-</> }
-
-function Placeholder({ page, isTeacher }: { page: string; isTeacher: boolean }) { return <div className="empty-page"><div className="empty-icon"><Search size={26}/></div><h1>{page}</h1><p>Khu vực {page.toLowerCase()} dành cho {isTeacher ? 'giáo viên' : 'quản trị viên'} đang được chuẩn bị.</p><button className="primary"><LogOut size={16}/> API ready</button></div> }

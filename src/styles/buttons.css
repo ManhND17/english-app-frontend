@@ -1,0 +1,204 @@
+/* ==========================================================================
+   Shared Button Component Styles
+   Follows design system: tokens.css, typography.css
+   ========================================================================== */
+
+.app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid transparent;
+  outline: none;
+  box-sizing: border-box;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease, opacity 0.15s ease;
+}
+
+.app-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* ── Sizes ─────────────────────────────────────────────────────────────── */
+.app-btn--sm {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+  border-radius: 10px;
+  gap: 6px;
+}
+
+.app-btn--md {
+  height: 42px;
+  padding: 0 18px;
+  font-size: 14px;
+  border-radius: 12px;
+  gap: 8px;
+}
+
+.app-btn--lg {
+  height: 46px;
+  padding: 0 22px;
+  font-size: 15px;
+  border-radius: 14px;
+  gap: 10px;
+}
+
+/* Icon-only buttons */
+.app-btn--icon {
+  width: 42px;
+  height: 42px;
+  padding: 0 !important;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.app-btn--sm.app-btn--icon {
+  width: 32px;
+  height: 32px;
+  padding: 0 !important;
+  border-radius: 10px;
+}
+
+.app-btn--lg.app-btn--icon {
+  width: 46px;
+  height: 46px;
+  padding: 0 !important;
+  border-radius: 14px;
+}
+
+.app-btn--sm.app-btn--icon {
+  width: 32px;
+  height: 32px;
+  padding: 0 !important;
+}
+
+.app-btn--lg.app-btn--icon {
+  width: 46px;
+  height: 46px;
+  padding: 0 !important;
+}
+
+/* ── Variants ──────────────────────────────────────────────────────────── */
+
+/* Primary (Brand Orange) */
+.app-btn--primary {
+  background: #ea580c;
+  border-color: #ea580c;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.app-btn--primary:hover:not(:disabled) {
+  background: #d94801;
+  border-color: #d94801;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.25);
+}
+
+.app-btn--primary:focus-visible {
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.28);
+}
+
+/* Secondary / Outline */
+.app-btn--secondary,
+.app-btn--outline {
+  background: #ffffff;
+  border-color: #d1d5db;
+  color: #334155;
+  font-weight: 600;
+}
+
+.app-btn--secondary:hover:not(:disabled),
+.app-btn--outline:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.app-btn--secondary:focus-visible,
+.app-btn--outline:focus-visible {
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.12);
+}
+
+/* Danger */
+.app-btn--danger {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.app-btn--danger:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+}
+
+.app-btn--danger:focus-visible {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.28);
+}
+
+/* Ghost */
+.app-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.app-btn--ghost:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.app-btn--ghost:focus-visible {
+  box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.2);
+}
+
+/* ── States ────────────────────────────────────────────────────────────── */
+.app-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.app-btn--loading {
+  cursor: wait;
+}
+
+/* Full Width */
+.app-btn--full-width {
+  width: 100%;
+}
+
+/* Spinner */
+.app-btn-spinner {
+  animation: app-btn-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes app-btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Icon & Label */
+.app-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.app-btn-label {
+  display: inline-flex;
+  align-items: center;
+}

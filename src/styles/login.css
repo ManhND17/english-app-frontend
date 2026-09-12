@@ -1,0 +1,324 @@
+/* ==========================================================================
+   Login Page - Exact styling matching the reference design (burnt-orange theme)
+   ========================================================================== */
+
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 42% 58%;
+  background: #ffffff;
+  font-family: var(--font-sans);
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Left Showcase Panel (Dark burnt-orange gradient background)
+   ========================================================================== */
+
+.login-showcase {
+  background:
+    radial-gradient(ellipse 30% 25% at 0 0, rgba(17, 23, 34, .96) 0%, rgba(31, 35, 45, .76) 34%, rgba(31, 35, 45, 0) 78%),
+    linear-gradient(140deg, #563735 0%, #8e402f 48%, #d9542e 100%);
+  color: #ffffff;
+  padding: 52px clamp(32px, 5.5vw, 68px) 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  min-height: 100vh;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Brand Header */
+.showcase-header {
+  position: relative;
+  z-index: 2;
+}
+
+.brand-title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.5px;
+  display: block;
+}
+
+.brand-subtitle {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #ea6c32;
+  margin-top: 5px;
+  display: block;
+  letter-spacing: 0.2px;
+}
+
+/* Showcase Body Content */
+.showcase-body {
+  position: relative;
+  z-index: 2;
+  margin: auto 0;
+  padding: 36px 0;
+  max-width: 530px;
+}
+
+.showcase-heading {
+  font-size: clamp(30px, 3.2vw, 42px);
+  font-weight: 800;
+  line-height: 1.24;
+  color: #ffffff;
+  letter-spacing: -1px;
+  margin: 0 0 22px 0;
+}
+
+.showcase-desc {
+  font-size: 15px;
+  line-height: 1.68;
+  color: rgba(255, 255, 255, 0.82);
+  margin: 0 0 32px 0;
+  font-weight: 400;
+}
+
+/* Bullet List */
+.showcase-bullets {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.showcase-bullets li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.bullet-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #ff5722;
+  flex-shrink: 0;
+  margin-top: 7px;
+}
+
+/* Showcase Footer */
+.showcase-footer {
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  padding-top: 22px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ==========================================================================
+   Right Login Panel (Light background with centered card)
+   ========================================================================== */
+
+.login-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  background: #ffffff;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+/* Floating White Card */
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 44px 38px;
+  border: 1px solid #eef1f4;
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.07), 0 4px 12px -2px rgba(0, 0, 0, 0.03);
+  box-sizing: border-box;
+}
+
+.login-card-title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #111827;
+  letter-spacing: -0.6px;
+  margin: 0 0 28px 0;
+}
+
+/* Form Groups */
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 8px;
+}
+
+.input-field-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-field-wrap input {
+  width: 100%;
+  height: 46px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 0 14px;
+  font-size: 14px;
+  color: #111827;
+  background: #ffffff;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-field-wrap input::placeholder {
+  color: #9ca3af;
+  font-size: 13.5px;
+}
+
+.input-field-wrap input:focus {
+  border-color: #d83a00;
+  box-shadow: 0 0 0 3px rgba(216, 58, 0, 0.12);
+}
+
+/* Password Toggle */
+.password-toggle-btn {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  border: none;
+  padding: 4px;
+  color: #9ca3af;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: color 0.15s;
+}
+
+.password-toggle-btn:hover {
+  color: #4b5563;
+}
+
+/* Actions Row: Remember + Forgot */
+.login-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 24px 0;
+}
+
+.remember-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #4b5563;
+  cursor: pointer;
+  user-select: none;
+}
+
+.remember-checkbox-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #d83a00;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.forgot-password-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #d83a00;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.forgot-password-link:hover {
+  text-decoration: underline;
+  color: #b83100;
+}
+
+/* Primary Button */
+.login-primary-btn {
+  width: 100%;
+  height: 48px;
+  background: #d83a00;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(216, 58, 0, 0.28);
+  transition: background-color 0.15s ease, transform 0.05s ease, box-shadow 0.15s ease;
+}
+
+.login-primary-btn:hover {
+  background: #c23300;
+  box-shadow: 0 6px 18px rgba(216, 58, 0, 0.35);
+}
+
+.login-primary-btn:active {
+  transform: scale(0.99);
+}
+
+.login-primary-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ==========================================================================
+   Responsive Design
+   ========================================================================== */
+
+@media (max-width: 960px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+
+  .login-showcase {
+    min-height: auto;
+    padding: 40px 24px;
+  }
+
+  .showcase-body {
+    padding: 24px 0;
+  }
+
+  .showcase-heading {
+    font-size: 28px;
+  }
+
+  .showcase-footer {
+    display: none;
+  }
+
+  .login-panel {
+    min-height: auto;
+    padding: 32px 16px 48px;
+  }
+}

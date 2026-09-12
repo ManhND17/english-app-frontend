@@ -1,7 +1,7 @@
 import { api } from '../lib/api'
-import type { Course } from '../types'
+import type { Course, PageResponse } from '../types'
 
 export const courseService = {
-  listForAdmin: () => api<Course[]>('/admin/courses?page=0&size=20'),
-  listForTeacher: () => api<Course[]>('/teacher/courses?page=0&size=20'),
+  listForAdmin: (page = 0, size = 20) => api<PageResponse<Course>>(`/admin/courses?page=${page}&size=${size}`),
+  listForTeacher: (page = 0, size = 20) => api<PageResponse<Course>>(`/teacher/courses?page=${page}&size=${size}`),
 }
