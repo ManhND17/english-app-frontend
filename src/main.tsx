@@ -11,6 +11,8 @@ import './styles/feedback.css'
 import './styles/dashboard.css'
 import './styles/topics.css'
 import './styles/buttons.css'
+import './styles/profile.css'
+import './styles/users.css'
 import App from './App'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><HashRouter><App /></HashRouter></StrictMode>)

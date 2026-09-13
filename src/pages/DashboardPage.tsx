@@ -3,6 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, ShieldCheck, Tags, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import KpiCard from '../components/common/KpiCard'
 import TopicManagementPage from './TopicManagementPage'
+import ProfilePage from './ProfilePage'
+import UserManagementPage from './UserManagementPage'
+import { adminService } from '../services/adminService'
 
 type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
 
@@ -113,7 +116,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
     ? requestedPage
     : 'dashboard'
   const setActive = (page: string) => navigate(`/${page}`)
-  const currentItem = allItems.find(item => item.key === active) || allItems[0]
+  const currentItem = allItems.find(item => item.key === active) || (active === 'profile' ? { key: 'profile', label: 'Hồ sơ cá nhân & Bảo mật', icon: <User size={15} /> } : allItems[0])
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
@@ -216,9 +219,13 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         {/* Thân trang Dashboard */}
         <div className="admin-body">
           {active === 'dashboard' ? (
-            <HomeContent role={role} />
+            <HomeContent role={role} onNavigate={setActive} />
           ) : active === 'topics' ? (
             <TopicManagementPage canManage={role === 'ADMIN'} />
+          ) : active === 'users' ? (
+            <UserManagementPage canManage={role === 'ADMIN'} />
+          ) : active === 'profile' ? (
+            <ProfilePage />
           ) : (
             <div className="admin-empty">
               <div className="admin-empty-icon">{currentItem.icon}</div>
@@ -232,8 +239,19 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   )
 }
 
-function HomeContent({ role }: { role: Role }) {
+function HomeContent({ role, onNavigate }: { role: Role; onNavigate?: (page: string) => void }) {
   const isAdmin = role === 'ADMIN'
+  const [userCount, setUserCount] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (isAdmin) {
+      adminService.listUsers({ size: 1 })
+        .then(res => {
+          if (res.totalElements !== undefined) setUserCount(res.totalElements)
+        })
+        .catch(() => {})
+    }
+  }, [isAdmin])
 
   return (
     <>
@@ -246,8 +264,8 @@ function HomeContent({ role }: { role: Role }) {
         />
         <KpiCard
           label={isAdmin ? 'Tổng người dùng hệ thống' : 'Tổng học viên phụ trách'}
-          value={isAdmin ? '1,280' : '142'}
-          sub={isAdmin ? '+12% người dùng mới tháng này' : 'Sĩ số các lớp hiện tại'}
+          value={isAdmin ? (userCount !== null ? String(userCount) : '1,280') : '142'}
+          sub={isAdmin ? 'Được quản lý trong hệ thống' : 'Sĩ số các lớp hiện tại'}
         />
         <KpiCard
           label={isAdmin ? 'Ngân hàng câu hỏi & IPA' : 'Bài tập cần chấm điểm'}
@@ -267,8 +285,12 @@ function HomeContent({ role }: { role: Role }) {
           <h2 className="panel-title">
             {isAdmin ? 'Thống kê đào tạo & Học viên' : 'Thống kê lớp học & Chuyên cần'}
           </h2>
-          <button className="panel-link" type="button">
-            {isAdmin ? 'Xem danh sách học viên' : 'Xem danh sách lớp của tôi'}
+          <button
+            className="panel-link"
+            type="button"
+            onClick={() => onNavigate?.(isAdmin ? 'users' : 'my_courses')}
+          >
+            {isAdmin ? 'Xem danh sách người dùng' : 'Xem danh sách lớp của tôi'}
           </button>
         </div>
 
