@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { HashRouter } from 'react-router-dom'
 import './styles.css'
 import './styles/tokens.css'
 import './styles/typography.css'
@@ -12,4 +13,4 @@ import './styles/topics.css'
 import './styles/buttons.css'
 import App from './App'
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><HashRouter><App /></HashRouter></StrictMode>)

@@ -21,10 +21,6 @@ export default function App() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (window.location.pathname === '/dashboard') window.history.replaceState(null, '', '/')
-  }, [])
-
-  useEffect(() => {
     const onSessionExpired = () => setAuthenticated(false)
     window.addEventListener('english-app:session-expired', onSessionExpired)
     return () => window.removeEventListener('english-app:session-expired', onSessionExpired)
@@ -51,7 +47,6 @@ export default function App() {
       else localStorage.removeItem('english-app.rememberedEmail')
       await login(email, password)
       setAuthenticated(true)
-      window.location.href = '/'
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Đăng nhập thất bại')
     } finally {

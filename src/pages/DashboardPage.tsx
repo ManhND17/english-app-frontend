@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, ShieldCheck, Tags, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import KpiCard from '../components/common/KpiCard'
 import TopicManagementPage from './TopicManagementPage'
@@ -25,7 +26,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   // Mặc định thu gọn sidebar icon-only như thiết kế chuẩn
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
   const [accountOpen, setAccountOpen] = useState(false)
-  const [active, setActive] = useState('dashboard')
+  const location = useLocation()
+  const navigate = useNavigate()
   const accountRef = useRef<HTMLDivElement>(null)
 
   // Danh mục menu chuẩn cho ADMIN theo các API Controller của Backend
@@ -106,6 +108,11 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
   const navGroups = role === 'ADMIN' ? adminNavGroups : teacherNavGroups
   const allItems = navGroups.flatMap(group => group.items)
+  const requestedPage = location.pathname.replace(/^\/+|\/+$/g, '') || 'dashboard'
+  const active = allItems.some(item => item.key === requestedPage) || requestedPage === 'profile'
+    ? requestedPage
+    : 'dashboard'
+  const setActive = (page: string) => navigate(`/${page}`)
   const currentItem = allItems.find(item => item.key === active) || allItems[0]
 
   useEffect(() => {
