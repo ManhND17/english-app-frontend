@@ -1,7 +1,10 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react'
-import { AlertCircle, BookMarked, CheckCircle, Edit3, Image as ImageIcon, Plus, RefreshCw, Search, Sparkles, Trash2, Volume2, X } from 'lucide-react'
+import { FormEvent, memo, useCallback, useEffect, useState } from 'react'
+import { AlertCircle, BookMarked, Edit3, ExternalLink, Eye, Image as ImageIcon, Maximize2, Plus, RefreshCw, Search, Sparkles, Trash2, Volume2, X } from 'lucide-react'
+import Button from '../components/common/Button'
 import Pagination from '../components/common/Pagination'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
+import ImageLightboxModal from '../components/common/ImageLightboxModal'
+import NoticeBanner from '../components/common/NoticeBanner'
 import { vocabularyService } from '../services/vocabularyService'
 import { topicService } from '../services/topicService'
 import type { CefrLevel, Topic, Vocabulary, VocabularyPayload, VocabularyStatus } from '../types'
@@ -64,10 +67,45 @@ const mockTopics: Topic[] = [
   { id: 4, nameEn: 'Business & Economy', nameVi: 'Kinh doanh & Kinh tế', isActive: true, vocabularyCount: 15 },
 ]
 
-export default function VocabularyManagementPage({ canManage = true }: VocabularyManagementPageProps) {
+interface VocabThumbnailProps {
+  imageUrl?: string | null
+  word: string
+  onClick: () => void
+}
+
+function VocabThumbnail({ imageUrl, word, onClick }: VocabThumbnailProps) {
+  const [hasError, setHasError] = useState(false)
+
+  if (!imageUrl || hasError) {
+    return (
+      <div className="vocab-thumb-box" title={hasError ? 'Không thể tải ảnh minh họa' : 'Chưa có ảnh'}>
+        <ImageIcon size={18} />
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className="vocab-thumb-box vocab-thumb-box--clickable"
+      onClick={onClick}
+      title="Bấm để phóng to xem ảnh"
+    >
+      <img
+        src={imageUrl}
+        alt={word}
+        className="vocab-thumb-img"
+        loading="lazy"
+        decoding="async"
+        onError={() => setHasError(true)}
+      />
+    </div>
+  )
+}
+
+function VocabularyManagementPage({ canManage = true }: VocabularyManagementPageProps) {
   const [vocabularies, setVocabularies] = useState<Vocabulary[]>([])
   const [topics, setTopics] = useState<Topic[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
@@ -92,6 +130,10 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
   const [isGeneratingAi, setIsGeneratingAi] = useState(false)
   const [aiGeneratedResult, setAiGeneratedResult] = useState<Vocabulary | null>(null)
 
+  // Lightbox xem ảnh lớn
+  const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null)
+  const [imageLoadError, setImageLoadError] = useState(false)
+
   // Modal Thêm / Sửa thủ công
   const [isFormModalOpen, setIsFormModalOpen] = useState(false)
   const [editingVocab, setEditingVocab] = useState<Vocabulary | null>(null)
@@ -105,7 +147,10 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
     imageUrl: '',
     audioUsUrl: '',
     audioUkUrl: '',
-    status: 'ACTIVE',
+    status: 'PUBLISHED',
+    exampleSentencesJson: '[]',
+    collocationJson: '[]',
+    dialogueJson: '[]',
   })
   const [saving, setSaving] = useState(false)
 
@@ -229,6 +274,7 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
   // Mở modal tạo thủ công
   function openCreateModal() {
     setEditingVocab(null)
+    setImageLoadError(false)
     setForm({
       word: '',
       topicId: topics[0]?.id || 1,
@@ -239,7 +285,10 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
       imageUrl: '',
       audioUsUrl: '',
       audioUkUrl: '',
-      status: 'ACTIVE',
+      status: 'PUBLISHED',
+      exampleSentencesJson: '[]',
+      collocationJson: '[]',
+      dialogueJson: '[]',
     })
     setIsFormModalOpen(true)
   }
@@ -247,9 +296,18 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
   // Mở modal sửa
   function openEditModal(v: Vocabulary) {
     setEditingVocab(v)
+    setImageLoadError(false)
+    const matchedTopicId = v.topic?.id ? Number(v.topic.id) : (v.topicId || topics[0]?.id || 1)
+    const exJson = v.exampleSentencesJson
+      || (v.exampleSentences && v.exampleSentences.length > 0 ? JSON.stringify(v.exampleSentences) : '[]')
+    const colJson = v.collocationJson
+      || (v.collocations && v.collocations.length > 0 ? JSON.stringify(v.collocations) : '[]')
+    const diaJson = v.dialogueJson
+      || (v.dialogue && v.dialogue.length > 0 ? JSON.stringify(v.dialogue) : '[]')
+
     setForm({
       word: v.word,
-      topicId: v.topicId || topics[0]?.id || 1,
+      topicId: matchedTopicId,
       cefrLevel: (v.cefrLevel as CefrLevel) || 'B1',
       ipaTranscription: v.ipaTranscription || '',
       definitionVi: v.definitionVi,
@@ -257,7 +315,10 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
       imageUrl: v.imageUrl || '',
       audioUsUrl: v.audioUsUrl || '',
       audioUkUrl: v.audioUkUrl || '',
-      status: (v.status as VocabularyStatus) || 'ACTIVE',
+      status: (v.status as VocabularyStatus) || 'PUBLISHED',
+      exampleSentencesJson: exJson,
+      collocationJson: colJson,
+      dialogueJson: diaJson,
     })
     setIsFormModalOpen(true)
   }
@@ -268,19 +329,26 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
     setError('')
     setNotice('')
     try {
+      const payload: VocabularyPayload = {
+        ...form,
+        exampleSentencesJson: form.exampleSentencesJson || '[]',
+        collocationJson: form.collocationJson || '[]',
+        dialogueJson: form.dialogueJson || '[]',
+      }
       if (editingVocab) {
-        await vocabularyService.update(editingVocab.id, form)
+        await vocabularyService.update(editingVocab.id, payload)
         setNotice(`Đã cập nhật từ vựng "${form.word}"`)
       } else {
-        await vocabularyService.create(form)
+        await vocabularyService.create(payload)
         setNotice(`Đã thêm mới từ vựng "${form.word}"`)
       }
       setIsFormModalOpen(false)
       loadVocabularies()
-    } catch {
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : 'Lỗi kết nối máy chủ'
+      setError(`Lưu từ vựng thất bại: ${errMsg}`)
       if (editingVocab) {
         setVocabularies(prev => prev.map(v => v.id === editingVocab.id ? { ...v, ...form } : v))
-        setNotice(`Đã cập nhật từ vựng "${form.word}" (Local)`)
       } else {
         const newV: Vocabulary = {
           id: Date.now(),
@@ -290,7 +358,6 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
         }
         mockVocabularies.unshift(newV)
         setVocabularies(prev => [newV, ...prev])
-        setNotice(`Đã thêm từ vựng "${form.word}" (Local)`)
       }
       setIsFormModalOpen(false)
     } finally {
@@ -318,19 +385,8 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
 
   return (
     <div className="vocab-container">
-      {notice && (
-        <div className="feedback-message feedback-message--success">
-          <CheckCircle size={16} />
-          <span>{notice}</span>
-        </div>
-      )}
-
-      {error && (
-        <div className="feedback-message feedback-message--error">
-          <AlertCircle size={16} />
-          <span>{error}</span>
-        </div>
-      )}
+      <NoticeBanner type="success" message={notice} onDismiss={() => setNotice('')} />
+      <NoticeBanner type="error" message={error} onDismiss={() => setError('')} />
 
       {/* Toolbar */}
       <div className="vocab-toolbar">
@@ -387,46 +443,48 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
             }}
           >
             <option value="ALL">Tất cả trạng thái</option>
-            <option value="ACTIVE">Hoạt động (Active)</option>
+            <option value="PUBLISHED">Đã xuất bản (Published)</option>
+            <option value="PENDING_REVIEW">Chờ duyệt (Pending)</option>
             <option value="DRAFT">Bản nháp (Draft)</option>
           </select>
         </form>
 
         <div className="vocab-actions-group">
-          <button
-            type="button"
-            className="btn-secondary"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={loadVocabularies}
-            disabled={loading}
-            title="Làm mới"
+            loading={loading}
+            icon={<RefreshCw size={14} />}
+            title="Làm mới dữ liệu"
           >
-            <RefreshCw size={15} />
-            <span>Làm mới</span>
-          </button>
+            Làm mới
+          </Button>
 
           {canManage && (
             <>
               {/* Nút đặc biệt: AI Magic Generator */}
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 className="vocab-btn-ai"
                 onClick={() => {
                   setAiGeneratedResult(null)
                   setIsAiModalOpen(true)
                 }}
+                icon={<Sparkles size={15} />}
               >
-                <Sparkles size={16} />
-                <span>AI Sinh Từ Vựng</span>
-              </button>
+                AI Sinh Từ Vựng
+              </Button>
 
-              <button
-                type="button"
-                className="vocab-btn-add"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={openCreateModal}
+                icon={<Plus size={15} />}
               >
-                <Plus size={16} />
-                <span>Thêm thủ công</span>
-              </button>
+                Thêm thủ công
+              </Button>
             </>
           )}
         </div>
@@ -437,22 +495,45 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
         <table className="vocab-table">
           <thead>
             <tr>
-              <th>Từ vựng & Phát âm</th>
-              <th>Cấp độ</th>
-              <th>Ảnh minh họa</th>
-              <th>Nghĩa tiếng Việt</th>
-              <th>Chủ đề (Topic)</th>
-              <th>Trạng thái</th>
-              {canManage && <th>Thao tác</th>}
+              <th className="vocab-col-word">Từ vựng & Phát âm</th>
+              <th className="vocab-col-cefr">Cấp độ</th>
+              <th className="vocab-col-thumb">Ảnh minh họa</th>
+              <th className="vocab-col-definition">Nghĩa tiếng Việt</th>
+              <th className="vocab-col-topic">Chủ đề (Topic)</th>
+              <th className="vocab-col-status">Trạng thái</th>
+              {canManage && <th className="vocab-col-actions">Thao tác</th>}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr>
-                <td colSpan={canManage ? 7 : 6} className="text-center">
-                  Đang tải danh sách từ vựng...
-                </td>
-              </tr>
+              Array.from({ length: 5 }).map((_, idx) => (
+                <tr key={`skeleton-${idx}`} className="vocab-skeleton-row">
+                  <td className="vocab-col-word">
+                    <div className="vocab-skeleton-bar vocab-skeleton-bar--word" />
+                  </td>
+                  <td className="vocab-col-cefr">
+                    <div className="vocab-skeleton-bar vocab-skeleton-bar--sm" />
+                  </td>
+                  <td className="vocab-col-thumb">
+                    <div className="vocab-skeleton-bar vocab-skeleton-bar--box" />
+                  </td>
+                  <td className="vocab-col-definition">
+                    <div className="vocab-skeleton-bar vocab-skeleton-bar--long" />
+                    <div className="vocab-skeleton-bar vocab-skeleton-bar--md vocab-skeleton-bar--sub" />
+                  </td>
+                  <td className="vocab-col-topic">
+                    <div className="vocab-skeleton-bar vocab-skeleton-bar--md" />
+                  </td>
+                  <td className="vocab-col-status">
+                    <div className="vocab-skeleton-bar vocab-skeleton-bar--badge" />
+                  </td>
+                  {canManage && (
+                    <td className="vocab-col-actions">
+                      <div className="vocab-skeleton-bar vocab-skeleton-bar--actions" />
+                    </td>
+                  )}
+                </tr>
+              ))
             ) : vocabularies.length === 0 ? (
               <tr>
                 <td colSpan={canManage ? 7 : 6} className="text-center">
@@ -462,78 +543,72 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
             ) : (
               vocabularies.map((v) => (
                 <tr key={v.id}>
-                  <td>
+                  <td className="vocab-col-word">
                     <div className="vocab-word-cell">
-                      <div className="vocab-audio-group">
-                        <button
-                          type="button"
-                          className="vocab-audio-btn vocab-audio-btn--us"
-                          onClick={() => playAudio(v.audioUsUrl)}
-                          title="Phát âm US (Anh-Mỹ)"
-                        >
-                          <Volume2 size={13} />
-                          <span>US</span>
-                        </button>
-                        {v.audioUkUrl && (
+                      <div className="vocab-word-row">
+                        <span className="vocab-word-text" title={v.word}>{v.word}</span>
+                        <div className="vocab-audio-inline">
                           <button
                             type="button"
-                            className="vocab-audio-btn vocab-audio-btn--uk"
-                            onClick={() => playAudio(v.audioUkUrl)}
-                            title="Phát âm UK (Anh-Anh)"
+                            className="vocab-audio-mini vocab-audio-mini--us"
+                            onClick={() => playAudio(v.audioUsUrl)}
+                            title="Phát âm US"
                           >
-                            <Volume2 size={13} />
-                            <span>UK</span>
+                            <Volume2 size={11} />
                           </button>
-                        )}
+                          {v.audioUkUrl && (
+                            <button
+                              type="button"
+                              className="vocab-audio-mini vocab-audio-mini--uk"
+                              onClick={() => playAudio(v.audioUkUrl)}
+                              title="Phát âm UK"
+                            >
+                              <Volume2 size={11} />
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <div className="vocab-word-main">
-                        <span className="vocab-word-text">{v.word}</span>
-                        <span className="vocab-word-ipa">{v.ipaTranscription || '—'}</span>
-                      </div>
+                      <span className="vocab-word-ipa">{v.ipaTranscription || '—'}</span>
                     </div>
                   </td>
 
-                  <td>
+                  <td className="vocab-col-cefr">
                     <span className={`badge-cefr badge-cefr-${String(v.cefrLevel || 'b1').toLowerCase()}`}>
                       {v.cefrLevel || 'B1'}
                     </span>
                   </td>
 
-                  <td>
-                    <div className="vocab-thumb-box">
-                      {v.imageUrl ? (
-                        <img src={v.imageUrl} alt={v.word} className="vocab-thumb-img" />
-                      ) : (
-                        <ImageIcon size={18} />
-                      )}
-                    </div>
+                  <td className="vocab-col-thumb">
+                    <VocabThumbnail
+                      imageUrl={v.imageUrl}
+                      word={v.word}
+                      onClick={() => v.imageUrl && setLightboxImageUrl(v.imageUrl)}
+                    />
                   </td>
 
-                  <td>
-                    <div className="user-names-box">
-                      <strong>{v.definitionVi}</strong>
-                      {v.nuanceNote && (
-                        <span className="user-email-text">{v.nuanceNote}</span>
-                      )}
-                    </div>
+                  <td className="vocab-col-definition">
+                    <span className="vocab-def-truncate" title={v.definitionVi}>{v.definitionVi}</span>
                   </td>
 
-                  <td>
-                    <span className="profile-role-badge">
-                      <BookMarked size={11} /> {v.topicName || topics.find(t => t.id === v.topicId)?.nameEn || 'General'}
-                    </span>
+                  <td className="vocab-col-topic">
+                    {(() => {
+                      const topicName = v.topic?.nameEn || v.topicName || topics.find(t => t.id === (v.topic?.id || v.topicId))?.nameEn || 'Chưa phân loại'
+                      return <span className="vocab-topic-name" title={topicName}>{topicName}</span>
+                    })()}
                   </td>
 
-                  <td>
-                    {v.status === 'ACTIVE' ? (
-                      <span className="badge-vocab-active">Xuất bản</span>
+                  <td className="vocab-col-status">
+                    {v.status === 'PUBLISHED' || v.status === 'ACTIVE' ? (
+                      <span className="badge-vocab-published">Đã xuất bản</span>
+                    ) : v.status === 'PENDING_REVIEW' ? (
+                      <span className="badge-vocab-pending">Chờ duyệt</span>
                     ) : (
                       <span className="badge-vocab-draft">Bản nháp</span>
                     )}
                   </td>
 
                   {canManage && (
-                    <td>
+                    <td className="vocab-col-actions">
                       <div className="users-row-actions">
                         <button
                           type="button"
@@ -701,23 +776,26 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
               </div>
 
               <div className="modal-actions">
-                <button
+                <Button
                   type="button"
-                  className="btn-secondary"
+                  variant="secondary"
                   onClick={() => setIsAiModalOpen(false)}
                   disabled={isGeneratingAi}
                 >
                   Đóng
-                </button>
+                </Button>
 
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
                   className="vocab-btn-ai"
-                  disabled={isGeneratingAi || !aiWord.trim()}
+                  loading={isGeneratingAi}
+                  loadingText="Đang tạo..."
+                  disabled={!aiWord.trim()}
+                  icon={<Sparkles size={15} />}
                 >
-                  <Sparkles size={15} />
-                  <span>{isGeneratingAi ? 'Đang tạo...' : 'Bắt đầu sinh với AI'}</span>
-                </button>
+                  Bắt đầu sinh với AI
+                </Button>
               </div>
             </form>
           </div>
@@ -817,25 +895,82 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
                     />
                   </div>
 
-                  <div className="modal-form-group">
+                  <div className="modal-form-group full-width">
                     <label className="modal-form-label">Link Ảnh minh họa (URL)</label>
                     <input
                       type="url"
                       className="modal-form-input"
                       placeholder="https://example.com/image.jpg"
                       value={form.imageUrl || ''}
-                      onChange={(e) => setForm(prev => ({ ...prev, imageUrl: e.target.value }))}
+                      onChange={(e) => {
+                        setForm(prev => ({ ...prev, imageUrl: e.target.value }))
+                        setImageLoadError(false)
+                      }}
                     />
                     {form.imageUrl && (
-                      <div className="vocab-form-preview-card">
-                        <div className="vocab-preview-img-box">
-                          <img src={form.imageUrl} alt="Xem trước" className="vocab-preview-img" onError={(e) => { (e.target as HTMLElement).style.display = 'none' }} />
+                      <div className="vocab-form-preview-card--image">
+                        <div
+                          className={`vocab-preview-img-box--clickable ${imageLoadError ? 'has-error' : ''}`}
+                          onClick={() => !imageLoadError && form.imageUrl && setLightboxImageUrl(form.imageUrl)}
+                          title={imageLoadError ? 'Link ảnh không hợp lệ hoặc lỗi tải' : 'Bấm vào để xem ảnh lớn'}
+                        >
+                          {!imageLoadError ? (
+                            <>
+                              <img
+                                key={form.imageUrl}
+                                src={form.imageUrl}
+                                alt="Xem trước ảnh"
+                                className="vocab-preview-img"
+                                onError={() => setImageLoadError(true)}
+                              />
+                              <div className="vocab-preview-img-hover-hint">
+                                <Eye size={20} />
+                              </div>
+                            </>
+                          ) : (
+                            <div className="vocab-img-error-box" title="Ảnh lỗi không tải được">
+                              <AlertCircle size={22} color="#dc2626" />
+                            </div>
+                          )}
                         </div>
-                        <span className="profile-form-hint">Xem trước ảnh minh họa</span>
+                        <div className="vocab-image-actions">
+                          {imageLoadError ? (
+                            <span className="profile-form-hint profile-form-hint--error">
+                              ⚠️ Không tải được ảnh từ link này (kiểm tra lại URL hoặc quyền truy cập)
+                            </span>
+                          ) : (
+                            <span className="profile-form-hint">
+                              Xem trước ảnh minh họa (Bấm vào ảnh để phóng to)
+                            </span>
+                          )}
+                          <div className="users-row-actions">
+                            {!imageLoadError && (
+                              <button
+                                type="button"
+                                className="vocab-btn-view-large"
+                                onClick={() => form.imageUrl && setLightboxImageUrl(form.imageUrl)}
+                              >
+                                <Maximize2 size={13} />
+                                <span>Phóng to xem ảnh</span>
+                              </button>
+                            )}
+                            <a
+                              href={form.imageUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="vocab-btn-view-large"
+                              title="Mở trong tab mới"
+                            >
+                              <ExternalLink size={13} />
+                              <span>Mở link gốc</span>
+                            </a>
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
 
+                  {/* 2 Link Audio nằm trên cùng 1 hàng */}
                   <div className="modal-form-group">
                     <label className="modal-form-label">Link Âm thanh Anh - Mỹ (Audio US URL)</label>
                     <input
@@ -889,7 +1024,8 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
                       value={form.status}
                       onChange={(e) => setForm(prev => ({ ...prev, status: e.target.value as VocabularyStatus }))}
                     >
-                      <option value="ACTIVE">Hoạt động (Active)</option>
+                      <option value="PUBLISHED">Đã xuất bản (Published)</option>
+                      <option value="PENDING_REVIEW">Chờ duyệt (Pending Review)</option>
                       <option value="DRAFT">Bản nháp (Draft)</option>
                     </select>
                   </div>
@@ -897,21 +1033,22 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
               </div>
 
               <div className="modal-actions">
-                <button
+                <Button
                   type="button"
-                  className="btn-secondary"
+                  variant="secondary"
                   onClick={() => setIsFormModalOpen(false)}
                   disabled={saving}
                 >
                   Hủy
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  className="vocab-btn-add"
-                  disabled={saving}
+                  variant="primary"
+                  loading={saving}
+                  loadingText="Đang lưu..."
                 >
-                  {saving ? 'Đang lưu...' : 'Lưu từ vựng'}
-                </button>
+                  Lưu từ vựng
+                </Button>
               </div>
             </form>
           </div>
@@ -927,6 +1064,14 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeletingVocab(null)}
       />
+
+      {/* Lightbox Xem ảnh lớn phóng to dùng chung */}
+      <ImageLightboxModal
+        imageUrl={lightboxImageUrl}
+        onClose={() => setLightboxImageUrl(null)}
+      />
     </div>
   )
 }
+
+export default memo(VocabularyManagementPage)

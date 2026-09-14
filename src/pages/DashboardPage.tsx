@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, ShieldCheck, Tags, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import KpiCard from '../components/common/KpiCard'
@@ -134,11 +134,9 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       {/* Sidebar */}
       <aside className={`admin-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`}>
         <div className="admin-sidebar-header">
-          {!sidebarCollapsed && (
-            <span className="admin-brand-title">
-              {role === 'ADMIN' ? 'English App Admin' : 'English App Teacher'}
-            </span>
-          )}
+          <span className="admin-brand-title">
+            {role === 'ADMIN' ? 'English App Admin' : 'English App Teacher'}
+          </span>
           <button
             className="sidebar-collapse-btn"
             onClick={() => setSidebarCollapsed(prev => !prev)}
@@ -242,7 +240,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   )
 }
 
-function HomeContent({ role, onNavigate }: { role: Role; onNavigate?: (page: string) => void }) {
+const HomeContent = memo(function HomeContent({ role, onNavigate }: { role: Role; onNavigate?: (page: string) => void }) {
   const isAdmin = role === 'ADMIN'
   const [userCount, setUserCount] = useState<number | null>(null)
 
@@ -405,4 +403,4 @@ function HomeContent({ role, onNavigate }: { role: Role; onNavigate?: (page: str
       </div>
     </>
   )
-}
+})

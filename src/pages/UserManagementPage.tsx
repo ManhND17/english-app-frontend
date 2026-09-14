@@ -1,7 +1,9 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { FormEvent, memo, useCallback, useEffect, useState } from 'react'
 import { AlertCircle, CheckCircle, CheckCircle2, Edit3, Lock, Plus, RefreshCw, Search, Shield, Trash2, Unlock, UserCheck, UserPlus, Users, X, XCircle } from 'lucide-react'
+import Button from '../components/common/Button'
 import Pagination from '../components/common/Pagination'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
+import NoticeBanner from '../components/common/NoticeBanner'
 import { adminService } from '../services/adminService'
 import type { Role, UserCreateParams, UserProfile, UserUpdateParams } from '../types'
 
@@ -77,7 +79,7 @@ const mockUsers: UserProfile[] = [
   },
 ]
 
-export default function UserManagementPage({ canManage = true }: UserManagementPageProps) {
+function UserManagementPage({ canManage = true }: UserManagementPageProps) {
   const [users, setUsers] = useState<UserProfile[]>([])
   const [keywordInput, setKeywordInput] = useState('')
   const [keyword, setKeyword] = useState('')
@@ -265,19 +267,8 @@ export default function UserManagementPage({ canManage = true }: UserManagementP
 
   return (
     <div className="users-container">
-      {notice && (
-        <div className="feedback-message feedback-message--success">
-          <CheckCircle size={16} />
-          <span>{notice}</span>
-        </div>
-      )}
-
-      {error && (
-        <div className="feedback-message feedback-message--error">
-          <AlertCircle size={16} />
-          <span>{error}</span>
-        </div>
-      )}
+      <NoticeBanner type="success" message={notice} onDismiss={() => setNotice('')} />
+      <NoticeBanner type="error" message={error} onDismiss={() => setError('')} />
 
       {/* Toolbar */}
       <div className="users-toolbar">
@@ -309,26 +300,26 @@ export default function UserManagementPage({ canManage = true }: UserManagementP
         </form>
 
         <div className="users-actions-group">
-          <button
-            type="button"
-            className="btn-secondary"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={loadUsers}
-            disabled={loading}
+            loading={loading}
+            icon={<RefreshCw size={14} />}
             title="Làm mới danh sách"
           >
-            <RefreshCw size={15} />
-            <span>Làm mới</span>
-          </button>
+            Làm mới
+          </Button>
 
           {canManage && (
-            <button
-              type="button"
-              className="users-add-btn"
+            <Button
+              variant="primary"
+              size="sm"
               onClick={() => setIsCreateOpen(true)}
+              icon={<UserPlus size={15} />}
             >
-              <UserPlus size={16} />
-              <span>Thêm người dùng</span>
-            </button>
+              Thêm người dùng
+            </Button>
           )}
         </div>
       </div>
@@ -547,21 +538,22 @@ export default function UserManagementPage({ canManage = true }: UserManagementP
               </div>
 
               <div className="modal-actions">
-                <button
+                <Button
                   type="button"
-                  className="btn-secondary"
+                  variant="secondary"
                   onClick={() => setIsCreateOpen(false)}
                   disabled={creating}
                 >
                   Hủy
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  className="users-add-btn"
-                  disabled={creating}
+                  variant="primary"
+                  loading={creating}
+                  loadingText="Đang tạo..."
                 >
-                  {creating ? 'Đang tạo...' : 'Tạo người dùng'}
-                </button>
+                  Tạo người dùng
+                </Button>
               </div>
             </form>
           </div>
@@ -646,21 +638,22 @@ export default function UserManagementPage({ canManage = true }: UserManagementP
               </div>
 
               <div className="modal-actions">
-                <button
+                <Button
                   type="button"
-                  className="btn-secondary"
+                  variant="secondary"
                   onClick={() => setEditingUser(null)}
                   disabled={updating}
                 >
                   Hủy
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  className="users-add-btn"
-                  disabled={updating}
+                  variant="primary"
+                  loading={updating}
+                  loadingText="Đang lưu..."
                 >
-                  {updating ? 'Đang lưu...' : 'Lưu thay đổi'}
-                </button>
+                  Lưu thay đổi
+                </Button>
               </div>
             </form>
           </div>
@@ -679,3 +672,5 @@ export default function UserManagementPage({ canManage = true }: UserManagementP
     </div>
   )
 }
+
+export default memo(UserManagementPage)

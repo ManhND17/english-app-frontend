@@ -1,5 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { AlertCircle, CheckCircle, Key, Lock, RefreshCw, Save, Shield, User, UserCheck } from 'lucide-react'
+import Button from '../components/common/Button'
+import NoticeBanner from '../components/common/NoticeBanner'
 import { userService } from '../services/userService'
 import { changePassword } from '../services/authService'
 import type { Role, UserProfile } from '../types'
@@ -221,19 +223,18 @@ export default function ProfilePage({ onProfileUpdated }: ProfilePageProps) {
             <p>Quản lý thông tin định danh và liên lạc của bạn trong hệ thống quản trị.</p>
           </div>
 
-          {profileSuccess && (
-            <div className="feedback-message feedback-message--success profile-feedback-box">
-              <CheckCircle size={16} />
-              <span>{profileSuccess}</span>
-            </div>
-          )}
-
-          {profileError && (
-            <div className="feedback-message feedback-message--error profile-feedback-box">
-              <AlertCircle size={16} />
-              <span>{profileError}</span>
-            </div>
-          )}
+          <NoticeBanner
+            type="success"
+            message={profileSuccess}
+            onDismiss={() => setProfileSuccess('')}
+            className="profile-feedback-box"
+          />
+          <NoticeBanner
+            type="error"
+            message={profileError}
+            onDismiss={() => setProfileError('')}
+            className="profile-feedback-box"
+          />
 
           <form onSubmit={handleUpdateProfile}>
             <div className="profile-form-grid">
@@ -296,14 +297,15 @@ export default function ProfilePage({ onProfileUpdated }: ProfilePageProps) {
             </div>
 
             <div className="profile-form-actions">
-              <button
+              <Button
                 type="submit"
-                className="profile-save-btn"
-                disabled={savingProfile}
+                variant="primary"
+                loading={savingProfile}
+                loadingText="Đang lưu..."
+                icon={<Save size={16} />}
               >
-                <Save size={16} />
-                <span>{savingProfile ? 'Đang lưu...' : 'Lưu thay đổi'}</span>
-              </button>
+                Lưu thay đổi
+              </Button>
             </div>
           </form>
         </div>
@@ -317,19 +319,18 @@ export default function ProfilePage({ onProfileUpdated }: ProfilePageProps) {
             <p>Để đảm bảo an toàn, vui lòng đặt mật khẩu mạnh kết hợp chữ hoa, chữ thường, chữ số và ký tự đặc biệt.</p>
           </div>
 
-          {passwordSuccess && (
-            <div className="feedback-message feedback-message--success profile-feedback-box">
-              <CheckCircle size={16} />
-              <span>{passwordSuccess}</span>
-            </div>
-          )}
-
-          {passwordError && (
-            <div className="feedback-message feedback-message--error profile-feedback-box">
-              <AlertCircle size={16} />
-              <span>{passwordError}</span>
-            </div>
-          )}
+          <NoticeBanner
+            type="success"
+            message={passwordSuccess}
+            onDismiss={() => setPasswordSuccess('')}
+            className="profile-feedback-box"
+          />
+          <NoticeBanner
+            type="error"
+            message={passwordError}
+            onDismiss={() => setPasswordError('')}
+            className="profile-feedback-box"
+          />
 
           <form onSubmit={handleChangePassword}>
             <div className="profile-form-grid">
@@ -372,14 +373,15 @@ export default function ProfilePage({ onProfileUpdated }: ProfilePageProps) {
             </div>
 
             <div className="profile-form-actions">
-              <button
+              <Button
                 type="submit"
-                className="profile-save-btn"
-                disabled={savingPassword}
+                variant="primary"
+                loading={savingPassword}
+                loadingText="Đang cập nhật..."
+                icon={<Lock size={16} />}
               >
-                <Lock size={16} />
-                <span>{savingPassword ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}</span>
-              </button>
+                Cập nhật mật khẩu
+              </Button>
             </div>
           </form>
         </div>
