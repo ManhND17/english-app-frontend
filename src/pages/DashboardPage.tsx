@@ -5,6 +5,7 @@ import KpiCard from '../components/common/KpiCard'
 import TopicManagementPage from './TopicManagementPage'
 import ProfilePage from './ProfilePage'
 import UserManagementPage from './UserManagementPage'
+import VocabularyManagementPage from './VocabularyManagementPage'
 import { adminService } from '../services/adminService'
 
 type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -222,6 +223,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <HomeContent role={role} onNavigate={setActive} />
           ) : active === 'topics' ? (
             <TopicManagementPage canManage={role === 'ADMIN'} />
+          ) : active === 'vocabularies' ? (
+            <VocabularyManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'users' ? (
             <UserManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'profile' ? (

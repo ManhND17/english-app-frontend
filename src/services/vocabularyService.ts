@@ -1,15 +1,32 @@
 import { api } from '../lib/api'
-import type { PageResponse, Vocabulary } from '../types'
+import type { CefrLevel, PageResponse, Vocabulary, VocabularyPayload, VocabularyStatus } from '../types'
 
-export type VocabularyListParams = {
-  topicId: number
+export interface VocabularyFilterParams {
+  topicId?: number
+  createdById?: number
+  status?: VocabularyStatus
+  cefrLevel?: CefrLevel
+  wordSearch?: string
   page?: number
   size?: number
-  wordSearch?: string
 }
 
 export const vocabularyService = {
-  listByTopic: (params: VocabularyListParams) => {
+  list: (params: VocabularyFilterParams = {}) => {
+    const query = new URLSearchParams({
+      page: String(params.page ?? 0),
+      size: String(params.size ?? 10),
+    })
+    if (params.topicId) query.set('topicId', String(params.topicId))
+    if (params.createdById) query.set('createdById', String(params.createdById))
+    if (params.status) query.set('status', params.status)
+    if (params.cefrLevel) query.set('cefrLevel', params.cefrLevel)
+    if (params.wordSearch) query.set('wordSearch', params.wordSearch)
+
+    return api<PageResponse<Vocabulary>>(`/vocabulary?${query}`)
+  },
+
+  listByTopic: (params: { topicId: number; page?: number; size?: number; wordSearch?: string }) => {
     const query = new URLSearchParams({
       topicId: String(params.topicId),
       page: String(params.page ?? 0),
@@ -18,4 +35,29 @@ export const vocabularyService = {
     if (params.wordSearch) query.set('wordSearch', params.wordSearch)
     return api<PageResponse<Vocabulary>>(`/vocabulary?${query}`)
   },
+
+  getById: (id: number) => api<Vocabulary>(`/vocabulary/${id}`),
+
+  create: (payload: VocabularyPayload) =>
+    api<Vocabulary>('/vocabulary', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  update: (id: number, payload: Partial<VocabularyPayload>) =>
+    api<Vocabulary>(`/vocabulary/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  delete: (id: number) =>
+    api<void>(`/vocabulary/${id}`, {
+      method: 'DELETE',
+    }),
+
+  generateAi: (word: string, topicId: number, cefr: CefrLevel) =>
+    api<Vocabulary>(
+      `/admin/vocabularies/generate?word=${encodeURIComponent(word)}&topicId=${topicId}&cefr=${cefr}`,
+      { method: 'POST' }
+    ),
 }

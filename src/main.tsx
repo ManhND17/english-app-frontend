@@ -13,6 +13,7 @@ import './styles/topics.css'
 import './styles/buttons.css'
 import './styles/profile.css'
 import './styles/users.css'
+import './styles/vocabularies.css'
 import App from './App'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><HashRouter><App /></HashRouter></StrictMode>)

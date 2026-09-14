@@ -59,16 +59,39 @@ export type Topic = { id: number; nameEn: string; nameVi: string; iconUrl?: stri
 export type TopicPayload = { nameEn: string; nameVi: string; iconUrl?: string; isActive?: boolean }
 export type ImageUploadResponse = { url: string }
 export type PageResponse<T> = { currentPage: number; pageSize: number; totalPages: number; totalElements: number; content: T[] }
+export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
+export type VocabularyStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED'
+
 export type Vocabulary = {
   id: number
   word: string
-  ipaTranscription?: string
-  cefrLevel?: string
+  topicId?: number
+  topicName?: string
+  ipaTranscription?: string | null
+  cefrLevel?: CefrLevel | string
   definitionVi: string
+  nuanceNote?: string | null
+  imageUrl?: string | null
+  audioUsUrl?: string | null
+  audioUkUrl?: string | null
+  exampleSentencesJson?: string | null
+  collocationJson?: string | null
+  dialogueJson?: string | null
+  status?: VocabularyStatus | string
+  createdAt?: string
+}
+
+export type VocabularyPayload = {
+  word: string
+  topicId: number
+  cefrLevel: CefrLevel
+  ipaTranscription?: string
+  definitionVi: string
+  nuanceNote?: string
   imageUrl?: string
   audioUsUrl?: string
   audioUkUrl?: string
-  status?: string
-  createdAt?: string
+  status?: VocabularyStatus
 }
+
 export type NavItem = { label: string; icon: string; path: string; roles?: Role[] }
