@@ -20,6 +20,7 @@ const mockVocabularies: Vocabulary[] = [
     nuanceNote: 'Thường dùng miêu tả tính cách con người hoặc nền kinh tế bền bỉ vượt khủng hoảng.',
     imageUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&auto=format&fit=crop&q=60',
     audioUsUrl: 'https://dictionary.cambridge.org/media/english/us_pron/r/res/resil/resilient.mp3',
+    audioUkUrl: 'https://dictionary.cambridge.org/media/english/uk_pron/u/ukr/ukres/ukresil008.mp3',
     topicId: 1,
     topicName: 'Personality & Emotion',
     status: 'ACTIVE',
@@ -34,6 +35,7 @@ const mockVocabularies: Vocabulary[] = [
     nuanceNote: 'Rất phổ biến trong chủ đề Môi trường và Kinh doanh xanh.',
     imageUrl: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=300&auto=format&fit=crop&q=60',
     audioUsUrl: 'https://dictionary.cambridge.org/media/english/us_pron/s/sus/susta/sustainable.mp3',
+    audioUkUrl: 'https://dictionary.cambridge.org/media/english/uk_pron/u/uks/uksus/sustai006.mp3',
     topicId: 2,
     topicName: 'Environment & Nature',
     status: 'ACTIVE',
@@ -102,6 +104,7 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
     nuanceNote: '',
     imageUrl: '',
     audioUsUrl: '',
+    audioUkUrl: '',
     status: 'ACTIVE',
   })
   const [saving, setSaving] = useState(false)
@@ -235,6 +238,7 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
       nuanceNote: '',
       imageUrl: '',
       audioUsUrl: '',
+      audioUkUrl: '',
       status: 'ACTIVE',
     })
     setIsFormModalOpen(true)
@@ -252,6 +256,7 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
       nuanceNote: v.nuanceNote || '',
       imageUrl: v.imageUrl || '',
       audioUsUrl: v.audioUsUrl || '',
+      audioUkUrl: v.audioUkUrl || '',
       status: (v.status as VocabularyStatus) || 'ACTIVE',
     })
     setIsFormModalOpen(true)
@@ -459,14 +464,28 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
                 <tr key={v.id}>
                   <td>
                     <div className="vocab-word-cell">
-                      <button
-                        type="button"
-                        className="vocab-audio-btn"
-                        onClick={() => playAudio(v.audioUsUrl)}
-                        title="Nghe phát âm chuẩn US"
-                      >
-                        <Volume2 size={15} />
-                      </button>
+                      <div className="vocab-audio-group">
+                        <button
+                          type="button"
+                          className="vocab-audio-btn vocab-audio-btn--us"
+                          onClick={() => playAudio(v.audioUsUrl)}
+                          title="Phát âm US (Anh-Mỹ)"
+                        >
+                          <Volume2 size={13} />
+                          <span>US</span>
+                        </button>
+                        {v.audioUkUrl && (
+                          <button
+                            type="button"
+                            className="vocab-audio-btn vocab-audio-btn--uk"
+                            onClick={() => playAudio(v.audioUkUrl)}
+                            title="Phát âm UK (Anh-Anh)"
+                          >
+                            <Volume2 size={13} />
+                            <span>UK</span>
+                          </button>
+                        )}
+                      </div>
                       <div className="vocab-word-main">
                         <span className="vocab-word-text">{v.word}</span>
                         <span className="vocab-word-ipa">{v.ipaTranscription || '—'}</span>
@@ -818,11 +837,11 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
                   </div>
 
                   <div className="modal-form-group">
-                    <label className="modal-form-label">Link Âm thanh phát âm (Audio US URL)</label>
+                    <label className="modal-form-label">Link Âm thanh Anh - Mỹ (Audio US URL)</label>
                     <input
                       type="url"
                       className="modal-form-input"
-                      placeholder="https://example.com/audio.mp3"
+                      placeholder="https://example.com/audio_us.mp3"
                       value={form.audioUsUrl || ''}
                       onChange={(e) => setForm(prev => ({ ...prev, audioUsUrl: e.target.value }))}
                     />
@@ -834,7 +853,30 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
                           onClick={() => playAudio(form.audioUsUrl)}
                         >
                           <Volume2 size={14} />
-                          <span>Bấm để nghe thử Audio</span>
+                          <span>Nghe thử Audio US (Mỹ)</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="modal-form-group">
+                    <label className="modal-form-label">Link Âm thanh Anh - Anh (Audio UK URL)</label>
+                    <input
+                      type="url"
+                      className="modal-form-input"
+                      placeholder="https://example.com/audio_uk.mp3"
+                      value={form.audioUkUrl || ''}
+                      onChange={(e) => setForm(prev => ({ ...prev, audioUkUrl: e.target.value }))}
+                    />
+                    {form.audioUkUrl && (
+                      <div className="vocab-form-preview-card">
+                        <button
+                          type="button"
+                          className="vocab-preview-audio-test"
+                          onClick={() => playAudio(form.audioUkUrl)}
+                        >
+                          <Volume2 size={14} />
+                          <span>Nghe thử Audio UK (Anh)</span>
                         </button>
                       </div>
                     )}
