@@ -807,6 +807,14 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
                       value={form.imageUrl || ''}
                       onChange={(e) => setForm(prev => ({ ...prev, imageUrl: e.target.value }))}
                     />
+                    {form.imageUrl && (
+                      <div className="vocab-form-preview-card">
+                        <div className="vocab-preview-img-box">
+                          <img src={form.imageUrl} alt="Xem trước" className="vocab-preview-img" onError={(e) => { (e.target as HTMLElement).style.display = 'none' }} />
+                        </div>
+                        <span className="profile-form-hint">Xem trước ảnh minh họa</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="modal-form-group">
@@ -818,6 +826,18 @@ export default function VocabularyManagementPage({ canManage = true }: Vocabular
                       value={form.audioUsUrl || ''}
                       onChange={(e) => setForm(prev => ({ ...prev, audioUsUrl: e.target.value }))}
                     />
+                    {form.audioUsUrl && (
+                      <div className="vocab-form-preview-card">
+                        <button
+                          type="button"
+                          className="vocab-preview-audio-test"
+                          onClick={() => playAudio(form.audioUsUrl)}
+                        >
+                          <Volume2 size={14} />
+                          <span>Bấm để nghe thử Audio</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="modal-form-group full-width">
