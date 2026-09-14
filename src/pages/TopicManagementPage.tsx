@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { FormEvent, memo, useCallback, useEffect, useState } from 'react'
 import { Edit3, Plus, RefreshCw, Search, Tags, Trash2 } from 'lucide-react'
 import MessageComponent from '../components/MessageComponent'
 import Pagination from '../components/common/Pagination'
@@ -17,7 +17,7 @@ type StatusFilter = 'all' | 'active' | 'inactive'
 type FormErrors = Partial<Record<'nameEn' | 'nameVi', string>>
 const emptyForm: TopicPayload = { nameEn: '', nameVi: '', iconUrl: '', isActive: true }
 
-export default function TopicManagementPage({ canManage }: TopicManagementPageProps) {
+function TopicManagementPage({ canManage }: TopicManagementPageProps) {
   const [topics, setTopics] = useState<Topic[]>([])
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
@@ -451,3 +451,5 @@ function SkeletonRow({ canManage }: { canManage: boolean }) {
     </tr>
   )
 }
+
+export default memo(TopicManagementPage)

@@ -1,4 +1,48 @@
-export type Role = 'ADMIN' | 'TEACHER'
+export type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
+
+export interface UserProfile {
+  id: number
+  email: string
+  fullName: string
+  phone?: string | null
+  role: Role
+  avatarUrl?: string | null
+  provider?: string | null
+  locale?: string | null
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface UpdateProfilePayload {
+  fullName: string
+  phone?: string | null
+  avatarUrl?: string | null
+}
+
+export interface ChangePasswordPayload {
+  oldPassword: string
+  newPassword: string
+  confirmPassword: string
+}
+
+export interface UserCreateParams {
+  email: string
+  password: string
+  fullName: string
+  phone?: string
+  role: Role
+}
+
+export interface UserUpdateParams {
+  fullName?: string
+  phone?: string
+  avatarUrl?: string
+  role?: Role
+  isActive?: boolean
+}
+
+
 export type Course = {
   id: number;
   name: string;
@@ -15,16 +59,50 @@ export type Topic = { id: number; nameEn: string; nameVi: string; iconUrl?: stri
 export type TopicPayload = { nameEn: string; nameVi: string; iconUrl?: string; isActive?: boolean }
 export type ImageUploadResponse = { url: string }
 export type PageResponse<T> = { currentPage: number; pageSize: number; totalPages: number; totalElements: number; content: T[] }
+export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
+export type VocabularyStatus = 'PUBLISHED' | 'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'ARCHIVED'
+
 export type Vocabulary = {
   id: number
   word: string
-  ipaTranscription?: string
-  cefrLevel?: string
+  topicId?: number
+  topicName?: string
+  topic?: {
+    id: number
+    nameEn?: string
+    nameVi?: string
+  }
+  ipaTranscription?: string | null
+  cefrLevel?: CefrLevel | string
   definitionVi: string
+  nuanceNote?: string | null
+  imageUrl?: string | null
+  audioUsUrl?: string | null
+  audioUkUrl?: string | null
+  exampleSentencesJson?: string | null
+  collocationJson?: string | null
+  dialogueJson?: string | null
+  exampleSentences?: unknown[]
+  collocations?: unknown[]
+  dialogue?: unknown[]
+  status?: VocabularyStatus | string
+  createdAt?: string
+}
+
+export type VocabularyPayload = {
+  word: string
+  topicId: number
+  cefrLevel: CefrLevel
+  ipaTranscription?: string
+  definitionVi: string
+  nuanceNote?: string
   imageUrl?: string
   audioUsUrl?: string
   audioUkUrl?: string
-  status?: string
-  createdAt?: string
+  status?: VocabularyStatus
+  exampleSentencesJson?: string
+  collocationJson?: string
+  dialogueJson?: string
 }
+
 export type NavItem = { label: string; icon: string; path: string; roles?: Role[] }

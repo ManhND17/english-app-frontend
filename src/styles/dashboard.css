@@ -40,10 +40,11 @@
   height: 100vh;
   position: sticky;
   top: 0;
-  transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1), flex-basis 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width 0.18s cubic-bezier(0.2, 0, 0, 1), flex-basis 0.18s cubic-bezier(0.2, 0, 0, 1);
   box-sizing: border-box;
   z-index: 50;
   overflow: hidden;
+  will-change: width, flex-basis;
 }
 
 /* Collapsed Sidebar */
@@ -75,6 +76,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.admin-sidebar.collapsed .admin-brand-title {
+  display: none;
 }
 
 .sidebar-collapse-btn {
