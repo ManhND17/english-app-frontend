@@ -1,7 +1,94 @@
 import { api } from '../lib/api'
-import type { Course, PageResponse } from '../types'
+import type { Course, CoursePayload, CourseStudentDetail, PageResponse, UserSummary } from '../types'
+
+export interface CourseListParams {
+  page?: number
+  size?: number
+  teacherId?: number
+}
+
+export interface CourseStudentListParams {
+  page?: number
+  size?: number
+  keyword?: string
+  status?: string
+}
 
 export const courseService = {
-  listForAdmin: (page = 0, size = 20) => api<PageResponse<Course>>(`/admin/courses?page=${page}&size=${size}`),
-  listForTeacher: (page = 0, size = 20) => api<PageResponse<Course>>(`/teacher/courses?page=${page}&size=${size}`),
+  // Lấy danh sách khóa học cho Admin (có thể lọc theo teacherId)
+  listForAdmin: (params: CourseListParams = {}) => {
+    const page = params.page ?? 0
+    const size = params.size ?? 10
+    if (params.teacherId) {
+      return api<PageResponse<Course>>(`/admin/courses/teacher/${params.teacherId}?page=${page}&size=${size}`)
+    }
+    return api<PageResponse<Course>>(`/admin/courses?page=${page}&size=${size}`)
+  },
+
+  // Lấy danh sách khóa học cho Giáo viên hiện tại
+  listForTeacher: (params: CourseListParams = {}) => {
+    const page = params.page ?? 0
+    const size = params.size ?? 10
+    return api<PageResponse<Course>>(`/teacher/courses?page=${page}&size=${size}`)
+  },
+
+  // Tạo khóa học mới (ADMIN)
+  create: (payload: CoursePayload) =>
+    api<Course>('/admin/courses', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Cập nhật thông tin khóa học (ADMIN)
+  update: (id: number, payload: CoursePayload) =>
+    api<Course>(`/admin/courses/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  // Kích hoạt / Tạm ngưng khóa học (ADMIN)
+  setActive: (id: number, active: boolean) =>
+    api<Course>(`/admin/courses/${id}/${active ? 'activate' : 'deactivate'}`, {
+      method: 'PATCH',
+    }),
+
+  // Xóa khóa học (ADMIN)
+  remove: (id: number) =>
+    api<void>(`/admin/courses/${id}`, {
+      method: 'DELETE',
+    }),
+
+  // Lấy danh sách giáo viên để chọn phân công
+  getTeachers: async (): Promise<UserSummary[]> => {
+    try {
+      const res = await api<PageResponse<UserSummary>>('/admin/users?role=TEACHER&size=100&page=0')
+      return res.content || []
+    } catch {
+      return []
+    }
+  },
+
+  // Lấy danh sách học viên trong khóa học
+  getStudents: (courseId: number, params: CourseStudentListParams = {}) => {
+    const query = new URLSearchParams({
+      page: String(params.page ?? 0),
+      size: String(params.size ?? 10),
+    })
+    if (params.keyword) query.set('keyword', params.keyword)
+    if (params.status) query.set('status', params.status)
+    return api<PageResponse<CourseStudentDetail>>(`/teacher/courses/${courseId}/students?${query}`)
+  },
+
+  // Thêm học viên vào khóa học
+  addStudent: (courseId: number, studentId: number) =>
+    api<void>(`/teacher/courses/${courseId}/students`, {
+      method: 'POST',
+      body: JSON.stringify({ studentId }),
+    }),
+
+  // Xóa học viên khỏi khóa học
+  removeStudent: (courseId: number, studentId: number) =>
+    api<void>(`/teacher/courses/${courseId}/students/${studentId}`, {
+      method: 'DELETE',
+    }),
 }

@@ -42,24 +42,59 @@ export interface UserUpdateParams {
   isActive?: boolean
 }
 
+export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 
-export type Course = {
-  id: number;
-  name: string;
-  teacherId?: number;
-  description?: string;
-  cefrTarget?: string;
-  startDate?: string;
-  endDate?: string;
-  isActive: boolean;
-  students?: number;
+export interface Course {
+  id: number
+  name: string
+  teacherId: number
+  teacherName?: string
+  description?: string
+  cefrTarget?: CefrLevel
+  startDate?: string
+  endDate?: string
+  isActive: boolean
+  createdAt?: string
+  updatedAt?: string
+  students?: number
   progress?: number
 }
+
+export interface CoursePayload {
+  name: string
+  teacherId: number | ''
+  description?: string
+  cefrTarget?: CefrLevel | ''
+  startDate?: string
+  endDate?: string
+  isActive: boolean
+}
+
+export interface UserSummary {
+  id: number
+  fullName: string
+  email: string
+  role?: string
+  avatarUrl?: string
+}
+
+export interface CourseStudentDetail {
+  id: number
+  courseId: number
+  status: string
+  joinedAt?: string
+  studentInfo?: UserSummary
+  studentProgress?: {
+    completedAssignments?: number
+    totalAssignments?: number
+    averageScore?: number
+  }
+}
+
 export type Topic = { id: number; nameEn: string; nameVi: string; iconUrl?: string | null; isActive: boolean; vocabularyCount: number; masteredCount?: number | null }
 export type TopicPayload = { nameEn: string; nameVi: string; iconUrl?: string; isActive?: boolean }
 export type ImageUploadResponse = { url: string }
 export type PageResponse<T> = { currentPage: number; pageSize: number; totalPages: number; totalElements: number; content: T[] }
-export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 export type VocabularyStatus = 'PUBLISHED' | 'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'ARCHIVED'
 
 export type Vocabulary = {
