@@ -141,3 +141,80 @@ export type VocabularyPayload = {
 }
 
 export type NavItem = { label: string; icon: string; path: string; roles?: Role[] }
+
+// ==========================================
+// Phase 4: IPA Phonetics & Azure TTS Media
+// ==========================================
+export type PhonemeType = 'MONOPHTHONG' | 'DIPHTHONG' | 'CONSONANT'
+
+export interface PhonemeWordExample {
+  id: number
+  phonemeId?: number
+  word: string
+  ipa: string
+  meaningVi?: string
+  audioUrl?: string | null
+  targetLetterPosition?: string
+}
+
+export interface MinimalPair {
+  id: number
+  phoneme1Id?: number
+  phoneme2Id?: number
+  phoneme1Symbol?: string
+  phoneme2Symbol?: string
+  word1: string
+  ipa1: string
+  audio1Url?: string | null
+  word2: string
+  ipa2: string
+  audio2Url?: string | null
+  noteVi?: string
+}
+
+export interface PhonemeRuleExample {
+  word: string
+  ipa: string
+  note?: string
+}
+
+export interface PhonemeRule {
+  id: number
+  title: string
+  category?: string
+  contentVi: string
+  examples?: PhonemeRuleExample[]
+}
+
+export interface Phoneme {
+  id: number
+  symbol: string
+  type: PhonemeType
+  name?: string
+  descriptionVi?: string
+  mouthShapeUrl?: string | null
+  audioUrl?: string | null
+  voiced?: boolean // Cho phụ âm: true = Hữu thanh, false = Vô thanh
+  examples?: PhonemeWordExample[]
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface IpaBoardData {
+  monophthongs: Phoneme[]
+  diphthongs: Phoneme[]
+  consonants: Phoneme[]
+}
+
+export interface AutoGenerateIpaMediaPayload {
+  voice?: string
+  phonemeIds?: number[]
+  overwriteExisting?: boolean
+}
+
+export interface AutoGenerateIpaMediaResponse {
+  message: string
+  successCount: number
+  failedCount?: number
+  details?: string[]
+}

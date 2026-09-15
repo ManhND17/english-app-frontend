@@ -1,0 +1,895 @@
+/* ==========================================================================
+   Phase 4: IPA Phonetics Chart & Azure TTS Media Management
+   Enterprise UI - Follows CODING_STANDARDS.md (No inline styles)
+   ========================================================================== */
+
+.ipa-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem 2rem 3rem;
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Page Header & Stats */
+.ipa-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.ipa-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ipa-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ipa-subtitle {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.ipa-stats-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.ipa-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.ipa-stat-chip--blue {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.ipa-stat-chip--purple {
+  background: #faf5ff;
+  border-color: #e9d5ff;
+  color: #7e22ce;
+}
+
+.ipa-stat-chip--emerald {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+/* Navigation Tabs & Action Bar */
+.ipa-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 0.75rem 1rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.ipa-tabs-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--bg);
+  padding: 0.25rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+.ipa-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.9rem;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.ipa-tab-btn:hover {
+  color: var(--text);
+}
+
+.ipa-tab-btn.active {
+  background: var(--surface);
+  color: var(--brand);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.ipa-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.ipa-search-box {
+  position: relative;
+  width: 220px;
+}
+
+.ipa-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.ipa-search-input {
+  width: 100%;
+  padding: 0.5rem 0.75rem 0.5rem 2.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--surface);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.ipa-search-input:focus {
+  border-color: var(--brand);
+}
+
+/* ==========================================================================
+   IPA 44 Interactive Chart Section
+   ========================================================================== */
+
+.ipa-board-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.ipa-group-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.ipa-group-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.ipa-group-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ipa-group-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.ipa-group-desc {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0;
+}
+
+.ipa-subgroup-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 1.25rem 0 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ipa-subgroup-title:first-of-type {
+  margin-top: 0.25rem;
+}
+
+/* Grid of Phoneme Cards */
+.ipa-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.75rem;
+}
+
+.ipa-phoneme-card {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.85rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.2, 0, 0, 1);
+  position: relative;
+  user-select: none;
+}
+
+.ipa-phoneme-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand);
+  box-shadow: 0 6px 14px rgba(234, 88, 12, 0.12);
+  background: var(--surface);
+}
+
+.ipa-phoneme-card.selected {
+  border-color: var(--brand);
+  background: #fff7ed;
+  box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.25);
+}
+
+.ipa-card-symbol {
+  font-family: 'Consolas', 'Lucida Sans Unicode', 'Segoe UI Symbol', sans-serif;
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.1;
+  margin-bottom: 0.25rem;
+}
+
+.ipa-card-name {
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-weight: 500;
+  margin-bottom: 0.4rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.ipa-card-example {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--brand-700, #c2410c);
+  background: rgba(234, 88, 12, 0.08);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+}
+
+.ipa-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: auto;
+}
+
+.ipa-audio-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0;
+}
+
+.ipa-audio-btn:hover {
+  background: var(--brand);
+  color: #ffffff;
+  border-color: var(--brand);
+  transform: scale(1.08);
+}
+
+.ipa-audio-btn.playing {
+  background: var(--brand);
+  color: #ffffff;
+  animation: ipa-pulse 1s infinite;
+}
+
+@keyframes ipa-pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.15); box-shadow: 0 0 10px rgba(234, 88, 12, 0.5); }
+  100% { transform: scale(1); }
+}
+
+.ipa-voice-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
+.ipa-voice-badge--voiced {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.ipa-voice-badge--unvoiced {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+/* ==========================================================================
+   Phoneme Detail Drawer / Panel
+   ========================================================================== */
+
+.ipa-detail-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(2px);
+  z-index: 100;
+  display: flex;
+  justify-content: flex-end;
+  animation: ipa-fade-in 0.18s ease;
+}
+
+@keyframes ipa-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.ipa-detail-drawer {
+  width: 480px;
+  max-width: 92vw;
+  height: 100%;
+  background: var(--surface);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  animation: ipa-slide-left 0.22s cubic-bezier(0.2, 0, 0, 1);
+  overflow: hidden;
+}
+
+@keyframes ipa-slide-left {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.ipa-drawer-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg);
+}
+
+.ipa-drawer-title-box {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.ipa-drawer-symbol-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #fff7ed;
+  border: 1.5px solid #fed7aa;
+  color: var(--brand);
+  font-family: 'Consolas', 'Lucida Sans Unicode', sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ipa-drawer-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.ipa-drawer-type {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.ipa-drawer-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.15s;
+}
+
+.ipa-drawer-close-btn:hover {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+.ipa-drawer-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.ipa-guide-card {
+  background: #fafbfc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.15rem;
+}
+
+.ipa-guide-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ipa-guide-desc {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text);
+  margin: 0;
+}
+
+/* Example Words List inside Drawer */
+.ipa-words-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ipa-words-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ipa-words-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.ipa-word-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s;
+}
+
+.ipa-word-item:hover {
+  border-color: var(--brand);
+}
+
+.ipa-word-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.ipa-word-main {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ipa-word-text {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ipa-word-ipa {
+  font-size: 0.78rem;
+  color: #8b5cf6;
+  font-family: 'Consolas', monospace;
+}
+
+.ipa-word-meaning {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.ipa-word-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ipa-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.ipa-icon-btn:hover {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+
+.ipa-icon-btn.danger:hover {
+  color: #dc2626;
+  border-color: #fca5a5;
+  background: #fee2e2;
+}
+
+/* ==========================================================================
+   Minimal Pairs Tab (Cặp âm tương phản)
+   ========================================================================== */
+
+.ipa-pairs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 1rem;
+}
+
+.ipa-pair-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.ipa-pair-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand);
+}
+
+.ipa-pair-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ipa-pair-symbols {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: 'Consolas', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.ipa-pair-vs {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--bg);
+  padding: 0.15rem 0.4rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+}
+
+.ipa-pair-words-box {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+  background: var(--bg);
+  padding: 0.85rem;
+  border-radius: var(--radius-sm);
+}
+
+.ipa-pair-word-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ipa-pair-word-col strong {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.ipa-pair-word-col span {
+  font-size: 0.8rem;
+  color: #8b5cf6;
+  font-family: 'Consolas', monospace;
+}
+
+.ipa-pair-note {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-muted, #64748b);
+  margin: 0;
+  background: #f8fafc;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--brand);
+  border-radius: 0 4px 4px 0;
+}
+
+/* ==========================================================================
+   Phonetic Rules Tab (Quy tắc ngữ âm)
+   ========================================================================== */
+
+.ipa-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.ipa-rule-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.ipa-rule-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ipa-rule-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.ipa-rule-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  border: 1px solid #bfdbfe;
+}
+
+.ipa-rule-content {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text);
+  white-space: pre-line;
+  margin: 0;
+}
+
+.ipa-rule-examples-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
+
+.ipa-rule-example-chip {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.ipa-rule-example-chip strong {
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.ipa-rule-example-chip em {
+  font-size: 0.75rem;
+  color: #8b5cf6;
+  font-style: normal;
+  font-family: 'Consolas', monospace;
+}
+
+.ipa-rule-example-chip small {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   Modals (Azure TTS Generator, Forms)
+   ========================================================================== */
+
+.ipa-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.ipa-modal-dialog {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl, 16px);
+  width: 520px;
+  max-width: 100%;
+  box-shadow: var(--shadow-xl, 0 20px 25px -5px rgba(0, 0, 0, 0.1));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: ipa-modal-in 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes ipa-modal-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.ipa-modal-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg);
+}
+
+.ipa-modal-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ipa-modal-body {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.ipa-modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  background: #fafbfc;
+}
+
+.ipa-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.ipa-form-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ipa-form-input,
+.ipa-form-select,
+.ipa-form-textarea {
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  color: var(--text);
+  background: var(--surface);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.ipa-form-textarea {
+  min-height: 80px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.ipa-form-input:focus,
+.ipa-form-select:focus,
+.ipa-form-textarea:focus {
+  border-color: var(--brand);
+}
+
+.ipa-form-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ipa-form-checkbox-row input {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.ipa-tts-info-banner {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.82rem;
+  color: #1e40af;
+  line-height: 1.5;
+}

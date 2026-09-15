@@ -7,6 +7,7 @@ import ProfilePage from './ProfilePage'
 import UserManagementPage from './UserManagementPage'
 import VocabularyManagementPage from './VocabularyManagementPage'
 import CourseManagementPage from './CourseManagementPage'
+import IpaManagementPage from './IpaManagementPage'
 import { adminService } from '../services/adminService'
 
 type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -228,6 +229,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <UserManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'profile' ? (
             <ProfilePage />
+          ) : active === 'ipa' ? (
+            <IpaManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'courses' || active === 'my_courses' ? (
             <CourseManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : (
