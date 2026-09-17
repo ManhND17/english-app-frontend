@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import { Edit3, Eye, GraduationCap, Plus, RefreshCw, Search, Trash2, Users } from 'lucide-react'
+import { Edit3, Eye, GraduationCap, Lock, Plus, RefreshCw, Search, Trash2, Unlock, Users } from 'lucide-react'
 import MessageComponent from '../components/MessageComponent'
 import Pagination from '../components/common/Pagination'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -249,9 +249,15 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
   // ── Bật / Tắt trạng thái nhanh ─────────────────────────────
   const handleToggleActive = async (course: Course) => {
     if (!canManage) return
+    setError('')
+    setNotice('')
     try {
       await courseService.setActive(course.id, !course.isActive)
-      setNotice(course.isActive ? 'Đã tạm ngưng khóa học.' : 'Đã kích hoạt khóa học.')
+      setNotice(
+        course.isActive
+          ? 'Đã khóa khóa học thành công.'
+          : 'Đã mở khóa khóa học thành công.'
+      )
       await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể thay đổi trạng thái khóa học.')
@@ -283,7 +289,13 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
       setDeleting(null)
     } catch (err) {
       const msg = err instanceof Error ? err.message : ''
-      if (msg.includes('dependent') || msg.includes('9009') || msg.includes('409')) {
+      if (
+        msg.includes('dependent') ||
+        msg.includes('9009') ||
+        msg.includes('409') ||
+        msg.includes('dữ liệu') ||
+        msg.includes('liên quan')
+      ) {
         setError(
           'Không thể xóa khóa học vì đã có học viên, bài tập hoặc tài liệu giảng dạy liên kết. Hãy chuyển trạng thái sang "Tạm ngưng" thay vì xóa.'
         )
@@ -507,41 +519,41 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
                         </div>
                       </td>
                       <td>
-                        {canManage ? (
-                          <label className="cm-toggle-wrap">
-                            <input
-                              className="cm-toggle-input"
-                              type="checkbox"
-                              checked={Boolean(course.isActive)}
-                              onChange={() => void handleToggleActive(course)}
-                            />
-                            <span
-                              className="cm-toggle"
-                              aria-hidden="true"
-                              title={course.isActive ? 'Đang hoạt động' : 'Tạm ngưng'}
-                            />
-                          </label>
+                        {course.isActive ? (
+                          <span className="badge-vocab-published">Hoạt động</span>
                         ) : (
-                          <span className={course.isActive ? 'cm-badge-active' : 'cm-badge-inactive'}>
-                            {course.isActive ? 'Hoạt động' : 'Tạm ngưng'}
-                          </span>
+                          <span className="badge-vocab-draft">Tạm ngưng</span>
                         )}
                       </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <div className="cm-actions" style={{ justifyContent: 'center' }}>
+                      <td className="cm-cell-center">
+                        <div className="users-row-actions cm-cell-center">
+                          {/* Nút Khóa / Mở khóa (Hủy kích hoạt / Kích hoạt) */}
+                          {canManage && (
+                            <button
+                              type="button"
+                              className={`users-action-icon-btn ${course.isActive ? 'warning' : 'success'}`}
+                              title={course.isActive ? 'Hủy kích hoạt (Khóa)' : 'Kích hoạt (Mở khóa)'}
+                              aria-label={course.isActive ? 'Hủy kích hoạt (Khóa)' : 'Kích hoạt (Mở khóa)'}
+                              onClick={() => void handleToggleActive(course)}
+                            >
+                              {course.isActive ? <Lock size={15} /> : <Unlock size={15} />}
+                            </button>
+                          )}
                           <button
-                            className="cm-icon-btn"
                             type="button"
-                            title={canManage ? 'Chỉnh sửa & Chi tiết' : 'Xem chi tiết'}
+                            className="users-action-icon-btn"
+                            title={canManage ? 'Chỉnh sửa khóa học' : 'Xem chi tiết'}
+                            aria-label={canManage ? 'Chỉnh sửa khóa học' : 'Xem chi tiết'}
                             onClick={() => openDetail(course)}
                           >
                             {canManage ? <Edit3 size={15} /> : <Eye size={15} />}
                           </button>
                           {canManage && (
                             <button
-                              className="cm-icon-btn cm-icon-btn--danger"
                               type="button"
+                              className="users-action-icon-btn danger"
                               title="Xóa khóa học"
+                              aria-label="Xóa khóa học"
                               onClick={() => handleDelete(course)}
                             >
                               <Trash2 size={15} />

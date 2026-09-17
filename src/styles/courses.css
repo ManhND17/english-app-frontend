@@ -717,3 +717,102 @@
   font-size: 12px;
   font-weight: 600;
 }
+
+/* ── Helpers for Course Student Table & Banners ──────── */
+.cm-search-wrap--student {
+  width: 220px;
+}
+
+.cm-col-id {
+  width: 60px;
+}
+
+.cm-col-status {
+  width: 110px;
+}
+
+.cm-col-actions {
+  width: 80px;
+  text-align: center;
+}
+
+.cm-cell-center {
+  text-align: center;
+}
+
+.cm-student-email {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.cm-student-date {
+  font-size: 13px;
+  color: #475569;
+}
+
+.cm-student-progress {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cm-status-toggle-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.cm-banner {
+  margin: 12px 20px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cm-banner--notice {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.cm-banner--error {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.cm-banner-close {
+  margin-left: auto;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.cm-modal-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cm-modal-desc {
+  margin: 0;
+  font-size: 13px;
+  color: #475569;
+}
+
+.users-action-icon-btn.warning:hover {
+  background: #fef3c7;
+  color: #d97706;
+  border-color: #fcd34d;
+}
+
+.users-action-icon-btn.success:hover {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
