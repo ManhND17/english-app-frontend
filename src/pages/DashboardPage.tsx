@@ -7,6 +7,7 @@ import ProfilePage from './ProfilePage'
 import UserManagementPage from './UserManagementPage'
 import VocabularyManagementPage from './VocabularyManagementPage'
 import CourseManagementPage from './CourseManagementPage'
+import StudentManagementPage from './StudentManagementPage'
 import { adminService } from '../services/adminService'
 
 type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -47,6 +48,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       title: 'ĐÀO TẠO & KHÓA HỌC',
       items: [
         { key: 'courses', label: 'Quản lý khóa học', icon: <GraduationCap size={15} />, apiPath: '/api/v1/admin/courses' },
+        { key: 'students', label: 'Quản lý học viên', icon: <Users size={15} />, apiPath: '/api/v1/teacher/courses/{id}/students' },
         { key: 'syllabus', label: 'Giáo trình & Lộ trình', icon: <BookOpen size={15} />, apiPath: '/api/v1/courses/{id}/syllabus' },
         { key: 'materials', label: 'Tài liệu giảng dạy', icon: <FileText size={15} />, apiPath: '/api/v1/courses/{id}/materials' },
       ],
@@ -230,6 +232,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <ProfilePage />
           ) : active === 'courses' || active === 'my_courses' ? (
             <CourseManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
+          ) : active === 'students' ? (
+            <StudentManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : (
             <div className="admin-empty">
               <div className="admin-empty-icon">{currentItem.icon}</div>

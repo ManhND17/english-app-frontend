@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Users, Search, RefreshCw, Trash2, Plus, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { Users, Search, RefreshCw, Trash2, Plus, AlertCircle, CheckCircle2, X } from 'lucide-react'
 import { courseService } from '../../services/courseService'
 import type { CourseStudentDetail } from '../../types'
 import Pagination from '../common/Pagination'
@@ -142,7 +142,7 @@ export default function CourseStudentList({
         </div>
 
         <div className="cm-toolbar">
-          <div className="cm-search-wrap" style={{ width: 220 }}>
+          <div className="cm-search-wrap cm-search-wrap--student">
             <Search size={15} />
             <input
               placeholder="Tìm theo tên học viên..."
@@ -177,18 +177,22 @@ export default function CourseStudentList({
       </div>
 
       {notice && (
-        <div style={{ margin: '12px 20px 0', padding: '10px 14px', background: '#ecfdf5', color: '#047857', borderRadius: 8, fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="cm-banner cm-banner--notice">
           <CheckCircle2 size={16} />
           <span>{notice}</span>
-          <button type="button" onClick={() => setNotice(null)} style={{ marginLeft: 'auto', background: 'none', border: 0, cursor: 'pointer', color: '#047857' }}>✕</button>
+          <button type="button" className="cm-banner-close" onClick={() => setNotice(null)} aria-label="Đóng thông báo">
+            <X size={14} />
+          </button>
         </div>
       )}
 
       {error && (
-        <div style={{ margin: '12px 20px 0', padding: '10px 14px', background: '#fef2f2', color: '#b91c1c', borderRadius: 8, fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="cm-banner cm-banner--error">
           <AlertCircle size={16} />
           <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} style={{ marginLeft: 'auto', background: 'none', border: 0, cursor: 'pointer', color: '#b91c1c' }}>✕</button>
+          <button type="button" className="cm-banner-close" onClick={() => setError(null)} aria-label="Đóng thông báo lỗi">
+            <X size={14} />
+          </button>
         </div>
       )}
 
@@ -196,13 +200,14 @@ export default function CourseStudentList({
         <table className="cm-table">
           <thead>
             <tr>
-              <th style={{ width: 60 }}>#ID</th>
+              <th className="cm-col-id">#ID</th>
               <th>Học viên</th>
               <th>Email</th>
               <th>Ngày tham gia</th>
               <th>Bài nộp</th>
               <th>Điểm TB</th>
-              {canManageStudents && <th style={{ width: 80, textAlign: 'center' }}>Thao tác</th>}
+              <th className="cm-col-status">Trạng thái</th>
+              {canManageStudents && <th className="cm-col-actions">Thao tác</th>}
             </tr>
           </thead>
           <tbody>
@@ -215,12 +220,13 @@ export default function CourseStudentList({
                   <td><span className="cm-sk cm-sk-date" /></td>
                   <td><span className="cm-sk cm-sk-badge" /></td>
                   <td><span className="cm-sk cm-sk-badge" /></td>
+                  <td><span className="cm-sk cm-sk-badge" /></td>
                   {canManageStudents && <td><span className="cm-sk cm-sk-actions" /></td>}
                 </tr>
               ))
             ) : students.length === 0 ? (
               <tr>
-                <td colSpan={canManageStudents ? 7 : 6}>
+                <td colSpan={canManageStudents ? 8 : 7}>
                   <div className="cm-empty">
                     <Users size={28} />
                     <strong>Chưa có học viên nào trong khóa học</strong>
@@ -234,6 +240,7 @@ export default function CourseStudentList({
                 const progress = item.studentProgress
                 const studentName = info?.fullName || `Học viên #${item.id}`
                 const initial = studentName.charAt(0).toUpperCase()
+                const isStudentActive = item.status === 'ACTIVE' || (item.status as string) !== 'INACTIVE'
                 return (
                   <tr key={item.id} className="cm-tr">
                     <td>
@@ -246,33 +253,42 @@ export default function CourseStudentList({
                       </div>
                     </td>
                     <td>
-                      <span style={{ color: '#64748b', fontSize: 13 }}>{info?.email || '—'}</span>
+                      <span className="cm-student-email">{info?.email || '—'}</span>
                     </td>
                     <td>
-                      <span style={{ fontSize: 13, color: '#475569' }}>
+                      <span className="cm-student-date">
                         {item.joinedAt ? new Date(item.joinedAt).toLocaleDateString('vi-VN') : '—'}
                       </span>
                     </td>
                     <td>
-                      <span style={{ fontSize: 13, fontWeight: 600 }}>
+                      <span className="cm-student-progress">
                         {progress?.completedAssignments ?? 0} / {progress?.totalAssignments ?? 0}
                       </span>
                     </td>
                     <td>
-                      <span className="cm-cefr-badge cm-cefr-b1" style={{ fontSize: 12 }}>
+                      <span className="cm-cefr-badge cm-cefr-b1">
                         {progress?.averageScore != null ? Number(progress.averageScore).toFixed(1) : '—'}
                       </span>
                     </td>
+                    <td>
+                      {isStudentActive ? (
+                        <span className="badge-vocab-published">Hoạt động</span>
+                      ) : (
+                        <span className="badge-vocab-draft">Tạm ngưng</span>
+                      )}
+                    </td>
                     {canManageStudents && (
-                      <td style={{ textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          className="cm-icon-btn cm-icon-btn--danger"
-                          title="Loại khỏi khóa học"
-                          onClick={() => setDeletingStudent(item)}
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                      <td className="cm-cell-center">
+                        <div className="users-row-actions cm-cell-center">
+                          <button
+                            type="button"
+                            className="users-action-icon-btn danger"
+                            title="Loại khỏi khóa học"
+                            onClick={() => setDeletingStudent(item)}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -324,12 +340,12 @@ export default function CourseStudentList({
                 disabled={adding}
                 aria-label="Đóng"
               >
-                ✕
+                <X size={18} />
               </button>
             </div>
             <form onSubmit={handleAddStudent}>
-              <div className="tm-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <p style={{ margin: 0, fontSize: 13, color: '#475569' }}>
+              <div className="tm-modal-body cm-modal-field-group">
+                <p className="cm-modal-desc">
                   Nhập mã định danh (User ID) của học viên cần thêm vào khóa học <strong>{courseName}</strong>.
                 </p>
                 <div className="cm-field">
