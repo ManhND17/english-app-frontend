@@ -134,11 +134,6 @@ export default function StudentDetailView({
               value={`${progress?.totalStudyMinutes ?? 0} phút`}
               sub="Tổng thời lượng đã học"
             />
-            <KpiCard
-              label="Hoạt động gần nhất"
-              value={progress?.lastActivityDate ? new Date(progress.lastActivityDate).toLocaleDateString('vi-VN') : 'Chưa có'}
-              sub={`Lượt đóng băng chuỗi: ${progress?.streakFreezeCount ?? 0}`}
-            />
             </div>
           </section>
 
