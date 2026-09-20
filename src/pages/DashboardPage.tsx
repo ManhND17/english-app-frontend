@@ -8,6 +8,8 @@ import UserManagementPage from './UserManagementPage'
 import VocabularyManagementPage from './VocabularyManagementPage'
 import CourseManagementPage from './CourseManagementPage'
 import StudentManagementPage from './StudentManagementPage'
+import CourseContentPage from './CourseContentPage'
+import ResourceManagementPage from './ResourceManagementPage'
 import { adminService } from '../services/adminService'
 
 type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -49,8 +51,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       items: [
         { key: 'courses', label: 'Quản lý khóa học', icon: <GraduationCap size={15} />, apiPath: '/api/v1/admin/courses' },
         { key: 'students', label: 'Quản lý học viên', icon: <Users size={15} />, apiPath: '/api/v1/teacher/courses/{id}/students' },
-        { key: 'syllabus', label: 'Giáo trình & Lộ trình', icon: <BookOpen size={15} />, apiPath: '/api/v1/courses/{id}/syllabus' },
-        { key: 'materials', label: 'Tài liệu giảng dạy', icon: <FileText size={15} />, apiPath: '/api/v1/courses/{id}/materials' },
+        { key: 'resources', label: 'Quản lý tài liệu & lộ trình', icon: <FileText size={15} />, apiPath: '/api/v1/courses/{id}/materials' },
       ],
     },
     {
@@ -86,8 +87,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       items: [
         { key: 'my_courses', label: 'Khóa học phụ trách', icon: <GraduationCap size={15} />, apiPath: '/api/v1/teacher/courses' },
         { key: 'students', label: 'Danh sách học viên', icon: <Users size={15} />, apiPath: '/api/v1/teacher/courses/{id}/students' },
-        { key: 'materials', label: 'Tài liệu & Bài giảng', icon: <FileText size={15} />, apiPath: '/api/v1/courses/{id}/materials' },
-        { key: 'syllabus', label: 'Giáo trình lớp học', icon: <BookOpen size={15} />, apiPath: '/api/v1/courses/{id}/syllabus' },
+        { key: 'resources', label: 'Tài liệu & lộ trình', icon: <FileText size={15} />, apiPath: '/api/v1/courses/{id}/materials' },
       ],
     },
     {
@@ -115,10 +115,11 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
   const navGroups = role === 'ADMIN' ? adminNavGroups : teacherNavGroups
   const allItems = navGroups.flatMap(group => group.items)
+  const resourceDetailMatch = location.pathname.match(/^\/resources\/(materials|syllabus)\/(new|\d+)(?:\/(view))?\/?$/)
   const requestedPage = location.pathname.replace(/^\/+|\/+$/g, '') || 'dashboard'
-  const active = allItems.some(item => item.key === requestedPage) || requestedPage === 'profile'
+  const active = resourceDetailMatch ? 'resources' : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile'
     ? requestedPage
-    : 'dashboard'
+    : 'dashboard')
   const setActive = (page: string) => navigate(`/${page}`)
   const currentItem = allItems.find(item => item.key === active) || (active === 'profile' ? { key: 'profile', label: 'Hồ sơ cá nhân & Bảo mật', icon: <User size={15} /> } : allItems[0])
 
@@ -220,7 +221,14 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
         {/* Thân trang Dashboard */}
         <div className="admin-body">
-          {active === 'dashboard' ? (
+          {resourceDetailMatch ? (
+            <CourseContentPage
+              kind={resourceDetailMatch[1] as 'materials' | 'syllabus'}
+              action={resourceDetailMatch[2] === 'new' ? 'new' : resourceDetailMatch[3] === 'view' ? 'view' : 'edit'}
+              courseId={Number(new URLSearchParams(location.search).get('courseId'))}
+              targetId={resourceDetailMatch[2] === 'new' ? undefined : Number(resourceDetailMatch[2])}
+            />
+          ) : active === 'dashboard' ? (
             <HomeContent role={role} onNavigate={setActive} />
           ) : active === 'topics' ? (
             <TopicManagementPage canManage={role === 'ADMIN'} />
@@ -234,6 +242,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <CourseManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'students' ? (
             <StudentManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
+          ) : active === 'resources' ? (
+            <ResourceManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : (
             <div className="admin-empty">
               <div className="admin-empty-icon">{currentItem.icon}</div>
@@ -361,7 +371,7 @@ const HomeContent = memo(function HomeContent({ role, onNavigate }: { role: Role
           <div className="stat-subcard">
             <div className="stat-subcard-header">
               <span className="stat-subcard-title">
-                {isAdmin ? 'Hệ thống AI & Dữ liệu' : 'Giáo trình & Tài liệu'}
+                {isAdmin ? 'Hệ thống AI & Dữ liệu' : 'Lộ trình & Tài liệu'}
               </span>
               <span className="stat-subcard-percent">100%</span>
             </div>

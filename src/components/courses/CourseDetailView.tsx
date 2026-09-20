@@ -47,7 +47,8 @@ export default function CourseDetailView({
   const selectedTeacher = teachers.find(t => t.id === Number(form.teacherId))
   const teacherDisplayName = selectedTeacher
     ? selectedTeacher.fullName
-    : course?.teacherName || (form.teacherId ? `Giáo viên #${form.teacherId}` : 'Chưa phân công')
+    : course?.teacher?.fullName || (form.teacherId ? `Giáo viên #${form.teacherId}` : 'Chưa phân công')
+  const teacherCode = form.teacherId ? `GV #${form.teacherId}` : ''
 
   return (
     <div className="cm-detail-page">
@@ -90,7 +91,7 @@ export default function CourseDetailView({
 
       {/* ── KPI Row nếu là khóa học đã tồn tại ────────────────── */}
       {course && (
-        <div className="cm-kpi-grid">
+        <div className="cm-kpi-grid cm-course-kpis">
           <KpiCard
             label="Mã khóa học"
             value={`#CRS-${course.id}`}
@@ -249,7 +250,7 @@ export default function CourseDetailView({
                       <option value="">-- Chọn giáo viên phụ trách --</option>
                       {teachers.map(t => (
                         <option key={t.id} value={t.id}>
-                          {t.fullName} ({t.email})
+                          {t.fullName} (GV #{t.id})
                         </option>
                       ))}
                     </select>
@@ -262,7 +263,7 @@ export default function CourseDetailView({
                     </div>
                     <div className="cm-teacher-meta">
                       <strong>{teacherDisplayName}</strong>
-                      <span>{selectedTeacher?.email || 'Giáo viên phụ trách lớp'}</span>
+                      <span>{teacherCode || course?.teacher?.email || 'Giáo viên phụ trách lớp'}</span>
                     </div>
                   </div>
                 )}

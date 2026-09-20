@@ -471,6 +471,54 @@
   gap: 16px;
 }
 
+.cm-course-kpis .kpi-card {
+  position: relative;
+  min-height: 118px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, .07);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.cm-course-kpis .kpi-card::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5px;
+  height: 100%;
+  background: #ea580c;
+  content: '';
+}
+
+.cm-course-kpis .kpi-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(15, 23, 42, .12);
+}
+
+.cm-course-kpis .kpi-card:nth-child(2)::before { background: #7c3aed; }
+.cm-course-kpis .kpi-card:nth-child(3)::before { background: #0284c7; }
+.cm-course-kpis .kpi-card:nth-child(4)::before { background: #059669; }
+
+.cm-course-kpis .kpi-label,
+.cm-course-kpis .kpi-sub { padding-left: 7px; color: #64748b; }
+
+.cm-course-kpis .kpi-label { padding-left: 7px; color: #475569; }
+
+.cm-course-kpis .kpi-value {
+  position: relative;
+  z-index: 1;
+  padding-left: 7px;
+  color: #c2410c;
+  font-size: 25px;
+}
+
+.cm-course-kpis .kpi-card:nth-child(2) .kpi-value { color: #6d28d9; }
+.cm-course-kpis .kpi-card:nth-child(3) .kpi-value { color: #0369a1; }
+.cm-course-kpis .kpi-card:nth-child(4) .kpi-value { color: #047857; }
+
 /* Form Layout */
 .cm-form-grid {
   display: grid;
@@ -815,4 +863,3 @@
   color: #15803d;
   border-color: #86efac;
 }
-

@@ -13,19 +13,23 @@ import {
 } from 'lucide-react'
 import KpiCard from '../common/KpiCard'
 import Button from '../common/Button'
-import type { Course, CourseStudentDetail } from '../../types'
+import type { Course, CourseStudentDetail, UserSummary } from '../../types'
 
 export interface StudentDetailViewProps {
   student: CourseStudentDetail | null
   courseName?: string
   courses: Course[]
   targetCourseId: number | ''
-  newStudentId: string
+  candidateSearch: string
+  studentCandidates: UserSummary[]
+  selectedCandidate: UserSummary | null
+  loadingCandidates: boolean
   adding: boolean
   canManage: boolean
   onBack: () => void
   onCourseChange: (courseId: number | '') => void
-  onStudentIdChange: (studentId: string) => void
+  onCandidateSearchChange: (value: string) => void
+  onCandidateSelect: (candidate: UserSummary) => void
   onSubmitAdd: (e: FormEvent<HTMLFormElement>) => void
   onDeleteStudent: (student: CourseStudentDetail) => void
 }
@@ -35,12 +39,16 @@ export default function StudentDetailView({
   courseName,
   courses,
   targetCourseId,
-  newStudentId,
+  candidateSearch,
+  studentCandidates,
+  selectedCandidate,
+  loadingCandidates,
   adding,
   canManage,
   onBack,
   onCourseChange,
-  onStudentIdChange,
+  onCandidateSearchChange,
+  onCandidateSelect,
   onSubmitAdd,
   onDeleteStudent,
 }: StudentDetailViewProps) {
@@ -99,18 +107,8 @@ export default function StudentDetailView({
       {/* ── CHẾ ĐỘ 1: XEM CHI TIẾT HỌC VIÊN ──────────────────── */}
       {!isCreate && student && (
         <>
-          {/* KPI Row */}
-          <div className="cm-kpi-grid">
-            <KpiCard
-              label="Mã học viên"
-              value={`#HV-${info?.id || student.id}`}
-              sub="Mã định danh hệ thống"
-            />
-            <KpiCard
-              label="Khóa học tham gia"
-              value={courseName || `Khóa #${student.courseId}`}
-              sub="Lớp học hiện tại"
-            />
+          <section className="sm-learning-kpis" aria-label="Tiến độ học tập">
+            <div className="cm-kpi-grid sm-learning-kpis-grid">
             <KpiCard
               label="Tiến độ nộp bài"
               value={`${progress?.completedAssignments ?? 0} / ${progress?.totalAssignments ?? 0}`}
@@ -121,7 +119,28 @@ export default function StudentDetailView({
               value={progress?.averageScore != null ? Number(progress.averageScore).toFixed(1) : 'Chưa có điểm'}
               sub="Đánh giá từ các bài kiểm tra"
             />
-          </div>
+            <KpiCard
+              label="Tổng điểm kinh nghiệm"
+              value={`${progress?.totalXp ?? 0} XP`}
+              sub="Điểm tích lũy học tập"
+            />
+            <KpiCard
+              label="Chuỗi học hiện tại"
+              value={`${progress?.currentStreak ?? 0} ngày`}
+              sub={`Kỷ lục: ${progress?.longestStreak ?? 0} ngày`}
+            />
+            <KpiCard
+              label="Thời gian học"
+              value={`${progress?.totalStudyMinutes ?? 0} phút`}
+              sub="Tổng thời lượng đã học"
+            />
+            <KpiCard
+              label="Hoạt động gần nhất"
+              value={progress?.lastActivityDate ? new Date(progress.lastActivityDate).toLocaleDateString('vi-VN') : 'Chưa có'}
+              sub={`Lượt đóng băng chuỗi: ${progress?.streakFreezeCount ?? 0}`}
+            />
+            </div>
+          </section>
 
           {/* Chi tiết 2 cột */}
           <div className="cm-form-grid">
@@ -164,6 +183,16 @@ export default function StudentDetailView({
                 </div>
 
                 <div className="cm-field">
+                  <label className="cm-label">Mã học viên</label>
+                  <input
+                    className="cm-input"
+                    value={`HV-${info?.id || student.id}`}
+                    readOnly
+                    disabled
+                  />
+                </div>
+
+                <div className="cm-field">
                   <label className="cm-label">Địa chỉ Email</label>
                   <input
                     className="cm-input"
@@ -171,6 +200,17 @@ export default function StudentDetailView({
                     readOnly
                     disabled
                   />
+                </div>
+
+                <div className="cm-field">
+                  <label className="cm-label">Khóa học tham gia</label>
+                  <input
+                    className="cm-input"
+                    value={courseName || `Khóa #${student.courseId}`}
+                    readOnly
+                    disabled
+                  />
+                  <small className="sm-add-helper">Mã khóa học: #CRS-{student.courseId}</small>
                 </div>
 
                 <div className="cm-field">
@@ -291,23 +331,26 @@ export default function StudentDetailView({
 
                 {/* Mã học viên */}
                 <div className="cm-field">
-                  <label className="cm-label" htmlFor="student-user-id">
-                    Mã học viên (User ID) <span className="cm-required">*</span>
+                  <label className="cm-label" htmlFor="student-candidate-search">
+                    Tìm và chọn học viên <span className="cm-required">*</span>
                   </label>
                   <input
-                    id="student-user-id"
+                    id="student-candidate-search"
                     className="cm-input"
-                    type="number"
-                    min="1"
-                    placeholder="Ví dụ: 12"
-                    value={newStudentId}
-                    onChange={e => onStudentIdChange(e.target.value)}
+                    type="search"
+                    placeholder="Nhập tên, mã học viên hoặc email..."
+                    value={candidateSearch}
+                    onChange={e => onCandidateSearchChange(e.target.value)}
                     required
                     disabled={adding}
                     autoFocus
                   />
+                  {loadingCandidates && <small className="sm-add-helper">Đang tìm học viên…</small>}
+                  {!loadingCandidates && studentCandidates.length > 0 && <div className="sm-student-candidate-list" role="listbox" aria-label="Kết quả tìm học viên">{studentCandidates.map(candidate => <button key={candidate.id} type="button" className="sm-student-candidate" onClick={() => onCandidateSelect(candidate)}><span className="sm-student-candidate-avatar">{candidate.fullName.charAt(0).toUpperCase()}</span><span><strong>{candidate.fullName}</strong><small>Mã #{candidate.id} · {candidate.email}</small></span></button>)}</div>}
+                  {!loadingCandidates && candidateSearch.trim() && studentCandidates.length === 0 && !selectedCandidate && <small className="sm-add-helper">Không tìm thấy học viên khớp với tên, mã hoặc email đã nhập.</small>}
+                  {selectedCandidate && <div className="sm-student-selected">Đã chọn: <strong>{selectedCandidate.fullName}</strong> · Mã #{selectedCandidate.id} · {selectedCandidate.email}</div>}
                   <small className="sm-add-helper">
-                    Nhập ID tài khoản học viên đã đăng ký trên hệ thống để thêm vào khóa học.
+                    Tìm theo tên, mã học viên hoặc email; sau đó chọn đúng học viên từ danh sách.
                   </small>
                 </div>
 

@@ -79,6 +79,12 @@ export const courseService = {
     return api<PageResponse<CourseStudentDetail>>(`/teacher/courses/${courseId}/students?${query}`)
   },
 
+  searchStudentCandidates: (courseId: number, params: { keyword?: string; page?: number; size?: number } = {}) => {
+    const query = new URLSearchParams({ page: String(params.page ?? 0), size: String(params.size ?? 10) })
+    if (params.keyword) query.set('keyword', params.keyword)
+    return api<PageResponse<UserSummary>>(`/teacher/courses/${courseId}/student-candidates?${query}`)
+  },
+
   // Thêm học viên vào khóa học
   addStudent: (courseId: number, studentId: number) =>
     api<void>(`/teacher/courses/${courseId}/students`, {
