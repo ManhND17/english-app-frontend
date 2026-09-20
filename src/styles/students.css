@@ -17,7 +17,7 @@
 }
 
 .sm-learning-kpis-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -59,7 +59,7 @@
 
 .sm-learning-kpis-grid .kpi-value {
   padding-left: 7px;
-  font-size: 24px;
+  font-size: clamp(18px, 1.65vw, 24px);
 }
 
 .sm-learning-kpis-grid .kpi-sub { padding-left: 7px; }
