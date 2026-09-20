@@ -66,15 +66,6 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
     })()
   }, [])
 
-  // Map teacherId -> teacherName để tra cứu nhanh
-  const teacherNameMap = useMemo(() => {
-    const map = new Map<number, string>()
-    teachers.forEach(t => {
-      map.set(t.id, t.fullName)
-    })
-    return map
-  }, [teachers])
-
   // Tải danh sách khóa học từ backend
   const load = useCallback(async () => {
     setLoading(true)
@@ -88,11 +79,7 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
           })
         : await courseService.listForTeacher({ page, size })
 
-      const mapped = (res.content || []).map(c => ({
-        ...c,
-        teacherName: teacherNameMap.get(c.teacherId) || c.teacherName,
-      }))
-      setCourses(mapped)
+      setCourses(res.content || [])
       setTotalPages(res.totalPages || 0)
       setTotal(res.totalElements || 0)
     } catch (err) {
@@ -100,7 +87,7 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
     } finally {
       setLoading(false)
     }
-  }, [canManage, page, size, teacherFilter, teacherNameMap])
+  }, [canManage, page, size, teacherFilter])
 
   useEffect(() => {
     void load()
@@ -143,7 +130,7 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
     setActiveCourse(course)
     setForm({
       name: course.name,
-      teacherId: course.teacherId || '',
+      teacherId: course.teacher?.id || '',
       description: course.description || '',
       cefrTarget: course.cefrTarget || '',
       startDate: course.startDate || '',
@@ -207,13 +194,10 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
       if (activeCourse) {
         const updated = await courseService.update(activeCourse.id, payload)
         setNotice('Đã lưu thay đổi khóa học.')
-        setActiveCourse({
-          ...updated,
-          teacherName: teacherNameMap.get(updated.teacherId) || activeCourse.teacherName,
-        })
+        setActiveCourse(updated)
         setForm({
           name: updated.name,
-          teacherId: updated.teacherId,
+          teacherId: updated.teacher?.id || '',
           description: updated.description || '',
           cefrTarget: updated.cefrTarget || '',
           startDate: updated.startDate || '',
@@ -224,13 +208,10 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
       } else {
         const created = await courseService.create(payload)
         setNotice('Đã tạo khóa học mới thành công.')
-        setActiveCourse({
-          ...created,
-          teacherName: teacherNameMap.get(created.teacherId),
-        })
+        setActiveCourse(created)
         setForm({
           name: created.name,
-          teacherId: created.teacherId,
+          teacherId: created.teacher?.id || '',
           description: created.description || '',
           cefrTarget: created.cefrTarget || '',
           startDate: created.startDate || '',
@@ -480,7 +461,9 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
                 </tr>
               ) : (
                 filteredCourses.map(course => {
-                  const tName = teacherNameMap.get(course.teacherId) || course.teacherName || `GV #${course.teacherId}`
+                  const tName = course.teacher
+                    ? `${course.teacher.fullName} (GV #${course.teacher.id})`
+                    : 'Chưa phân công'
                   const initial = tName.charAt(0).toUpperCase()
                   const cefrClass = course.cefrTarget
                     ? `cm-cefr-${course.cefrTarget.toLowerCase()}`

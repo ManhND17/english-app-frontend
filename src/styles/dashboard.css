@@ -31,8 +31,8 @@
    ========================================================================== */
 
 .admin-sidebar {
-  width: 220px;
-  flex: 0 0 220px;
+  width: 260px;
+  flex: 0 0 260px;
   background: var(--admin-sidebar-bg);
   border-right: 1px solid var(--admin-sidebar-border);
   display: flex;

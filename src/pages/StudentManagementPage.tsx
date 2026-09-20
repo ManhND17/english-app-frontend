@@ -16,7 +16,7 @@ import KpiCard from '../components/common/KpiCard'
 import StudentTableRow from '../components/students/StudentTableRow'
 import StudentDetailView from '../components/students/StudentDetailView'
 import { courseService } from '../services/courseService'
-import type { Course, CourseStudentDetail } from '../types'
+import type { Course, CourseStudentDetail, UserSummary } from '../types'
 
 export interface StudentManagementPageProps {
   role: 'ADMIN' | 'TEACHER'
@@ -53,7 +53,11 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
 
   // Thêm học viên form state (trong Detail View)
   const [targetCourseId, setTargetCourseId] = useState<number | ''>('')
-  const [newStudentId, setNewStudentId] = useState('')
+  const [candidateSearch, setCandidateSearch] = useState('')
+  const [candidateKeyword, setCandidateKeyword] = useState('')
+  const [studentCandidates, setStudentCandidates] = useState<UserSummary[]>([])
+  const [selectedCandidate, setSelectedCandidate] = useState<UserSummary | null>(null)
+  const [loadingCandidates, setLoadingCandidates] = useState(false)
   const [adding, setAdding] = useState(false)
 
   // Modal xác nhận loại học viên
@@ -100,6 +104,26 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
     return () => clearTimeout(timer)
   }, [search])
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setCandidateKeyword(candidateSearch.trim()), 300)
+    return () => window.clearTimeout(timer)
+  }, [candidateSearch])
+
+  useEffect(() => {
+    if (currentView !== 'detail' || activeStudent || !targetCourseId || !candidateKeyword) {
+      setStudentCandidates([])
+      setLoadingCandidates(false)
+      return
+    }
+    let mounted = true
+    setLoadingCandidates(true)
+    void courseService.searchStudentCandidates(Number(targetCourseId), { keyword: candidateKeyword, size: 10 })
+      .then(result => { if (mounted) setStudentCandidates(result.content || []) })
+      .catch(err => { if (mounted) setError(err instanceof Error ? err.message : 'Khong the tim hoc vien.') })
+      .finally(() => { if (mounted) setLoadingCandidates(false) })
+    return () => { mounted = false }
+  }, [activeStudent, candidateKeyword, currentView, targetCourseId])
+
   // 2. Tải danh sách học viên theo khóa học đang chọn
   const fetchStudents = useCallback(async () => {
     if (!selectedCourseId) {
@@ -142,7 +166,10 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
   const openCreate = () => {
     setActiveStudent(null)
     setTargetCourseId(selectedCourseId || (courses[0]?.id ?? ''))
-    setNewStudentId('')
+    setCandidateSearch('')
+    setCandidateKeyword('')
+    setStudentCandidates([])
+    setSelectedCandidate(null)
     setCurrentView('detail')
   }
 
@@ -155,7 +182,10 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
     if (adding) return
     setCurrentView('list')
     setActiveStudent(null)
-    setNewStudentId('')
+    setCandidateSearch('')
+    setCandidateKeyword('')
+    setStudentCandidates([])
+    setSelectedCandidate(null)
   }
 
   // Xử lý loại học viên khỏi khóa
@@ -184,8 +214,11 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
   const handleAddStudent = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const cId = targetCourseId || selectedCourseId
-    if (!cId || !newStudentId.trim()) return
-    const sId = Number(newStudentId.trim())
+    if (!cId || !selectedCandidate) {
+      setError('Hãy tìm và chọn một học viên trước khi thêm vào khóa.')
+      return
+    }
+    const sId = selectedCandidate.id
     if (isNaN(sId) || sId <= 0) {
       setError('Mã học viên (ID) phải là số nguyên dương.')
       return
@@ -195,10 +228,13 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
     try {
       await courseService.addStudent(Number(cId), sId)
       setNotice('Đã thêm học viên vào khóa học thành công.')
-      setNewStudentId('')
+      setCandidateSearch('')
+      setCandidateKeyword('')
+      setStudentCandidates([])
+      setSelectedCandidate(null)
       setCurrentView('list')
       if (Number(cId) === Number(selectedCourseId)) {
-        await fetchStudents()
+        void fetchStudents()
       } else {
         setSelectedCourseId(Number(cId))
       }
@@ -251,12 +287,16 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
           courseName={currentCourse?.name}
           courses={courses}
           targetCourseId={targetCourseId}
-          newStudentId={newStudentId}
+          candidateSearch={candidateSearch}
+          studentCandidates={studentCandidates}
+          selectedCandidate={selectedCandidate}
+          loadingCandidates={loadingCandidates}
           adding={adding}
           canManage={canManage}
           onBack={handleBack}
           onCourseChange={setTargetCourseId}
-          onStudentIdChange={setNewStudentId}
+          onCandidateSearchChange={value => { setCandidateSearch(value); setSelectedCandidate(null) }}
+          onCandidateSelect={candidate => { setSelectedCandidate(candidate); setCandidateSearch(`${candidate.fullName} — ${candidate.email}`); setStudentCandidates([]) }}
           onSubmitAdd={handleAddStudent}
           onDeleteStudent={student => setDeletingStudent(student)}
         />

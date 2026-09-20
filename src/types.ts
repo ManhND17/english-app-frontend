@@ -47,8 +47,7 @@ export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 export interface Course {
   id: number
   name: string
-  teacherId: number
-  teacherName?: string
+  teacher?: Pick<UserSummary, 'id' | 'fullName' | 'email' | 'avatarUrl'>
   description?: string
   cefrTarget?: CefrLevel
   startDate?: string
@@ -88,7 +87,50 @@ export interface CourseStudentDetail {
     completedAssignments?: number
     totalAssignments?: number
     averageScore?: number
+    totalXp?: number
+    currentStreak?: number
+    longestStreak?: number | null
+    streakFreezeCount?: number | null
+    lastActivityDate?: string | null
+    totalStudyMinutes?: number
+    updatedAt?: string | null
   }
+}
+
+export type TeachingMaterial = {
+  id: number
+  teacherId: number
+  courseId: number
+  title: string
+  fileType: 'PDF' | 'DOCX' | 'PPTX' | 'MP4' | 'MP3' | 'OTHER'
+  fileUrl: string
+  fileSizeKb?: number
+  isLivePresenting?: boolean
+  uploadedAt?: string
+  updatedAt?: string
+}
+
+export type SyllabusItem = {
+  id: number
+  courseId: number
+  weekNumber: number
+  title: string
+  description?: string
+  scheduledDate?: string
+  materialId?: number
+  sortOrder: number
+  topics?: Topic[]
+  updatedAt?: string
+}
+
+export type SyllabusItemPayload = {
+  weekNumber: number
+  title: string
+  description?: string
+  scheduledDate?: string
+  materialId?: number
+  sortOrder: number
+  topicIds?: number[]
 }
 
 export type Topic = { id: number; nameEn: string; nameVi: string; iconUrl?: string | null; isActive: boolean; vocabularyCount: number; masteredCount?: number | null }

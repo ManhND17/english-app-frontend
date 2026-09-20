@@ -30,7 +30,7 @@ export default function StudentTableRow({
       <td>
         <div className="cm-teacher-cell">
           <div className="cm-teacher-avatar">{initial}</div>
-          <span className="sm-student-name">{studentName}</span>
+          <button type="button" className="sm-student-name sm-student-name--link" onClick={() => onView(item)}>{studentName}</button>
         </div>
       </td>
       <td>

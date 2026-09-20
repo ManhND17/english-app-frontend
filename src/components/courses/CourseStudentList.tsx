@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Users, Search, RefreshCw, Trash2, Plus, AlertCircle, CheckCircle2, X } from 'lucide-react'
 import { courseService } from '../../services/courseService'
-import type { CourseStudentDetail } from '../../types'
+import type { CourseStudentDetail, UserSummary } from '../../types'
 import Pagination from '../common/Pagination'
 import Button from '../common/Button'
 import ConfirmDeleteModal from '../common/ConfirmDeleteModal'
@@ -34,7 +34,11 @@ export default function CourseStudentList({
 
   // Thêm học viên modal state
   const [showAddModal, setShowAddModal] = useState(false)
-  const [newStudentId, setNewStudentId] = useState('')
+  const [candidateSearch, setCandidateSearch] = useState('')
+  const [candidateKeyword, setCandidateKeyword] = useState('')
+  const [studentCandidates, setStudentCandidates] = useState<UserSummary[]>([])
+  const [selectedCandidate, setSelectedCandidate] = useState<UserSummary | null>(null)
+  const [loadingCandidates, setLoadingCandidates] = useState(false)
   const [adding, setAdding] = useState(false)
 
   // Debounce search
@@ -45,6 +49,34 @@ export default function CourseStudentList({
     }, 350)
     return () => clearTimeout(timer)
   }, [search])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setCandidateKeyword(candidateSearch.trim()), 300)
+    return () => window.clearTimeout(timer)
+  }, [candidateSearch])
+
+  useEffect(() => {
+    if (!showAddModal || !courseId || !candidateKeyword) {
+      setStudentCandidates([])
+      setLoadingCandidates(false)
+      return
+    }
+
+    let mounted = true
+    setLoadingCandidates(true)
+    void courseService.searchStudentCandidates(courseId, { keyword: candidateKeyword, size: 10 })
+      .then(result => {
+        if (mounted) setStudentCandidates(result.content || [])
+      })
+      .catch(err => {
+        if (mounted) setError(err instanceof Error ? err.message : 'Không thể tìm học viên.')
+      })
+      .finally(() => {
+        if (mounted) setLoadingCandidates(false)
+      })
+
+    return () => { mounted = false }
+  }, [candidateKeyword, courseId, showAddModal])
 
   const fetchStudents = useCallback(async () => {
     if (!courseId) return
@@ -90,8 +122,11 @@ export default function CourseStudentList({
 
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!courseId || !newStudentId.trim()) return
-    const sId = Number(newStudentId.trim())
+    if (!courseId || !selectedCandidate) {
+      setError('Hãy tìm và chọn một học viên trước khi thêm vào khóa.')
+      return
+    }
+    const sId = selectedCandidate.id
     if (isNaN(sId) || sId <= 0) {
       setError('Mã học viên (ID) phải là số nguyên dương.')
       return
@@ -101,9 +136,12 @@ export default function CourseStudentList({
     try {
       await courseService.addStudent(courseId, sId)
       setNotice('Đã thêm học viên vào khóa học.')
-      setNewStudentId('')
+      setCandidateSearch('')
+      setCandidateKeyword('')
+      setStudentCandidates([])
+      setSelectedCandidate(null)
       setShowAddModal(false)
-      await fetchStudents()
+      void fetchStudents()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể thêm học viên vào khóa học.')
     } finally {
@@ -168,7 +206,13 @@ export default function CourseStudentList({
               variant="primary"
               size="sm"
               icon={<Plus size={15} />}
-              onClick={() => setShowAddModal(true)}
+              onClick={() => {
+                setCandidateSearch('')
+                setCandidateKeyword('')
+                setStudentCandidates([])
+                setSelectedCandidate(null)
+                setShowAddModal(true)
+              }}
             >
               Thêm học viên
             </Button>
@@ -351,17 +395,48 @@ export default function CourseStudentList({
                 <div className="cm-field">
                   <label className="cm-label" htmlFor="new-student-id">Mã học viên (User ID) <span className="cm-required">*</span></label>
                   <input
-                    id="new-student-id"
+                    id="new-student-search"
                     className="cm-input"
-                    type="number"
-                    min="1"
+                    type="search"
                     placeholder="Ví dụ: 12"
-                    value={newStudentId}
-                    onChange={e => setNewStudentId(e.target.value)}
+                    value={candidateSearch}
+                    onChange={e => {
+                      setCandidateSearch(e.target.value)
+                      setSelectedCandidate(null)
+                    }}
                     required
                     disabled={adding}
                     autoFocus
                   />
+                  {loadingCandidates && <small className="sm-add-helper">Đang tìm học viên…</small>}
+                  {!loadingCandidates && studentCandidates.length > 0 && (
+                    <div className="sm-student-candidate-list" role="listbox" aria-label="Kết quả tìm học viên">
+                      {studentCandidates.map(candidate => (
+                        <button
+                          key={candidate.id}
+                          type="button"
+                          className="sm-student-candidate"
+                          onClick={() => {
+                            setSelectedCandidate(candidate)
+                            setCandidateSearch(`${candidate.fullName} — ${candidate.email}`)
+                            setStudentCandidates([])
+                          }}
+                        >
+                          <span className="sm-student-candidate-avatar">{candidate.fullName.charAt(0).toUpperCase()}</span>
+                          <span><strong>{candidate.fullName}</strong><small>Mã #{candidate.id} · {candidate.email}</small></span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {!loadingCandidates && candidateKeyword && studentCandidates.length === 0 && !selectedCandidate && (
+                    <small className="sm-add-helper">Không tìm thấy học viên khớp với tên, mã hoặc email đã nhập.</small>
+                  )}
+                  {selectedCandidate && (
+                    <div className="sm-student-selected">
+                      Đã chọn: <strong>{selectedCandidate.fullName}</strong> · Mã #{selectedCandidate.id} · {selectedCandidate.email}
+                    </div>
+                  )}
+                  <small className="sm-add-helper">Tìm theo tên, mã học viên hoặc email; sau đó chọn đúng học viên từ danh sách.</small>
                 </div>
               </div>
               <div className="tm-modal-footer">
