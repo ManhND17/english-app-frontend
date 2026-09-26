@@ -4,14 +4,18 @@
    ========================================================================== */
 
 :root {
-  --admin-sidebar-bg: #111625;
-  --admin-sidebar-border: #1e2638;
-  --admin-sidebar-text: #94a3b8;
-  --admin-sidebar-muted: #526077;
-  --admin-sidebar-hover: rgba(255, 255, 255, 0.06);
+  /* Sidebar palette matches the Digiworld (dgw-fe) navigation. */
+  --admin-sidebar-bg: linear-gradient(180deg, #111625 0%, #0a0e1a 100%);
+  --admin-sidebar-border: rgba(255, 255, 255, 0.08);
+  --admin-sidebar-text: rgba(226, 232, 240, 0.75);
+  --admin-sidebar-muted: rgba(203, 213, 225, 0.55);
+  --admin-sidebar-hover: rgba(255, 255, 255, 0.08);
+  --admin-sidebar-active: linear-gradient(135deg, #e03e00 0%, #c23300 100%);
+  --admin-sidebar-active-shadow: 0 4px 14px rgba(224, 62, 0, 0.4);
+  --admin-sidebar-footer-bg: rgba(9, 13, 22, 0.7);
   --admin-accent-orange: #ea580c;
   --admin-accent-orange-hover: #d83a00;
-  --admin-body-bg: #f8fafc;
+  --admin-body-bg: #f6f5f3;
   --admin-card-border: #e2e8f0;
   --admin-text-main: #0f172a;
   --admin-text-muted: #64748b;
@@ -49,13 +53,13 @@
 
 /* Collapsed Sidebar */
 .admin-sidebar.collapsed {
-  width: 52px;
-  flex: 0 0 52px;
+  width: 60px;
+  flex: 0 0 60px;
 }
 
 /* Sidebar Header */
 .admin-sidebar-header {
-  height: 52px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -69,18 +73,127 @@
   padding: 0;
 }
 
-.admin-brand-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.admin-sidebar.collapsed .admin-brand-title {
+/* In the icon-only sidebar the logo itself expands the sidebar, so the separate toggle is hidden. */
+.admin-sidebar.collapsed .sidebar-collapse-btn {
   display: none;
 }
+
+.admin-brand-toggle {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.admin-brand-toggle:focus-visible {
+  outline: 2px solid rgba(224, 62, 0, 0.6);
+  outline-offset: 2px;
+}
+
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-logo-mark {
+  flex-shrink: 0;
+  overflow: visible;
+  filter: drop-shadow(0 6px 14px rgba(255, 106, 26, 0.35));
+}
+
+/* Liquid highlight drifting inside the orb */
+.brand-logo-swirl {
+  transform-origin: 20px 20px;
+  animation: brand-swirl 9s linear infinite;
+}
+
+/* Bold "E" for English, with a soft periodic pop */
+.brand-logo-letter {
+  fill: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 800;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: brand-letter 2.6s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+/* AI spark circling the orb */
+.brand-logo-orbit {
+  transform-origin: 20px 20px;
+  animation: brand-orbit 6s linear infinite;
+}
+
+.admin-sidebar-header:hover .brand-logo-letter {
+  animation-duration: 1.3s;
+}
+
+.brand-logo-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.brand-logo-text strong {
+  color: #f8fafc;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.brand-logo-shimmer {
+  margin-left: 4px;
+  background: linear-gradient(100deg, #ff8a3d 0%, #ff8a3d 35%, #ffe2c7 50%, #ff8a3d 65%, #e03e00 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: brand-shimmer 5s ease-in-out infinite;
+}
+
+.brand-logo-text small {
+  margin-top: 3px;
+  color: rgba(253, 186, 116, 0.8);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@keyframes brand-swirl {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes brand-letter {
+  0%, 70%, 100% { transform: scale(1); }
+  80% { transform: scale(1.12); }
+  90% { transform: scale(0.97); }
+}
+
+@keyframes brand-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes brand-shimmer {
+  0%, 20% { background-position: 100% 0; }
+  60%, 100% { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-logo-swirl,
+  .brand-logo-letter,
+  .brand-logo-orbit,
+  .brand-logo-shimmer { animation: none; }
+}
+
 
 .sidebar-collapse-btn {
   width: 28px;
@@ -133,8 +246,10 @@
   width: 100%;
 }
 
-/* Section Header */
+/* Section Header: a button that collapses/expands the group */
 .nav-group-title {
+  width: 100%;
+  font: inherit;
   font-size: 11px;
   font-weight: 700;
   color: var(--admin-sidebar-muted);
@@ -143,6 +258,37 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.nav-group-title:hover {
+  color: #ffffff;
+}
+
+.nav-group-title:focus-visible {
+  outline: 2px solid rgba(224, 62, 0, 0.6);
+  outline-offset: 1px;
+}
+
+.nav-group-chevron {
+  flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.nav-group.is-collapsed .nav-group-chevron {
+  transform: rotate(-90deg);
+}
+
+.nav-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .admin-sidebar.collapsed .nav-group-title {
@@ -155,9 +301,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 11px;
+  padding: 9px 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--admin-sidebar-text);
   font-size: 13.5px;
@@ -169,36 +315,45 @@
 }
 
 .nav-item-btn svg {
-  width: 15px;
-  height: 15px;
-  min-width: 15px;
-  min-height: 15px;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
   flex-shrink: 0;
 }
 
 .nav-item-btn:hover {
   background: var(--admin-sidebar-hover);
   color: #ffffff;
+  transform: translateX(2px);
 }
 
 /* Active Nav Item */
 .nav-item-btn.active {
-  background: var(--admin-accent-orange);
+  background: var(--admin-sidebar-active);
   color: #ffffff;
   font-weight: 600;
+  box-shadow: var(--admin-sidebar-active-shadow);
 }
 
 .admin-sidebar.collapsed .nav-item-btn {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: 8px;
+}
+
+.admin-sidebar.collapsed .nav-item-btn svg {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
 }
 
 .admin-sidebar.collapsed .nav-item-btn.active {
-  background: var(--admin-accent-orange);
-  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);
+  background: var(--admin-sidebar-active);
+  box-shadow: var(--admin-sidebar-active-shadow);
 }
 
 .admin-sidebar.collapsed .nav-item-btn span,
@@ -209,7 +364,8 @@
 /* Sidebar Footer */
 .admin-sidebar-footer {
   padding: 12px 10px;
-  border-top: 1px solid var(--admin-sidebar-border);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--admin-sidebar-footer-bg);
 }
 
 .admin-sidebar.collapsed .admin-sidebar-footer {
@@ -225,6 +381,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  background: var(--admin-body-bg);
 }
 
 .admin-topbar {
@@ -411,40 +568,6 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
-}
-
-.kpi-card {
-  background: #ffffff;
-  border: 1px solid var(--admin-card-border);
-  border-radius: 12px;
-  padding: 18px 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 110px;
-}
-
-.kpi-label {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--admin-text-muted);
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-}
-
-.kpi-value {
-  font-size: 28px;
-  font-weight: 800;
-  color: var(--admin-text-main);
-  margin: 8px 0 6px;
-  line-height: 1.1;
-  letter-spacing: -0.5px;
-}
-
-.kpi-sub {
-  font-size: 12px;
-  color: var(--admin-text-muted);
 }
 
 /* Row 2 & 3: Section Panels */

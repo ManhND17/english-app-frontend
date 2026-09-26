@@ -319,18 +319,6 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
 
       {/* ── Header Toolbar ─────────────────────────────────── */}
       <div className="cm-header">
-        <div className="cm-header-left">
-          <span className="cm-eyebrow">
-            {role === 'ADMIN' ? 'Hệ thống Quản lý Đào tạo' : 'Lớp học Giảng dạy'}
-          </span>
-          <div className="cm-title-row">
-            <h1 className="cm-title">
-              {role === 'ADMIN' ? 'Quản lý khóa học' : 'Khóa học phụ trách'}
-            </h1>
-            <span className="cm-count-badge">{total} khóa</span>
-          </div>
-        </div>
-
         <div className="cm-toolbar">
           {/* Ô tìm kiếm */}
           <label className="cm-search-wrap">

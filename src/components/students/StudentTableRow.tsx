@@ -1,87 +1,50 @@
-import { Eye, Trash2 } from 'lucide-react'
+import { Eye, Pencil, UserMinus } from 'lucide-react'
+import Button from '../common/Button'
+import StudentStatusBadge from './StudentStatusBadge'
 import type { CourseStudentDetail } from '../../types'
+import { formatDate } from '../../utils/format'
+import { assignmentProgress, formatAverageScore, isStudentActive, studentInitials, studentName } from './studentDisplay'
 
 export interface StudentTableRowProps {
   item: CourseStudentDetail
-  courseName?: string
   canManage: boolean
   onView: (student: CourseStudentDetail) => void
+  onEdit: (student: CourseStudentDetail) => void
   onDelete: (student: CourseStudentDetail) => void
 }
 
-export default function StudentTableRow({
-  item,
-  courseName,
-  canManage,
-  onView,
-  onDelete,
-}: StudentTableRowProps) {
-  const info = item.studentInfo
-  const progress = item.studentProgress
-  const studentName = info?.fullName || `Học viên #${item.id}`
-  const initial = studentName.charAt(0).toUpperCase()
-  const isStudentActive = item.status === 'ACTIVE' || (item.status as string) !== 'INACTIVE'
+export default function StudentTableRow({ item, canManage, onView, onEdit, onDelete }: StudentTableRowProps) {
+  const progress = assignmentProgress(item)
+  const active = isStudentActive(item)
 
   return (
-    <tr className="cm-tr">
+    <tr className={`sm-row${active ? '' : ' sm-row--inactive'}`}>
       <td>
-        <span className="cm-code-badge">#{info?.id || item.id}</span>
+        <button type="button" className="sm-student-cell" onClick={() => onView(item)} title="Xem chi tiết học viên">
+          <span className="sm-avatar" aria-hidden="true">{studentInitials(item)}</span>
+          <span className="sm-student-meta">
+            <strong>{studentName(item)}</strong>
+            <span>{item.studentInfo?.email || '—'}</span>
+          </span>
+        </button>
       </td>
+      <td className="sm-student-date">{formatDate(item.joinedAt)}</td>
       <td>
-        <div className="cm-teacher-cell">
-          <div className="cm-teacher-avatar">{initial}</div>
-          <button type="button" className="sm-student-name sm-student-name--link" onClick={() => onView(item)}>{studentName}</button>
+        <div className="sm-progress" title={`${progress.done}/${progress.total} bài tập`}>
+          <div className="sm-progress-track"><i style={{ width: `${progress.percent}%` }} /></div>
+          <span>{progress.done}/{progress.total}</span>
         </div>
       </td>
+      <td className="sm-score">{formatAverageScore(item)}</td>
+      <td><StudentStatusBadge active={active} /></td>
       <td>
-        <span className="sm-student-email">{info?.email || '—'}</span>
-      </td>
-      <td>
-        <span className="sm-student-course">
-          {courseName || `Khóa #${item.courseId}`}
-        </span>
-      </td>
-      <td>
-        <span className="sm-student-date">
-          {item.joinedAt ? new Date(item.joinedAt).toLocaleDateString('vi-VN') : '—'}
-        </span>
-      </td>
-      <td>
-        <span className="sm-student-progress">
-          {progress?.completedAssignments ?? 0} / {progress?.totalAssignments ?? 0}
-        </span>
-      </td>
-      <td>
-        <span className="cm-cefr-badge cm-cefr-b1">
-          {progress?.averageScore != null ? Number(progress.averageScore).toFixed(1) : '—'}
-        </span>
-      </td>
-      <td>
-        {isStudentActive ? (
-          <span className="badge-vocab-published">Hoạt động</span>
-        ) : (
-          <span className="badge-vocab-draft">Tạm ngưng</span>
-        )}
-      </td>
-      <td className="sm-cell-center">
-        <div className="users-row-actions sm-actions-wrap">
-          <button
-            type="button"
-            className="users-action-icon-btn"
-            title="Xem chi tiết học viên"
-            onClick={() => onView(item)}
-          >
-            <Eye size={15} />
-          </button>
+        <div className="sm-actions-wrap">
+          <Button variant="ghost" size="icon" className="app-btn--sm" title="Xem chi tiết" aria-label="Xem chi tiết" onClick={() => onView(item)}><Eye size={16} /></Button>
           {canManage && (
-            <button
-              type="button"
-              className="users-action-icon-btn danger"
-              title="Loại khỏi khóa học"
-              onClick={() => onDelete(item)}
-            >
-              <Trash2 size={15} />
-            </button>
+            <>
+              <Button variant="ghost" size="icon" className="app-btn--sm" title="Sửa trạng thái" aria-label="Sửa trạng thái" onClick={() => onEdit(item)}><Pencil size={15} /></Button>
+              <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Loại khỏi khóa học" aria-label="Loại khỏi khóa học" onClick={() => onDelete(item)}><UserMinus size={16} /></Button>
+            </>
           )}
         </div>
       </td>

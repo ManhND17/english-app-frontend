@@ -5,6 +5,7 @@ import NoticeBanner from '../components/common/NoticeBanner'
 import { userService } from '../services/userService'
 import { changePassword } from '../services/authService'
 import type { Role, UserProfile } from '../types'
+import { optimizedImageUrl } from '../utils/image'
 
 interface ProfilePageProps {
   onProfileUpdated?: (updated: UserProfile) => void
@@ -167,7 +168,7 @@ export default function ProfilePage({ onProfileUpdated }: ProfilePageProps) {
         <div className="profile-avatar-group">
           <div className="profile-avatar-box">
             {avatarUrl ? (
-              <img src={avatarUrl} alt="Avatar" className="profile-avatar-img" />
+              <img src={optimizedImageUrl(avatarUrl, 'card')} alt="Avatar" className="profile-avatar-img" decoding="async" />
             ) : (
               fullName.charAt(0).toUpperCase() || <User size={36} />
             )}

@@ -8,6 +8,7 @@ import TopicDetailView from '../components/topics/TopicDetailView'
 import { topicService } from '../services/topicService'
 import { uploadService } from '../services/uploadService'
 import type { Topic, TopicPayload } from '../types'
+import { optimizedImageUrl } from '../utils/image'
 
 export interface TopicManagementPageProps {
   canManage: boolean
@@ -365,7 +366,7 @@ function TopicRow({ topic, canManage, onView, onEdit, onToggle, onDelete }: Topi
     <tr className="tm-tr">
       <td>
         {topic.iconUrl ? (
-          <img className="tm-icon-img" src={topic.iconUrl} alt="" />
+          <img className="tm-icon-img" src={optimizedImageUrl(topic.iconUrl, 'thumb')} alt="" width={40} height={40} loading="lazy" decoding="async" />
         ) : (
           <div className="tm-icon-fallback">{topic.nameEn.charAt(0).toUpperCase()}</div>
         )}

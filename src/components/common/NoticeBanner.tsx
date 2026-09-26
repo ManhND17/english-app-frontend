@@ -1,43 +1,14 @@
-import { ReactNode } from 'react'
-import { AlertCircle, CheckCircle, Info, X } from 'lucide-react'
+import MessageComponent from '../MessageComponent'
 
 export interface NoticeBannerProps {
   type?: 'success' | 'error' | 'info'
-  message?: string | ReactNode
+  message?: string
   onDismiss?: () => void
+  /** Kept for API compatibility; toasts are positioned by the global viewport. */
   className?: string
 }
 
-export default function NoticeBanner({
-  type = 'info',
-  message,
-  onDismiss,
-  className = '',
-}: NoticeBannerProps) {
-  if (!message) return null
-
-  const isSuccess = type === 'success'
-  const isError = type === 'error'
-
-  return (
-    <div
-      className={`feedback-message feedback-message--${type} ${className}`}
-      role="alert"
-    >
-      {isSuccess && <CheckCircle size={18} />}
-      {isError && <AlertCircle size={18} />}
-      {!isSuccess && !isError && <Info size={18} />}
-      <span>{message}</span>
-      {onDismiss && (
-        <button
-          type="button"
-          className="feedback-close"
-          onClick={onDismiss}
-          aria-label="Đóng thông báo"
-        >
-          <X size={16} />
-        </button>
-      )}
-    </div>
-  )
+/** Legacy banner API, now shown through the shared toast stack like every other notification. */
+export default function NoticeBanner({ type = 'info', message, onDismiss }: NoticeBannerProps) {
+  return <MessageComponent type={type} message={message || ''} onClose={onDismiss} />
 }

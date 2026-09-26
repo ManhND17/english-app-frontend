@@ -1,7 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, ShieldCheck, Tags, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, ShieldCheck, Tags, TrendingUp, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import KpiCard from '../components/common/KpiCard'
+import BrandLogo from '../components/layout/BrandLogo'
 import TopicManagementPage from './TopicManagementPage'
 import ProfilePage from './ProfilePage'
 import UserManagementPage from './UserManagementPage'
@@ -10,6 +11,9 @@ import CourseManagementPage from './CourseManagementPage'
 import StudentManagementPage from './StudentManagementPage'
 import CourseContentPage from './CourseContentPage'
 import ResourceManagementPage from './ResourceManagementPage'
+import AssignmentManagementPage from './AssignmentManagementPage'
+import AssignmentFormPage from './AssignmentFormPage'
+import SubmissionGradingPage from './SubmissionGradingPage'
 import { adminService } from '../services/adminService'
 
 type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -26,6 +30,17 @@ interface NavGroup {
   items: NavItem[]
 }
 
+const COLLAPSED_GROUPS_KEY = 'english-app.sidebar.collapsedGroups'
+
+function readCollapsedGroups(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(COLLAPSED_GROUPS_KEY) || '[]')
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   const storedRole = localStorage.getItem('english-app.role')
   const role: Role = storedRole === 'ADMIN' || storedRole === 'TEACHER' ? storedRole : 'STUDENT'
@@ -34,6 +49,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   // Mặc định thu gọn sidebar icon-only như thiết kế chuẩn
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
   const [accountOpen, setAccountOpen] = useState(false)
+  const brandSubtitle = role === 'ADMIN' ? 'Admin Console' : 'Teacher Studio'
+  const [collapsedGroups, setCollapsedGroups] = useState<string[]>(readCollapsedGroups)
   const location = useLocation()
   const navigate = useNavigate()
   const accountRef = useRef<HTMLDivElement>(null)
@@ -116,11 +133,17 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   const navGroups = role === 'ADMIN' ? adminNavGroups : teacherNavGroups
   const allItems = navGroups.flatMap(group => group.items)
   const resourceDetailMatch = location.pathname.match(/^\/resources\/(materials|syllabus)\/(new|\d+)(?:\/(view))?\/?$/)
+  const assignmentFormMatch = role === 'TEACHER' ? location.pathname.match(/^\/assignments\/(?:new|(\d+)\/edit)\/?$/) : null
   const requestedPage = location.pathname.replace(/^\/+|\/+$/g, '') || 'dashboard'
-  const active = resourceDetailMatch ? 'resources' : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile'
+  const active = resourceDetailMatch ? 'resources' : assignmentFormMatch ? 'assignments' : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile'
     ? requestedPage
     : 'dashboard')
   const setActive = (page: string) => navigate(`/${page}`)
+  const toggleGroup = (title: string) => setCollapsedGroups(current => {
+    const next = current.includes(title) ? current.filter(item => item !== title) : [...current, title]
+    try { localStorage.setItem(COLLAPSED_GROUPS_KEY, JSON.stringify(next)) } catch { /* storage unavailable: keep in-memory state */ }
+    return next
+  })
   const currentItem = allItems.find(item => item.key === active) || (active === 'profile' ? { key: 'profile', label: 'Hồ sơ cá nhân & Bảo mật', icon: <User size={15} /> } : allItems[0])
 
   useEffect(() => {
@@ -138,24 +161,43 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       {/* Sidebar */}
       <aside className={`admin-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`}>
         <div className="admin-sidebar-header">
-          <span className="admin-brand-title">
-            {role === 'ADMIN' ? 'English App Admin' : 'English App Teacher'}
-          </span>
+          {sidebarCollapsed ? (
+            <button type="button" className="admin-brand-toggle" onClick={() => setSidebarCollapsed(false)} aria-label="Mở rộng sidebar" title="Mở rộng sidebar">
+              <BrandLogo compact subtitle={brandSubtitle} />
+            </button>
+          ) : (
+            <BrandLogo subtitle={brandSubtitle} />
+          )}
           <button
             className="sidebar-collapse-btn"
             onClick={() => setSidebarCollapsed(prev => !prev)}
             aria-label={sidebarCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
             title={sidebarCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
           >
-            {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+            {sidebarCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
           </button>
         </div>
 
         <nav className="admin-sidebar-nav">
-          {navGroups.map(group => (
-            <div key={group.title} className="nav-group">
-              <div className="nav-group-title">{group.title}</div>
-              {group.items.map(item => (
+          {navGroups.map(group => {
+            const groupId = `nav-group-${group.title}`
+            // Icon-only sidebar has no group titles, so every item stays visible there.
+            const groupCollapsed = !sidebarCollapsed && collapsedGroups.includes(group.title)
+            const visibleItems = groupCollapsed ? group.items.filter(item => item.key === active) : group.items
+            return (
+            <div key={group.title} className={`nav-group ${groupCollapsed ? 'is-collapsed' : ''}`}>
+              <button
+                type="button"
+                className="nav-group-title"
+                aria-expanded={!groupCollapsed}
+                aria-controls={groupId}
+                onClick={() => toggleGroup(group.title)}
+              >
+                <span>{group.title}</span>
+                <ChevronDown size={14} className="nav-group-chevron" aria-hidden="true" />
+              </button>
+              <div id={groupId} className="nav-group-items">
+              {visibleItems.map(item => (
                 <button
                   key={item.key}
                   className={`nav-item-btn ${active === item.key ? 'active' : ''}`}
@@ -166,8 +208,10 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
                   <span>{item.label}</span>
                 </button>
               ))}
+              </div>
             </div>
-          ))}
+            )
+          })}
         </nav>
       </aside>
 
@@ -228,6 +272,12 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
               courseId={Number(new URLSearchParams(location.search).get('courseId'))}
               targetId={resourceDetailMatch[2] === 'new' ? undefined : Number(resourceDetailMatch[2])}
             />
+          ) : assignmentFormMatch ? (
+            <AssignmentFormPage
+              key={location.pathname}
+              courseId={Number(new URLSearchParams(location.search).get('courseId'))}
+              assignmentId={assignmentFormMatch[1] ? Number(assignmentFormMatch[1]) : undefined}
+            />
           ) : active === 'dashboard' ? (
             <HomeContent role={role} onNavigate={setActive} />
           ) : active === 'topics' ? (
@@ -244,6 +294,10 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <StudentManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'resources' ? (
             <ResourceManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
+          ) : active === 'assignments' && role === 'TEACHER' ? (
+            <AssignmentManagementPage />
+          ) : active === 'submissions' && role === 'TEACHER' ? (
+            <SubmissionGradingPage />
           ) : (
             <div className="admin-empty">
               <div className="admin-empty-icon">{currentItem.icon}</div>
@@ -276,21 +330,25 @@ const HomeContent = memo(function HomeContent({ role, onNavigate }: { role: Role
       {/* Row 1: 4 Thẻ KPI sử dụng Component KpiCard dùng chung */}
       <div className="kpi-grid">
         <KpiCard
+          icon={<GraduationCap size={18} />}
           label={isAdmin ? 'Khóa học đang hoạt động' : 'Khóa học phụ trách'}
           value={isAdmin ? '24' : '5'}
           sub={isAdmin ? '18 khóa đang mở đăng ký' : '3 lớp đang trong lịch dạy'}
         />
         <KpiCard
+          icon={<Users size={18} />}
           label={isAdmin ? 'Tổng người dùng hệ thống' : 'Tổng học viên phụ trách'}
           value={isAdmin ? (userCount !== null ? String(userCount) : '1,280') : '142'}
           sub={isAdmin ? 'Được quản lý trong hệ thống' : 'Sĩ số các lớp hiện tại'}
         />
         <KpiCard
+          icon={isAdmin ? <CircleHelp size={18} /> : <FileCheck size={18} />}
           label={isAdmin ? 'Ngân hàng câu hỏi & IPA' : 'Bài tập cần chấm điểm'}
           value={isAdmin ? '850' : '8'}
           sub={isAdmin ? 'Bao gồm CEFR A1 — C2' : 'Cần chấm và nhận xét trong 24h'}
         />
         <KpiCard
+          icon={<TrendingUp size={18} />}
           label={isAdmin ? 'Tỷ lệ hoàn thành khóa' : 'Tỷ lệ nộp bài đúng hạn'}
           value={isAdmin ? '92.5%' : '88.6%'}
           sub={isAdmin ? 'Đạt chuẩn đầu ra kỳ đánh giá' : '+5% so với tuần trước'}

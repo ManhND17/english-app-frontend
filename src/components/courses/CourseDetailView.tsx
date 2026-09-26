@@ -1,5 +1,5 @@
 import { FormEvent } from 'react'
-import { ArrowLeft, Check, Info, ShieldCheck, User } from 'lucide-react'
+import { Activity, ArrowLeft, CalendarDays, Check, Hash, Info, ShieldCheck, Target, User } from 'lucide-react'
 import KpiCard from '../common/KpiCard'
 import Button from '../common/Button'
 import CourseStudentList from './CourseStudentList'
@@ -93,21 +93,25 @@ export default function CourseDetailView({
       {course && (
         <div className="cm-kpi-grid cm-course-kpis">
           <KpiCard
+            icon={<Hash size={18} />}
             label="Mã khóa học"
             value={`#CRS-${course.id}`}
             sub="Mã định danh hệ thống"
           />
           <KpiCard
+            icon={<Target size={18} />}
             label="Trình độ mục tiêu"
             value={course.cefrTarget ? `CEFR ${course.cefrTarget}` : 'Chưa đặt'}
             sub="Khung tham chiếu Châu Âu"
           />
           <KpiCard
+            icon={<CalendarDays size={18} />}
             label="Thời gian đào tạo"
             value={course.startDate ? `${course.startDate}` : 'Chưa rõ'}
             sub={course.endDate ? `Đến ${course.endDate}` : 'Chưa định ngày kết thúc'}
           />
           <KpiCard
+            icon={<Activity size={18} />}
             label="Trạng thái lớp"
             value={course.isActive ? 'Đang hoạt động' : 'Tạm ngưng'}
             sub={course.isActive ? 'Đang mở cho học viên' : 'Đang tạm ẩn'}

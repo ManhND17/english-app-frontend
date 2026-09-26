@@ -1,0 +1,78 @@
+export type ToastType = 'success' | 'error' | 'warning' | 'info'
+
+export interface ToastOptions {
+  title?: string
+  /** Milliseconds before auto-dismiss; errors stay a little longer by default. */
+  duration?: number
+}
+
+export interface ToastItem {
+  id: number
+  type: ToastType
+  title: string
+  message: string
+  duration: number
+}
+
+type Listener = (toasts: ToastItem[]) => void
+
+const DEFAULT_TITLES: Record<ToastType, string> = {
+  success: 'Thành công',
+  error: 'Có lỗi xảy ra',
+  warning: 'Lưu ý',
+  info: 'Thông báo',
+}
+const DEFAULT_DURATION: Record<ToastType, number> = { success: 4000, error: 6000, warning: 5000, info: 4000 }
+const MAX_VISIBLE = 4
+/** React StrictMode runs mount effects twice in development; ignore an identical toast fired within this window. */
+const DUPLICATE_WINDOW_MS = 400
+
+let toasts: ToastItem[] = []
+let nextId = 1
+let lastPush: { key: string; at: number } | null = null
+const listeners = new Set<Listener>()
+
+function emit() {
+  listeners.forEach(listener => listener(toasts))
+}
+
+function push(type: ToastType, message: string, options: ToastOptions = {}) {
+  const text = message.trim()
+  if (!text) return undefined
+  const key = `${type}:${text}`
+  const now = Date.now()
+  if (lastPush && lastPush.key === key && now - lastPush.at < DUPLICATE_WINDOW_MS) return undefined
+  lastPush = { key, at: now }
+
+  const item: ToastItem = {
+    id: nextId++,
+    type,
+    title: options.title ?? DEFAULT_TITLES[type],
+    message: text,
+    duration: options.duration ?? DEFAULT_DURATION[type],
+  }
+  // Newest on top; every call shows a new toast, even when the text repeats an older one.
+  toasts = [item, ...toasts].slice(0, MAX_VISIBLE)
+  emit()
+  return item.id
+}
+
+export function dismissToast(id: number) {
+  toasts = toasts.filter(item => item.id !== id)
+  emit()
+}
+
+export function subscribeToasts(listener: Listener) {
+  listeners.add(listener)
+  listener(toasts)
+  return () => { listeners.delete(listener) }
+}
+
+/** App-wide notifications: toast.success('Đã lưu'), toast.error(err.message) … */
+export const toast = {
+  show: push,
+  success: (message: string, options?: ToastOptions) => push('success', message, options),
+  error: (message: string, options?: ToastOptions) => push('error', message, options),
+  warning: (message: string, options?: ToastOptions) => push('warning', message, options),
+  info: (message: string, options?: ToastOptions) => push('info', message, options),
+}

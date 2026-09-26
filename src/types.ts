@@ -77,10 +77,12 @@ export interface UserSummary {
   avatarUrl?: string
 }
 
+export type CourseStudentStatus = 'ACTIVE' | 'INACTIVE'
+
 export interface CourseStudentDetail {
   id: number
   courseId: number
-  status: string
+  status: CourseStudentStatus | string
   joinedAt?: string
   studentInfo?: UserSummary
   studentProgress?: {
@@ -183,3 +185,84 @@ export type VocabularyPayload = {
 }
 
 export type NavItem = { label: string; icon: string; path: string; roles?: Role[] }
+
+export type ModuleType = 'PRONUNCIATION' | 'VOCABULARY' | 'SPEAKING'
+export type AssignmentSubmissionStatus = 'SUBMITTED' | 'LATE' | 'GRADED'
+
+export type AssignmentSubmissionStats = {
+  activeStudents: number
+  submittedCount: number
+  lateCount: number
+  gradedCount: number
+  notSubmittedCount: number
+}
+
+export type Assignment = {
+  id: number
+  courseId: number
+  teacherId?: number
+  title: string
+  description?: string | null
+  moduleType: ModuleType
+  refId: number
+  deadlineAt?: string | null
+  createdAt?: string
+  updatedAt?: string
+  submissionStats?: AssignmentSubmissionStats | null
+}
+
+export type AssignmentPayload = {
+  title: string
+  description?: string
+  moduleType: ModuleType
+  refId: number
+  deadlineAt?: string
+}
+
+export type SubmissionStudent = { id: number; fullName: string; email: string; avatarUrl?: string | null }
+
+export type AssignmentSubmission = {
+  id: number
+  assignmentId: number
+  studentId: number
+  studentInfo?: SubmissionStudent | null
+  resultRefId?: number | null
+  score?: number | null
+  status: AssignmentSubmissionStatus
+  submittedAt?: string | null
+  teacherCommentText?: string | null
+  teacherAudioCommentUrl?: string | null
+  commentedAt?: string | null
+  updatedAt?: string
+}
+
+export type SubmissionResult = {
+  moduleType: ModuleType
+  resultId: number
+  completedAt?: string | null
+  overallScore?: number | null
+  fluencyScore?: number | null
+  completenessScore?: number | null
+  taskCompletionScore?: number | null
+  intonationScore?: number | null
+  stressCorrect?: boolean | null
+  studentAudioUrl?: string | null
+  gameType?: string | null
+  durationSeconds?: number | null
+  xpEarned?: number | null
+}
+
+export type AssignmentSubmissionDetail = { submission: AssignmentSubmission; result?: SubmissionResult | null }
+
+export type GradeSubmissionPayload = {
+  score: number
+  status: 'GRADED'
+  teacherCommentText?: string
+  teacherAudioCommentUrl?: string
+}
+
+export type SpeakingScenario = { id: number; titleVi: string; titleEn?: string; cefrLevel?: CefrLevel | null; topicId?: number | null; isActive?: boolean }
+export type IpaPhoneme = { id: number; symbol: string; phonemeType?: string; nameVi?: string | null }
+export type IpaExampleWord = { id: number; word: string; ipaTranscription?: string | null; meaningVi?: string | null }
+export type IpaPhonemeDetail = IpaPhoneme & { exampleWords: IpaExampleWord[] }
+export type AudioUploadResponse = { url: string }

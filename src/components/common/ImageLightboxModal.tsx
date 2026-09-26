@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { ExternalLink, X } from 'lucide-react'
+import { optimizedImageUrl } from '../../utils/image'
 
 export interface ImageLightboxModalProps {
   imageUrl: string | null
@@ -50,9 +51,10 @@ export default function ImageLightboxModal({
           <X size={18} />
         </button>
         <img
-          src={imageUrl}
+          src={optimizedImageUrl(imageUrl, 'large')}
           alt={alt}
           className="image-lightbox-img"
+          decoding="async"
         />
         <div className="image-lightbox-footer">
           <span>{title}</span>

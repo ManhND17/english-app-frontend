@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { Course, CoursePayload, CourseStudentDetail, PageResponse, UserSummary } from '../types'
+import type { Course, CoursePayload, CourseStudentDetail, CourseStudentStatus, PageResponse, UserSummary } from '../types'
 
 export interface CourseListParams {
   page?: number
@@ -90,6 +90,13 @@ export const courseService = {
     api<void>(`/teacher/courses/${courseId}/students`, {
       method: 'POST',
       body: JSON.stringify({ studentId }),
+    }),
+
+  // Đổi trạng thái tham gia của học viên trong khóa (ACTIVE / INACTIVE)
+  updateStudentStatus: (courseId: number, studentId: number, status: CourseStudentStatus) =>
+    api<void>(`/teacher/courses/${courseId}/students/${studentId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
     }),
 
   // Xóa học viên khỏi khóa học

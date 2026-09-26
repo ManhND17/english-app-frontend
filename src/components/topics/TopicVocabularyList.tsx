@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { Search, Volume2, VolumeX, BookOpen, RefreshCw, AlertCircle } from 'lucide-react'
 import { vocabularyService } from '../../services/vocabularyService'
 import type { Vocabulary } from '../../types'
+import { optimizedImageUrl } from '../../utils/image'
 import Pagination from '../common/Pagination'
 
 export interface TopicVocabularyListProps {
@@ -211,10 +212,13 @@ export default function TopicVocabularyList({ topicId, topicName,}: TopicVocabul
                       <div className="tm-vocab-word-cell">
                         {vocab.imageUrl && (
                           <img
-                            src={vocab.imageUrl}
+                            src={optimizedImageUrl(vocab.imageUrl, 'thumb')}
                             alt={vocab.word}
                             className="tm-vocab-thumb"
+                            width={38}
+                            height={38}
                             loading="lazy"
+                            decoding="async"
                           />
                         )}
                         <div className="tm-vocab-word-info">

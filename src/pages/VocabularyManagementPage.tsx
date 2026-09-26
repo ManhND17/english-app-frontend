@@ -8,6 +8,7 @@ import NoticeBanner from '../components/common/NoticeBanner'
 import { vocabularyService } from '../services/vocabularyService'
 import { topicService } from '../services/topicService'
 import type { CefrLevel, Topic, Vocabulary, VocabularyPayload, VocabularyStatus } from '../types'
+import { optimizedImageUrl } from '../utils/image'
 
 export interface VocabularyManagementPageProps {
   canManage?: boolean
@@ -91,7 +92,7 @@ function VocabThumbnail({ imageUrl, word, onClick }: VocabThumbnailProps) {
       title="Bấm để phóng to xem ảnh"
     >
       <img
-        src={imageUrl}
+        src={optimizedImageUrl(imageUrl, 'thumb')}
         alt={word}
         className="vocab-thumb-img"
         loading="lazy"
@@ -749,7 +750,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
                       <div className="ai-result-grid">
                         <div className="ai-result-image-box">
                           {aiGeneratedResult.imageUrl ? (
-                            <img src={aiGeneratedResult.imageUrl} alt={aiGeneratedResult.word} className="ai-result-image" />
+                            <img src={optimizedImageUrl(aiGeneratedResult.imageUrl, 'card')} alt={aiGeneratedResult.word} className="ai-result-image" decoding="async" />
                           ) : (
                             <ImageIcon size={32} />
                           )}
@@ -918,7 +919,8 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
                             <>
                               <img
                                 key={form.imageUrl}
-                                src={form.imageUrl}
+                                src={optimizedImageUrl(form.imageUrl, 'thumb')}
+                                decoding="async"
                                 alt="Xem trước ảnh"
                                 className="vocab-preview-img"
                                 onError={() => setImageLoadError(true)}
