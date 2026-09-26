@@ -126,6 +126,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       title: 'HỌC LIỆU THAM KHẢO',
       items: [
         { key: 'topics', label: 'Kho chủ đề từ vựng', icon: <Tags size={15} />, apiPath: '/api/v1/topic' },
+        { key: 'vocabularies', label: 'Kho từ vựng & AI Gen', icon: <BookMarked size={15} />, apiPath: '/api/v1/vocabulary' },
         { key: 'questions', label: 'Ngân hàng câu hỏi', icon: <CircleHelp size={15} />, apiPath: '/api/v1/admin/questions' },
         { key: 'ipa', label: 'Chuẩn âm IPA', icon: <Volume2 size={15} />, apiPath: '/api/v1/ipa/phonemes' },
       ],
@@ -272,7 +273,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
           ) : active === 'topics' ? (
             <TopicManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'vocabularies' ? (
-            <VocabularyManagementPage canManage={role === 'ADMIN'} />
+            <VocabularyManagementPage canManage={role === 'ADMIN' || role === 'TEACHER'} />
           ) : active === 'users' ? (
             <UserManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'notifications' ? (

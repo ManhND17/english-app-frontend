@@ -37,13 +37,12 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
   const [topics, setTopics] = useState<Topic[]>([])
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
+  const [weekInput, setWeekInput] = useState('')
   const [week, setWeek] = useState('')
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
   const [syllabusTotal, setSyllabusTotal] = useState(0)
   const [syllabusPages, setSyllabusPages] = useState(0)
-  /** Every lesson's week in the course (unfiltered), used for the week dropdown and KPI. */
-  const [allWeeks, setAllWeeks] = useState<number[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -70,6 +69,7 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
   }, [role])
 
   useDebouncedSearch(searchInput, value => { setSearch(value); setPage(0) })
+  useDebouncedSearch(weekInput, value => { setWeek(value); setPage(0) })
 
   useEffect(() => {
     if (courseId) navigate(`/resources?courseId=${courseId}&tab=${tab}`, { replace: true })
@@ -92,21 +92,15 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
     setSyllabusPages(result.totalPages || 0)
   }, [courseId, page, search, size, tab, week])
 
-  const loadWeeks = useCallback(async () => {
-    if (!courseId) { setAllWeeks([]); return }
-    const result = await classroomContentService.listSyllabus(courseId, { page: 0, size: 500 })
-    setAllWeeks((result.content || []).map(item => item.weekNumber))
-  }, [courseId])
-
   const loadAll = useCallback(async () => {
     if (!courseId) return
     setLoading(true)
     setError('')
-    const results = await Promise.allSettled([loadMaterials(), loadSyllabus(), loadWeeks()])
+    const results = await Promise.allSettled([loadMaterials(), loadSyllabus()])
     const failure = results.find(result => result.status === 'rejected') as PromiseRejectedResult | undefined
     if (failure) setError(failure.reason instanceof Error ? failure.reason.message : 'Không thể tải học liệu của khóa học.')
     setLoading(false)
-  }, [courseId, loadMaterials, loadSyllabus, loadWeeks])
+  }, [courseId, loadMaterials, loadSyllabus])
 
   useEffect(() => { void loadAll() }, [loadAll])
 
@@ -116,15 +110,10 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
     return keyword ? materials.filter(material => material.title.toLowerCase().includes(keyword)) : materials
   }, [materials, search])
   const totalSizeKb = materials.reduce((sum, material) => sum + (material.fileSizeKb ?? 0), 0)
-  const lastWeek = allWeeks.reduce((max, value) => Math.max(max, value), 0)
-  const weekOptions = useMemo(() => {
-    const counts = new Map<number, number>()
-    allWeeks.forEach(value => counts.set(value, (counts.get(value) ?? 0) + 1))
-    return [...counts.entries()].sort((a, b) => a[0] - b[0]).map(([value, count]) => ({ week: value, count }))
-  }, [allWeeks])
+  const lastWeek = syllabus.reduce((max, item) => Math.max(max, item.weekNumber), 0)
   const materialById = (id?: number) => materials.find(material => material.id === id)
 
-  const switchTab = (next: ResourceTab) => { setTab(next); setSearchInput(''); setSearch(''); setPage(0) }
+  const switchTab = (next: ResourceTab) => { setTab(next); setSearchInput(''); setSearch(''); setWeekInput(''); setWeek(''); setPage(0) }
 
   const download = async (material: TeachingMaterial) => {
     if (!courseId) return
@@ -162,7 +151,6 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
     setNotice(created ? `Đã thêm bài học "${saved.title}".` : `Đã cập nhật bài học "${saved.title}".`)
     if (viewingLesson?.id === saved.id) setViewingLesson(saved)
     void loadSyllabus()
-    void loadWeeks()
   }
 
   const isSyllabus = tab === 'syllabus'
@@ -175,7 +163,7 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
 
       <div className="sm-kpi-grid">
         <KpiCard icon={<BookOpen size={18} />} label="Bài học lộ trình" value={String(syllabusTotal)} sub={currentCourse?.name || 'Chưa chọn khóa học'} />
-        <KpiCard icon={<CalendarDays size={18} />} label="Số tuần" value={String(lastWeek)} sub="Tuần cao nhất trong lộ trình" />
+        <KpiCard icon={<CalendarDays size={18} />} label="Số tuần" value={lastWeek > 0 ? String(lastWeek) : '—'} sub="Tuần cao nhất trong lộ trình" />
         <KpiCard icon={<FileText size={18} />} label="Tài liệu & bài giảng" value={String(materials.length)} sub="Tệp đã tải lên khóa học" />
         <KpiCard icon={<HardDrive size={18} />} label="Dung lượng" value={formatFileSize(totalSizeKb)} sub="Tổng dung lượng tài liệu" />
       </div>
@@ -183,7 +171,7 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
       <section className="sm-card sm-list-card">
         <div className="sm-list-toolbar">
           <div className="sm-toolbar-filters">
-            <CourseSelect courses={courses} value={courseId} onChange={value => { setCourseId(value); setWeek(''); setPage(0) }} />
+            <CourseSelect courses={courses} value={courseId} onChange={value => { setCourseId(value); setWeekInput(''); setWeek(''); setPage(0) }} />
             <div className="rs-tabs" role="tablist" aria-label="Loại học liệu">
               <button type="button" role="tab" aria-selected={isSyllabus} className={`rs-tab${isSyllabus ? ' rs-tab--active' : ''}`} onClick={() => switchTab('syllabus')}><BookOpen size={15} /> Lộ trình</button>
               <button type="button" role="tab" aria-selected={!isSyllabus} className={`rs-tab${!isSyllabus ? ' rs-tab--active' : ''}`} onClick={() => switchTab('materials')}><FileText size={15} /> Tài liệu</button>
@@ -198,10 +186,15 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
               <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder={isSyllabus ? 'Tìm tiêu đề hoặc mô tả bài học...' : 'Tìm tên tài liệu...'} aria-label="Tìm kiếm" />
             </label>
             {isSyllabus && (
-              <select className="cm-select rs-week-select" value={week} aria-label="Lọc theo tuần" onChange={event => { setWeek(event.target.value); setPage(0) }}>
-                <option value="">Tất cả tuần</option>
-                {weekOptions.map(option => <option key={option.week} value={option.week}>Tuần {option.week}</option>)}
-              </select>
+              <input
+                type="number"
+                min="1"
+                className="rs-week-input"
+                placeholder="Lọc tuần (VD: 1, 2...)"
+                value={weekInput}
+                aria-label="Lọc theo tuần"
+                onChange={event => setWeekInput(event.target.value)}
+              />
             )}
           </div>
           <div className="sm-list-actions">
