@@ -247,6 +247,9 @@ export type SubmissionResult = {
   intonationScore?: number | null
   stressCorrect?: boolean | null
   studentAudioUrl?: string | null
+  /** VOCABULARY: a mini-game round of the assigned topic */
+  correctCount?: number | null
+  totalQuestions?: number | null
   gameType?: string | null
   durationSeconds?: number | null
   xpEarned?: number | null
@@ -266,3 +269,16 @@ export type IpaPhoneme = { id: number; symbol: string; phonemeType?: string; nam
 export type IpaExampleWord = { id: number; word: string; ipaTranscription?: string | null; meaningVi?: string | null }
 export type IpaPhonemeDetail = IpaPhoneme & { exampleWords: IpaExampleWord[] }
 export type AudioUploadResponse = { url: string }
+
+export type NotificationType = 'STREAK_REMINDER' | 'ASSIGNMENT_DUE' | 'NEW_MATERIAL' | 'TEACHER_COMMENT' | 'SYSTEM' | 'ASSIGNMENT' | 'GRADE'
+
+export type AppNotification = {
+  id: number
+  title: string
+  message?: string | null
+  isRead: boolean
+  type?: NotificationType | null
+  /** In-app path the notification points to, when the backend sets one. */
+  refUrl?: string | null
+  createdAt: string
+}
