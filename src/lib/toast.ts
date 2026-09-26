@@ -2,7 +2,7 @@ export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
 export interface ToastOptions {
   title?: string
-  /** Milliseconds before auto-dismiss; errors stay a little longer by default. */
+  /** Milliseconds before auto-dismiss (default 3.5s). */
   duration?: number
 }
 
@@ -22,7 +22,8 @@ const DEFAULT_TITLES: Record<ToastType, string> = {
   warning: 'Lưu ý',
   info: 'Thông báo',
 }
-const DEFAULT_DURATION: Record<ToastType, number> = { success: 4000, error: 6000, warning: 5000, info: 4000 }
+/** Same lifetime as the Digiworld toasts. */
+const DEFAULT_DURATION: Record<ToastType, number> = { success: 3500, error: 3500, warning: 3500, info: 3500 }
 const MAX_VISIBLE = 4
 /** React StrictMode runs mount effects twice in development; ignore an identical toast fired within this window. */
 const DUPLICATE_WINDOW_MS = 400
@@ -51,8 +52,8 @@ function push(type: ToastType, message: string, options: ToastOptions = {}) {
     message: text,
     duration: options.duration ?? DEFAULT_DURATION[type],
   }
-  // Newest on top; every call shows a new toast, even when the text repeats an older one.
-  toasts = [item, ...toasts].slice(0, MAX_VISIBLE)
+  // Newest at the bottom (Digiworld order); every call shows a new toast, even when the text repeats.
+  toasts = [...toasts, item].slice(-MAX_VISIBLE)
   emit()
   return item.id
 }
