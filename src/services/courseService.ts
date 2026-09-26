@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { Course, CoursePayload, CourseStudentDetail, PageResponse, UserSummary } from '../types'
+import type { Course, CoursePayload, CourseStudentDetail, CourseStudentStatus, PageResponse, UserSummary } from '../types'
 
 export interface CourseListParams {
   page?: number
@@ -31,6 +31,9 @@ export const courseService = {
     const size = params.size ?? 10
     return api<PageResponse<Course>>(`/teacher/courses?page=${page}&size=${size}`)
   },
+
+  // Chi tiết một khóa học (giáo viên phụ trách hoặc ADMIN)
+  getById: (id: number) => api<Course>(`/teacher/courses/${id}`),
 
   // Tạo khóa học mới (ADMIN)
   create: (payload: CoursePayload) =>
@@ -90,6 +93,13 @@ export const courseService = {
     api<void>(`/teacher/courses/${courseId}/students`, {
       method: 'POST',
       body: JSON.stringify({ studentId }),
+    }),
+
+  // Đổi trạng thái tham gia của học viên trong khóa (ACTIVE / INACTIVE)
+  updateStudentStatus: (courseId: number, studentId: number, status: CourseStudentStatus) =>
+    api<void>(`/teacher/courses/${courseId}/students/${studentId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
     }),
 
   // Xóa học viên khỏi khóa học

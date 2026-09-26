@@ -8,6 +8,9 @@ import TopicDetailView from '../components/topics/TopicDetailView'
 import { topicService } from '../services/topicService'
 import { uploadService } from '../services/uploadService'
 import type { Topic, TopicPayload } from '../types'
+import { optimizedImageUrl } from '../utils/image'
+import ScrollArea from '../components/common/ScrollArea'
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
 export interface TopicManagementPageProps {
   canManage: boolean
@@ -68,13 +71,7 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
     void load()
   }, [load])
 
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      setPage(0)
-      setSearch(searchInput.trim())
-    }, 400)
-    return () => window.clearTimeout(t)
-  }, [searchInput])
+  useDebouncedSearch(searchInput, value => { setPage(0); setSearch(value) })
 
   // Navigation handlers
   const openCreate = () => {
@@ -277,7 +274,7 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
 
       {/* ── Table card ─────────────────────────────── */}
       <div className="tm-card">
-        <div className="tm-table-wrap">
+        <ScrollArea direction="horizontal" className="tm-table-wrap">
           <table className="tm-table">
             <thead>
               <tr>
@@ -318,7 +315,7 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
               )}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
 
         <Pagination
           page={page}
@@ -365,7 +362,7 @@ function TopicRow({ topic, canManage, onView, onEdit, onToggle, onDelete }: Topi
     <tr className="tm-tr">
       <td>
         {topic.iconUrl ? (
-          <img className="tm-icon-img" src={topic.iconUrl} alt="" />
+          <img className="tm-icon-img" src={optimizedImageUrl(topic.iconUrl, 'thumb')} alt="" width={40} height={40} loading="lazy" decoding="async" />
         ) : (
           <div className="tm-icon-fallback">{topic.nameEn.charAt(0).toUpperCase()}</div>
         )}

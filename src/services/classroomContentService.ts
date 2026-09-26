@@ -1,4 +1,4 @@
-import { api } from '../lib/api'
+import { api, apiBlob } from '../lib/api'
 import type { PageResponse, SyllabusItem, SyllabusItemPayload, TeachingMaterial } from '../types'
 
 export const classroomContentService = {
@@ -13,6 +13,15 @@ export const classroomContentService = {
     api<TeachingMaterial>(`/courses/${courseId}/materials/${materialId}`, {
       method: 'PUT', body: JSON.stringify({ title }),
     }),
+  replaceMaterialFile: (courseId: number, materialId: number, file: File, title?: string) => {
+    const data = new FormData()
+    data.append('file', file)
+    if (title) data.append('title', title)
+    return api<TeachingMaterial>(`/courses/${courseId}/materials/${materialId}/file`, { method: 'PUT', body: data })
+  },
+  /** Authorized file bytes for in-app preview or download (the stored URL is not directly readable). */
+  fetchMaterialFile: (courseId: number, materialId: number, mode: 'view' | 'download') =>
+    apiBlob(`/courses/${courseId}/materials/${materialId}/${mode}`),
   removeMaterial: (courseId: number, materialId: number) =>
     api<void>(`/courses/${courseId}/materials/${materialId}`, { method: 'DELETE' }),
 

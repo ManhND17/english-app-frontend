@@ -1,556 +1,244 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  AlertCircle,
-  CheckCircle2,
-  GraduationCap,
-  Plus,
-  RefreshCw,
-  Search,
-  Users,
-  X,
-} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { GraduationCap, PauseCircle, RefreshCw, Search, Star, UserCheck, UserPlus, Users } from 'lucide-react'
 import Button from '../components/common/Button'
-import Pagination from '../components/common/Pagination'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
+import CourseSelect from '../components/common/CourseSelect'
 import KpiCard from '../components/common/KpiCard'
+import MessageComponent from '../components/MessageComponent'
+import Pagination from '../components/common/Pagination'
+import AddStudentModal from '../components/students/AddStudentModal'
+import EditStudentStatusModal from '../components/students/EditStudentStatusModal'
+import StudentDetailDrawer from '../components/students/StudentDetailDrawer'
 import StudentTableRow from '../components/students/StudentTableRow'
-import StudentDetailView from '../components/students/StudentDetailView'
+import { isStudentActive, studentName, studentUserId } from '../components/students/studentDisplay'
 import { courseService } from '../services/courseService'
-import type { Course, CourseStudentDetail, UserSummary } from '../types'
+import type { Course, CourseStudentDetail, CourseStudentStatus } from '../types'
+import ScrollArea from '../components/common/ScrollArea'
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
 export interface StudentManagementPageProps {
   role: 'ADMIN' | 'TEACHER'
 }
 
+type StatusFilter = 'ALL' | CourseStudentStatus
+
+const COLUMN_COUNT = 6
+
 export default function StudentManagementPage({ role }: StudentManagementPageProps) {
-  const canManage = true // Cả Teacher phụ trách và Admin đều có quyền quản lý học viên
+  // Both the course's teacher and admins manage enrollments (enforced again by the backend).
+  const canManage = true
+  const location = useLocation()
+  // Deep link from the course drawer: /students?courseId=12
+  const requestedCourseId = Number(new URLSearchParams(location.search).get('courseId')) || undefined
 
-  // View state: 'list' hoặc 'detail' (chuyển trang toàn phần giống Topic)
-  const [currentView, setCurrentView] = useState<'list' | 'detail'>('list')
-  const [activeStudent, setActiveStudent] = useState<CourseStudentDetail | null>(null)
-
-  // Danh sách khóa học
   const [courses, setCourses] = useState<Course[]>([])
-  const [selectedCourseId, setSelectedCourseId] = useState<number | ''>('')
+  const [courseId, setCourseId] = useState<number | ''>('')
   const [loadingCourses, setLoadingCourses] = useState(true)
 
-  // Danh sách học viên
   const [students, setStudents] = useState<CourseStudentDetail[]>([])
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
 
-  // Bộ lọc
+  const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL')
-
-  // Phân trang
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL')
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
 
-  // Thêm học viên form state (trong Detail View)
-  const [targetCourseId, setTargetCourseId] = useState<number | ''>('')
-  const [candidateSearch, setCandidateSearch] = useState('')
-  const [candidateKeyword, setCandidateKeyword] = useState('')
-  const [studentCandidates, setStudentCandidates] = useState<UserSummary[]>([])
-  const [selectedCandidate, setSelectedCandidate] = useState<UserSummary | null>(null)
-  const [loadingCandidates, setLoadingCandidates] = useState(false)
+  const [viewing, setViewing] = useState<CourseStudentDetail | null>(null)
+  const [editing, setEditing] = useState<CourseStudentDetail | null>(null)
+  const [deleting, setDeleting] = useState<CourseStudentDetail | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
   const [adding, setAdding] = useState(false)
 
-  // Modal xác nhận loại học viên
-  const [deletingStudent, setDeletingStudent] = useState<CourseStudentDetail | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
-
-  // 1. Tải danh sách khóa học
   useEffect(() => {
-    let isMounted = true
-    const loadCourses = async () => {
-      setLoadingCourses(true)
-      try {
-        const res = role === 'ADMIN'
-          ? await courseService.listForAdmin({ size: 100 })
-          : await courseService.listForTeacher({ size: 100 })
-        if (isMounted) {
-          const list = res.content || []
-          setCourses(list)
-          if (list.length > 0) {
-            setSelectedCourseId(list[0].id)
-            setTargetCourseId(list[0].id)
-          }
-        }
-      } catch (err) {
-        if (isMounted) {
-          setError(err instanceof Error ? err.message : 'Không thể tải danh sách khóa học.')
-        }
-      } finally {
-        if (isMounted) setLoadingCourses(false)
-      }
-    }
-    void loadCourses()
-    return () => {
-      isMounted = false
-    }
-  }, [role])
-
-  // Debounce search 350ms
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search.trim())
-      setPage(0)
-    }, 350)
-    return () => clearTimeout(timer)
-  }, [search])
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setCandidateKeyword(candidateSearch.trim()), 300)
-    return () => window.clearTimeout(timer)
-  }, [candidateSearch])
-
-  useEffect(() => {
-    if (currentView !== 'detail' || activeStudent || !targetCourseId || !candidateKeyword) {
-      setStudentCandidates([])
-      setLoadingCandidates(false)
-      return
-    }
     let mounted = true
-    setLoadingCandidates(true)
-    void courseService.searchStudentCandidates(Number(targetCourseId), { keyword: candidateKeyword, size: 10 })
-      .then(result => { if (mounted) setStudentCandidates(result.content || []) })
-      .catch(err => { if (mounted) setError(err instanceof Error ? err.message : 'Khong the tim hoc vien.') })
-      .finally(() => { if (mounted) setLoadingCandidates(false) })
+    setLoadingCourses(true)
+    const request = role === 'ADMIN' ? courseService.listForAdmin({ size: 100 }) : courseService.listForTeacher({ size: 100 })
+    request
+      .then(result => {
+        if (!mounted) return
+        const list = result.content || []
+        setCourses(list)
+        setCourseId(list.find(course => course.id === requestedCourseId)?.id ?? list[0]?.id ?? '')
+      })
+      .catch(err => { if (mounted) setError(err instanceof Error ? err.message : 'Không thể tải danh sách khóa học.') })
+      .finally(() => { if (mounted) setLoadingCourses(false) })
     return () => { mounted = false }
-  }, [activeStudent, candidateKeyword, currentView, targetCourseId])
+  }, [requestedCourseId, role])
 
-  // 2. Tải danh sách học viên theo khóa học đang chọn
+  useDebouncedSearch(searchInput, value => { setSearch(value); setPage(0) })
+
   const fetchStudents = useCallback(async () => {
-    if (!selectedCourseId) {
-      setStudents([])
-      setTotalElements(0)
-      setTotalPages(0)
-      return
-    }
+    if (!courseId) { setStudents([]); setTotalElements(0); setTotalPages(0); return }
     setLoading(true)
-    setError(null)
+    setError('')
     try {
-      const res = await courseService.getStudents(Number(selectedCourseId), {
+      const result = await courseService.getStudents(courseId, {
         page,
         size,
-        keyword: debouncedSearch || undefined,
+        keyword: search || undefined,
         status: statusFilter === 'ALL' ? undefined : statusFilter,
       })
-      setStudents(res.content || [])
-      setTotalPages(res.totalPages || 0)
-      setTotalElements(res.totalElements || 0)
+      setStudents(result.content || [])
+      setTotalPages(result.totalPages || 0)
+      setTotalElements(result.totalElements || 0)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải danh sách học viên.')
     } finally {
       setLoading(false)
     }
-  }, [selectedCourseId, page, size, debouncedSearch, statusFilter])
+  }, [courseId, page, size, search, statusFilter])
 
-  useEffect(() => {
-    if (selectedCourseId) {
-      void fetchStudents()
+  useEffect(() => { void fetchStudents() }, [fetchStudents])
+
+  const currentCourse = useMemo(() => courses.find(course => course.id === courseId), [courses, courseId])
+
+  const stats = useMemo(() => {
+    const activeCount = students.filter(isStudentActive).length
+    const scores = students.map(item => item.studentProgress?.averageScore).filter((score): score is number => score != null)
+    return {
+      activeCount,
+      inactiveCount: students.length - activeCount,
+      averageScore: scores.length > 0 ? (scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1) : '—',
     }
-  }, [fetchStudents, selectedCourseId])
+  }, [students])
 
-  // Map thông tin khóa học hiện tại
-  const currentCourse = useMemo(() => {
-    return courses.find(c => c.id === Number(selectedCourseId))
-  }, [courses, selectedCourseId])
-
-  // ── Navigation Handlers (Chuyển trang View giống Topic) ─────
-  const openCreate = () => {
-    setActiveStudent(null)
-    setTargetCourseId(selectedCourseId || (courses[0]?.id ?? ''))
-    setCandidateSearch('')
-    setCandidateKeyword('')
-    setStudentCandidates([])
-    setSelectedCandidate(null)
-    setCurrentView('detail')
-  }
-
-  const openDetail = (student: CourseStudentDetail) => {
-    setActiveStudent(student)
-    setCurrentView('detail')
-  }
-
-  const handleBack = () => {
-    if (adding) return
-    setCurrentView('list')
-    setActiveStudent(null)
-    setCandidateSearch('')
-    setCandidateKeyword('')
-    setStudentCandidates([])
-    setSelectedCandidate(null)
-  }
-
-  // Xử lý loại học viên khỏi khóa
-  const handleRemoveStudent = async () => {
-    if (!deletingStudent) return
-    const courseId = deletingStudent.courseId || selectedCourseId
-    if (!courseId) return
+  const confirmDelete = async () => {
+    if (!deleting) return
     setIsDeleting(true)
     try {
-      const studentId = deletingStudent.studentInfo?.id || deletingStudent.id
-      await courseService.removeStudent(Number(courseId), studentId)
-      setNotice('Đã loại học viên khỏi khóa học.')
-      setDeletingStudent(null)
-      if (currentView === 'detail' && activeStudent?.id === deletingStudent.id) {
-        handleBack()
-      }
-      await fetchStudents()
+      await courseService.removeStudent(deleting.courseId || Number(courseId), studentUserId(deleting))
+      setNotice(`Đã loại ${studentName(deleting)} khỏi khóa học.`)
+      if (viewing?.id === deleting.id) setViewing(null)
+      setDeleting(null)
+      if (students.length === 1 && page > 0) setPage(page - 1)
+      else await fetchStudents()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể xóa học viên.')
+      setError(err instanceof Error ? err.message : 'Không thể loại học viên khỏi khóa học.')
+      setDeleting(null)
     } finally {
       setIsDeleting(false)
     }
   }
 
-  // Xử lý thêm học viên vào khóa
-  const handleAddStudent = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const cId = targetCourseId || selectedCourseId
-    if (!cId || !selectedCandidate) {
-      setError('Hãy tìm và chọn một học viên trước khi thêm vào khóa.')
-      return
-    }
-    const sId = selectedCandidate.id
-    if (isNaN(sId) || sId <= 0) {
-      setError('Mã học viên (ID) phải là số nguyên dương.')
-      return
-    }
-    setAdding(true)
-    setError(null)
-    try {
-      await courseService.addStudent(Number(cId), sId)
-      setNotice('Đã thêm học viên vào khóa học thành công.')
-      setCandidateSearch('')
-      setCandidateKeyword('')
-      setStudentCandidates([])
-      setSelectedCandidate(null)
-      setCurrentView('list')
-      if (Number(cId) === Number(selectedCourseId)) {
-        void fetchStudents()
-      } else {
-        setSelectedCourseId(Number(cId))
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể thêm học viên vào khóa học.')
-    } finally {
-      setAdding(false)
-    }
+  const onStatusSaved = (student: CourseStudentDetail, status: CourseStudentStatus) => {
+    const updated = { ...student, status }
+    setStudents(current => current.map(item => (item.id === student.id ? updated : item)))
+    if (viewing?.id === student.id) setViewing(updated)
+    setEditing(null)
+    setNotice(`Đã chuyển ${studentName(student)} sang trạng thái "${status === 'ACTIVE' ? 'Đang học' : 'Tạm ngưng'}".`)
+    // A status filter may now exclude this row; reload so the list and totals stay correct.
+    if (statusFilter !== 'ALL') void fetchStudents()
   }
 
-  // Thống kê nhanh
-  const stats = useMemo(() => {
-    const total = totalElements
-    const activeCount = students.filter(s => s.status === 'ACTIVE').length
-    const scores = students
-      .map(s => s.studentProgress?.averageScore)
-      .filter((sc): sc is number => sc != null)
-    const avgScore = scores.length > 0
-      ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1)
-      : '—'
-    return { total, activeCount, avgScore }
-  }, [totalElements, students])
+  const noCourses = !loadingCourses && courses.length === 0
 
-  // ── Render Màn hình Xem chi tiết & Thêm mới (Unified View) ──
-  if (currentView === 'detail') {
-    return (
-      <div className="sm-page">
-        {notice && (
-          <div className="sm-banner sm-banner--notice">
-            <CheckCircle2 size={16} />
-            <span>{notice}</span>
-            <button type="button" className="sm-banner-close" onClick={() => setNotice(null)} aria-label="Đóng thông báo">
-              <X size={14} />
-            </button>
-          </div>
-        )}
-
-        {error && (
-          <div className="sm-banner sm-banner--error">
-            <AlertCircle size={16} />
-            <span>{error}</span>
-            <button type="button" className="sm-banner-close" onClick={() => setError(null)} aria-label="Đóng thông báo lỗi">
-              <X size={14} />
-            </button>
-          </div>
-        )}
-
-        <StudentDetailView
-          student={activeStudent}
-          courseName={currentCourse?.name}
-          courses={courses}
-          targetCourseId={targetCourseId}
-          candidateSearch={candidateSearch}
-          studentCandidates={studentCandidates}
-          selectedCandidate={selectedCandidate}
-          loadingCandidates={loadingCandidates}
-          adding={adding}
-          canManage={canManage}
-          onBack={handleBack}
-          onCourseChange={setTargetCourseId}
-          onCandidateSearchChange={value => { setCandidateSearch(value); setSelectedCandidate(null) }}
-          onCandidateSelect={candidate => { setSelectedCandidate(candidate); setCandidateSearch(`${candidate.fullName} — ${candidate.email}`); setStudentCandidates([]) }}
-          onSubmitAdd={handleAddStudent}
-          onDeleteStudent={student => setDeletingStudent(student)}
-        />
-
-        {/* Modal Xác nhận loại học viên */}
-        <ConfirmDeleteModal
-          isOpen={deletingStudent !== null}
-          title="Xác nhận loại học viên"
-          itemName={deletingStudent ? `học viên "${deletingStudent.studentInfo?.fullName || deletingStudent.id}" khỏi khóa học` : ''}
-          isDeleting={isDeleting}
-          onConfirm={() => void handleRemoveStudent()}
-          onCancel={() => {
-            if (!isDeleting) setDeletingStudent(null)
-          }}
-        />
-      </div>
-    )
-  }
-
-  // ── Render Màn hình Danh sách học viên (List View) ─────────
   return (
     <div className="sm-page">
-      {/* ── Header ─────────────────────────────────────────── */}
-      <div className="sm-header">
-        <div className="sm-header-left">
-          <p className="sm-eyebrow">ĐÀO TẠO & HỌC VIÊN</p>
-          <div className="sm-title-row">
-            <Users size={24} className="sm-title-icon" />
-            <h1 className="sm-title">Quản lý học viên</h1>
-            <span className="sm-count-badge">{totalElements} học viên</span>
-          </div>
-        </div>
+      <MessageComponent type="error" message={error} onClose={() => setError('')} />
+      <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
-        <div className="sm-toolbar">
-          {canManage && (
-            <Button
-              variant="primary"
-              icon={<Plus size={16} />}
-              onClick={openCreate}
-              disabled={loadingCourses || courses.length === 0}
-            >
-              Thêm học viên vào khóa
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* ── KPI Row ────────────────────────────────────────── */}
       <div className="sm-kpi-grid">
-        <KpiCard
-          label="Tổng học viên khóa hiện tại"
-          value={String(stats.total)}
-          sub={currentCourse ? `Khóa: ${currentCourse.name}` : 'Chưa chọn khóa'}
-        />
-        <KpiCard
-          label="Đang học (Hoạt động)"
-          value={String(stats.activeCount)}
-          sub="Học viên đang hoạt động"
-        />
-        <KpiCard
-          label="Điểm trung bình lớp"
-          value={stats.avgScore}
-          sub="Đánh giá từ bài tập & kiểm tra"
-        />
-        <KpiCard
-          label="Tổng số khóa học"
-          value={String(courses.length)}
-          sub={role === 'ADMIN' ? 'Toàn hệ thống' : 'Khóa học bạn phụ trách'}
-        />
+        <KpiCard icon={<Users size={18} />} label="Tổng học viên" value={String(totalElements)} sub={currentCourse ? currentCourse.name : 'Chưa chọn khóa học'} />
+        <KpiCard icon={<UserCheck size={18} />} label="Đang học" value={String(stats.activeCount)} sub="Trong danh sách đang hiển thị" />
+        <KpiCard icon={<PauseCircle size={18} />} label="Tạm ngưng" value={String(stats.inactiveCount)} sub="Trong danh sách đang hiển thị" />
+        <KpiCard icon={<Star size={18} />} label="Điểm trung bình" value={stats.averageScore} sub="Từ bài tập đã chấm" />
       </div>
 
-      {/* ── Thông báo ──────────────────────────────────────── */}
-      {notice && (
-        <div className="sm-banner sm-banner--notice">
-          <CheckCircle2 size={16} />
-          <span>{notice}</span>
-          <button type="button" className="sm-banner-close" onClick={() => setNotice(null)} aria-label="Đóng thông báo">
-            <X size={14} />
-          </button>
-        </div>
-      )}
-
-      {error && (
-        <div className="sm-banner sm-banner--error">
-          <AlertCircle size={16} />
-          <span>{error}</span>
-          <button type="button" className="sm-banner-close" onClick={() => setError(null)} aria-label="Đóng thông báo lỗi">
-            <X size={14} />
-          </button>
-        </div>
-      )}
-
-      {/* ── Thanh công cụ lọc & tìm kiếm ─────────────────────── */}
-      <div className="sm-card">
-        <div className="sm-toolbar">
+      <section className="sm-card sm-list-card">
+        <div className="sm-list-toolbar">
           <div className="sm-toolbar-filters">
-            {/* Chọn khóa học */}
-            <div className="sm-filter-group">
-              <GraduationCap size={16} className="sm-filter-icon" />
-              <select
-                className="cm-select sm-course-select"
-                value={selectedCourseId}
-                onChange={e => {
-                  setSelectedCourseId(e.target.value ? Number(e.target.value) : '')
-                  setPage(0)
-                }}
-                disabled={loadingCourses}
-              >
-                {courses.length === 0 ? (
-                  <option value="">(Không có khóa học nào)</option>
-                ) : (
-                  courses.map(c => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} {c.cefrTarget ? `[CEFR ${c.cefrTarget}]` : ''}
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
-
-            {/* Ô tìm kiếm */}
-            <div className="sm-search-wrap">
+            <CourseSelect courses={courses} value={courseId} disabled={loadingCourses} onChange={value => { setCourseId(value); setPage(0); setViewing(null) }} />
+            <label className="sm-search-wrap">
               <Search size={15} />
-              <input
-                placeholder="Tìm tên, email học viên..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                aria-label="Tìm kiếm học viên"
-              />
-            </div>
-
-            {/* Lọc trạng thái */}
-            <select
-              className="cm-select"
-              value={statusFilter}
-              onChange={e => {
-                setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE')
-                setPage(0)
-              }}
-            >
+              <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Tìm tên hoặc email học viên..." aria-label="Tìm kiếm học viên" />
+            </label>
+            <select className="cm-select" value={statusFilter} aria-label="Lọc theo trạng thái" onChange={event => { setStatusFilter(event.target.value as StatusFilter); setPage(0) }}>
               <option value="ALL">Tất cả trạng thái</option>
-              <option value="ACTIVE">Đang hoạt động</option>
+              <option value="ACTIVE">Đang học</option>
               <option value="INACTIVE">Tạm ngưng</option>
             </select>
           </div>
-
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => void fetchStudents()}
-            disabled={loading || !selectedCourseId}
-            title="Làm mới"
-            aria-label="Làm mới danh sách học viên"
-          >
-            <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
-          </Button>
+          <div className="sm-list-actions">
+            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới danh sách học viên" disabled={loading || !courseId} onClick={() => void fetchStudents()}>
+              <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
+            </Button>
+            {canManage && (
+              <Button variant="primary" icon={<UserPlus size={16} />} disabled={loadingCourses || courses.length === 0} onClick={() => setAdding(true)}>
+                Thêm học viên
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* ── Bảng danh sách học viên ──────────────────────────── */}
-      <div className="sm-card">
-        <div className="sm-table-wrap">
-          <table className="sm-table">
+        <ScrollArea direction="horizontal" className="sm-table-wrap">
+          <table className="sm-table sm-student-table">
             <thead>
               <tr>
-                <th className="sm-col-id">#ID</th>
                 <th>Học viên</th>
-                <th>Email</th>
-                <th>Khóa học</th>
                 <th>Ngày tham gia</th>
-                <th>Bài nộp</th>
+                <th>Bài tập</th>
                 <th>Điểm TB</th>
                 <th className="sm-col-status">Trạng thái</th>
                 <th className="sm-col-actions">Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                Array.from({ length: 5 }, (_, i) => (
-                  <tr key={i} className="cm-skeleton-row">
-                    <td><span className="cm-sk cm-sk-code" /></td>
-                    <td><span className="cm-sk cm-sk-text" /></td>
-                    <td><span className="cm-sk cm-sk-text" /></td>
-                    <td><span className="cm-sk cm-sk-text" /></td>
-                    <td><span className="cm-sk cm-sk-date" /></td>
-                    <td><span className="cm-sk cm-sk-badge" /></td>
-                    <td><span className="cm-sk cm-sk-badge" /></td>
-                    <td><span className="cm-sk cm-sk-badge" /></td>
-                    <td><span className="cm-sk cm-sk-actions" /></td>
-                  </tr>
-                ))
-              ) : courses.length === 0 ? (
-                <tr>
-                  <td colSpan={9}>
-                    <div className="sm-empty">
-                      <GraduationCap size={32} />
-                      <strong>Chưa có khóa học nào</strong>
-                      <span>Vui lòng tạo hoặc tham gia khóa học trước khi xem danh sách học viên.</span>
-                    </div>
-                  </td>
+              {loading || loadingCourses ? Array.from({ length: 5 }, (_, index) => (
+                <tr key={index} className="cm-skeleton-row">
+                  <td><span className="cm-sk cm-sk-teacher" /></td><td><span className="cm-sk cm-sk-date" /></td><td><span className="cm-sk cm-sk-text" /></td>
+                  <td><span className="cm-sk cm-sk-code" /></td><td><span className="cm-sk cm-sk-badge" /></td><td><span className="cm-sk cm-sk-actions" /></td>
                 </tr>
+              )) : noCourses ? (
+                <tr><td colSpan={COLUMN_COUNT}><div className="sm-empty"><GraduationCap size={32} /><strong>Chưa có khóa học nào</strong><span>Cần có khóa học trước khi quản lý học viên.</span></div></td></tr>
               ) : students.length === 0 ? (
-                <tr>
-                  <td colSpan={9}>
-                    <div className="sm-empty">
-                      <Users size={32} />
-                      <strong>Không tìm thấy học viên nào</strong>
-                      <span>{debouncedSearch ? 'Không có học viên khớp với từ khóa tìm kiếm.' : 'Khóa học này hiện chưa có học viên nào.'}</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                students.map(item => (
-                  <StudentTableRow
-                    key={item.id}
-                    item={item}
-                    courseName={currentCourse?.name}
-                    canManage={canManage}
-                    onView={openDetail}
-                    onDelete={student => setDeletingStudent(student)}
-                  />
-                ))
-              )}
+                <tr><td colSpan={COLUMN_COUNT}><div className="sm-empty"><Users size={32} /><strong>{search || statusFilter !== 'ALL' ? 'Không có học viên phù hợp' : 'Khóa học chưa có học viên'}</strong><span>{search || statusFilter !== 'ALL' ? 'Thử đổi từ khóa hoặc bộ lọc trạng thái.' : 'Bấm "Thêm học viên" để ghi danh học viên vào khóa.'}</span></div></td></tr>
+              ) : students.map(item => (
+                <StudentTableRow key={item.id} item={item} canManage={canManage} onView={setViewing} onEdit={setEditing} onDelete={setDeleting} />
+              ))}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
 
-        {totalElements > size && (
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            totalElements={totalElements}
-            itemName="học viên"
-            loading={loading}
-            size={size}
-            onPageChange={setPage}
-            onSizeChange={newSize => {
-              setSize(newSize)
-              setPage(0)
-            }}
-          />
+        {totalElements > 0 && (
+          <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="học viên" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
         )}
-      </div>
+      </section>
 
-      {/* ── Modal Xác nhận loại học viên ─────────────────────── */}
+      {viewing && (
+        <StudentDetailDrawer student={viewing} courseName={currentCourse?.name} canManage={canManage} onClose={() => setViewing(null)} onEdit={setEditing} onDelete={setDeleting} />
+      )}
+
+      {adding && (
+        <AddStudentModal
+          courses={courses}
+          defaultCourseId={courseId}
+          onClose={() => setAdding(false)}
+          onAdded={(targetCourseId, student) => {
+            setAdding(false)
+            setNotice(`Đã thêm ${student.fullName} vào khóa học.`)
+            if (targetCourseId === courseId) void fetchStudents()
+            else { setCourseId(targetCourseId); setPage(0) }
+          }}
+        />
+      )}
+
+      {editing && courseId !== '' && (
+        <EditStudentStatusModal student={editing} courseId={editing.courseId || courseId} onClose={() => setEditing(null)} onSaved={status => onStatusSaved(editing, status)} />
+      )}
+
       <ConfirmDeleteModal
-        isOpen={deletingStudent !== null}
-        title="Xác nhận loại học viên"
-        itemName={deletingStudent ? `học viên "${deletingStudent.studentInfo?.fullName || deletingStudent.id}" khỏi khóa học` : ''}
+        isOpen={deleting !== null}
+        title="Loại học viên khỏi khóa"
+        itemName={deleting ? `${studentName(deleting)} khỏi khóa "${currentCourse?.name ?? ''}"` : ''}
         isDeleting={isDeleting}
-        onConfirm={() => void handleRemoveStudent()}
-        onCancel={() => {
-          if (!isDeleting) setDeletingStudent(null)
-        }}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => { if (!isDeleting) setDeleting(null) }}
       />
     </div>
   )
