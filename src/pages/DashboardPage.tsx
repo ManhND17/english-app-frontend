@@ -10,6 +10,8 @@ import VocabularyManagementPage from './VocabularyManagementPage'
 import CourseManagementPage from './CourseManagementPage'
 import CourseDetailPage from './CourseDetailPage'
 import TeacherOverviewPage from './TeacherOverviewPage'
+import NotificationCenterPage from './NotificationCenterPage'
+import NotificationBell from '../components/layout/NotificationBell'
 import StudentManagementPage from './StudentManagementPage'
 import ResourceManagementPage from './ResourceManagementPage'
 import AssignmentManagementPage from './AssignmentManagementPage'
@@ -136,7 +138,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   const courseRouteMatch = location.pathname.match(/^\/courses\/(\d+)\/?$/)
   const courseRoute = courseRouteMatch ? { id: Number(courseRouteMatch[1]) } : null
   const requestedPage = location.pathname.replace(/^\/+|\/+$/g, '') || 'dashboard'
-  const active = courseRoute ? (role === 'TEACHER' ? 'my_courses' : 'courses') : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile'
+  const active = courseRoute ? (role === 'TEACHER' ? 'my_courses' : 'courses') : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile' || requestedPage === 'notifications'
     ? requestedPage
     : 'dashboard')
   const setActive = (page: string) => navigate(`/${page}`)
@@ -145,7 +147,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
     try { localStorage.setItem(COLLAPSED_GROUPS_KEY, JSON.stringify(next)) } catch { /* storage unavailable: keep in-memory state */ }
     return next
   })
-  const currentItem = allItems.find(item => item.key === active) || (active === 'profile' ? { key: 'profile', label: 'Hồ sơ cá nhân & Bảo mật', icon: <User size={15} /> } : allItems[0])
+  const currentItem = allItems.find(item => item.key === active) || (active === 'profile' ? { key: 'profile', label: 'Hồ sơ cá nhân & Bảo mật', icon: <User size={15} /> } : active === 'notifications' ? { key: 'notifications', label: 'Thông báo', icon: <Bell size={15} /> } : allItems[0])
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
@@ -224,10 +226,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
           <div className="topbar-actions">
             {/* Component chuyển đổi vai trò dùng chung, không CSS inline */}
-            <button className="topbar-notify-btn" type="button">
-              <Bell size={16} />
-              <span>Thông báo</span>
-            </button>
+            <NotificationBell />
 
             <div className="topbar-account-box" ref={accountRef}>
               <button
@@ -276,6 +275,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <VocabularyManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'users' ? (
             <UserManagementPage canManage={role === 'ADMIN'} />
+          ) : active === 'notifications' ? (
+            <NotificationCenterPage />
           ) : active === 'profile' ? (
             <ProfilePage />
           ) : active === 'courses' || active === 'my_courses' ? (

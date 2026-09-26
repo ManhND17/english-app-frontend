@@ -28,7 +28,8 @@ function metricsOf(result: SubmissionResult): Metric[] {
       metric('XP nhận được', result.xpEarned),
     ],
     VOCABULARY: [
-      metric('Điểm mini-game', result.overallScore),
+      metric('Điểm lượt chơi', outOf100(result.overallScore)),
+      metric('Số câu đúng', result.totalQuestions ? `${result.correctCount ?? 0}/${result.totalQuestions}` : null),
       metric('Loại trò chơi', result.gameType),
       metric('Thời gian', minutes(result.durationSeconds)),
       metric('XP nhận được', result.xpEarned),
