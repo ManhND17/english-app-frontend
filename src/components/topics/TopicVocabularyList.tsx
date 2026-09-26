@@ -5,6 +5,7 @@ import type { Vocabulary } from '../../types'
 import { optimizedImageUrl } from '../../utils/image'
 import Pagination from '../common/Pagination'
 import ScrollArea from '../common/ScrollArea'
+import { useDebouncedSearch } from '../../hooks/useDebouncedSearch'
 
 export interface TopicVocabularyListProps {
   topicId?: number
@@ -26,14 +27,7 @@ export default function TopicVocabularyList({ topicId, topicName,}: TopicVocabul
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
-  // Debounce tìm kiếm từ vựng 350ms
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search.trim())
-      setPage(0)
-    }, 350)
-    return () => clearTimeout(timer)
-  }, [search])
+  useDebouncedSearch(search, value => { setDebouncedSearch(value); setPage(0) })
 
   // Cleanup audio khi unmount
   useEffect(() => {

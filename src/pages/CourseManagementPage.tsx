@@ -13,6 +13,7 @@ import { CEFR_LEVELS } from '../components/courses/courseDisplay'
 import { courseService } from '../services/courseService'
 import type { CefrLevel, Course, UserSummary } from '../types'
 import ScrollArea from '../components/common/ScrollArea'
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
 export interface CourseManagementPageProps {
   role: 'ADMIN' | 'TEACHER'
@@ -72,10 +73,7 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
 
   useEffect(() => { void load() }, [load])
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(searchInput.trim().toLowerCase()), 300)
-    return () => window.clearTimeout(timer)
-  }, [searchInput])
+  useDebouncedSearch(searchInput, value => setSearch(value.toLowerCase()))
 
   // The course list API has no search/status/CEFR params yet, so these filters apply to the loaded page.
   const visibleCourses = useMemo(() => courses.filter(course => {

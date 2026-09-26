@@ -10,6 +10,7 @@ import { topicService } from '../services/topicService'
 import type { CefrLevel, Topic, Vocabulary, VocabularyPayload, VocabularyStatus } from '../types'
 import { optimizedImageUrl } from '../utils/image'
 import ScrollArea from '../components/common/ScrollArea'
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
 export interface VocabularyManagementPageProps {
   canManage?: boolean
@@ -217,6 +218,8 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
   useEffect(() => {
     loadVocabularies()
   }, [loadVocabularies])
+
+  useDebouncedSearch(searchInput, value => { setPage(0); setWordSearch(value) })
 
   function handleSearchSubmit(e: FormEvent) {
     e.preventDefault()

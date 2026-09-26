@@ -4,6 +4,7 @@ import Button from '../common/Button'
 import CourseSelect from '../common/CourseSelect'
 import { courseService } from '../../services/courseService'
 import type { Course, UserSummary } from '../../types'
+import { useDebouncedSearch } from '../../hooks/useDebouncedSearch'
 
 export interface AddStudentModalProps {
   courses: Course[]
@@ -27,10 +28,7 @@ export default function AddStudentModal({ courses, defaultCourseId, onClose, onA
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setKeyword(query.trim()), 300)
-    return () => window.clearTimeout(timer)
-  }, [query])
+  useDebouncedSearch(query, setKeyword)
 
   // An empty keyword lists every student who is not yet in the course (backend excludes enrolled ones).
   useEffect(() => {

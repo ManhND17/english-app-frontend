@@ -8,6 +8,7 @@ import { adminService } from '../services/adminService'
 import type { Role, UserCreateParams, UserProfile, UserUpdateParams } from '../types'
 import { optimizedImageUrl } from '../utils/image'
 import ScrollArea from '../components/common/ScrollArea'
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
 export interface UserManagementPageProps {
   canManage?: boolean
@@ -156,6 +157,8 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
   useEffect(() => {
     loadUsers()
   }, [loadUsers])
+
+  useDebouncedSearch(keywordInput, value => { setPage(0); setKeyword(value) })
 
   function handleSearchSubmit(e: FormEvent) {
     e.preventDefault()

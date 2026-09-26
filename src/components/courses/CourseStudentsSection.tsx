@@ -7,6 +7,7 @@ import { courseService } from '../../services/courseService'
 import type { CourseStudentDetail, CourseStudentStatus } from '../../types'
 import { formatDate } from '../../utils/format'
 import ScrollArea from '../common/ScrollArea'
+import { useDebouncedSearch } from '../../hooks/useDebouncedSearch'
 
 export interface CourseStudentsSectionProps {
   courseId: number
@@ -29,10 +30,7 @@ export default function CourseStudentsSection({ courseId }: CourseStudentsSectio
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => { setSearch(searchInput.trim()); setPage(0) }, 350)
-    return () => window.clearTimeout(timer)
-  }, [searchInput])
+  useDebouncedSearch(searchInput, value => { setSearch(value); setPage(0) })
 
   const load = useCallback(async () => {
     setLoading(true)

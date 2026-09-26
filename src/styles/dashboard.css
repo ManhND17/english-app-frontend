@@ -78,6 +78,12 @@
   display: none;
 }
 
+/* Icon-only sidebar: the logo is the main mark, so it is larger than the nav icons. */
+.admin-sidebar.collapsed .brand-logo-mark {
+  width: 46px;
+  height: 46px;
+}
+
 .admin-brand-toggle {
   display: grid;
   place-items: center;
@@ -337,10 +343,10 @@
 }
 
 .admin-sidebar.collapsed .nav-item-btn svg {
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
-  min-height: 20px;
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  min-height: 17px;
 }
 
 .admin-sidebar.collapsed .nav-item-btn.active {

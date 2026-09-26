@@ -87,56 +87,62 @@ export default function GradeSubmissionModal({ courseId, assignment, submissionI
   const submission = detail?.submission
   const student = submission?.studentInfo
 
+  const title = student?.fullName || (submission ? `Học viên #${submission.studentId}` : 'Bài nộp')
+
   return (
-    <div className="cc-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="grade-modal-title" onClick={event => { if (event.target === event.currentTarget && !saving) onClose() }}>
-      <div className="cc-modal as-grade-modal">
-        <div className="cc-modal-header">
-          <div>
-            <p>{submission?.status === 'GRADED' ? 'CHẤM LẠI BÀI NỘP' : 'CHẤM ĐIỂM BÀI NỘP'}</p>
-            <h2 id="grade-modal-title">{student?.fullName || (submission ? `Học viên #${submission.studentId}` : 'Bài nộp')}</h2>
+    <div className="cc-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !saving) onClose() }}>
+      <section className="cc-modal cf-modal as-grade-modal" role="dialog" aria-modal="true" aria-labelledby="grade-modal-title">
+        <header className="cf-modal-header">
+          <div className="as-grade-heading">
+            <h2 id="grade-modal-title">{submission?.status === 'GRADED' ? 'Chấm lại' : 'Chấm điểm'} · {title}</h2>
+            {student?.email && <span>{student.email}</span>}
           </div>
           <button type="button" className="cc-modal-close" aria-label="Đóng" disabled={saving} onClick={onClose}><X size={18} /></button>
-        </div>
+        </header>
 
         {loading ? <div className="cc-loading">Đang tải bài nộp…</div> : !submission ? (
-          <div className="cc-modal-content">
-            <div className="cc-modal-error">{error || 'Không tìm thấy bài nộp.'}</div>
+          <div className="cf-modal-body">
+            <div className="cc-modal-error" role="alert">{error || 'Không tìm thấy bài nộp.'}</div>
           </div>
         ) : (
-          <form className="cc-modal-form as-grade-form" onSubmit={submit}>
-            <div className="cc-modal-content">
-              <div className="cc-modal-meta">
-                <span>{assignment.title}</span>
-                <span>{moduleTypeLabels[assignment.moduleType]}</span>
+          <form onSubmit={submit} noValidate>
+            <div className="cf-modal-body cf-form scroll-area scroll-area--vertical">
+              <div className="as-grade-meta cf-span-2">
+                <span><strong>{assignment.title}</strong> · {moduleTypeLabels[assignment.moduleType]}</span>
                 <span>Nộp lúc {formatDateTime(submission.submittedAt)}</span>
                 <SubmissionStatusBadge status={submission.status} />
-                {submission.status === 'GRADED' && <span>Điểm hiện tại: {formatScore(submission.score)}</span>}
+                {submission.status === 'GRADED' && <span>Điểm hiện tại: <strong>{formatScore(submission.score)}</strong></span>}
               </div>
-              {student?.email && <small className="as-muted">{student.email}</small>}
-              <SubmissionResultSummary result={detail?.result} />
 
-              <label className="as-field">Điểm (0 – 100) <span className="cc-required">*</span>
-                <input type="text" inputMode="decimal" value={score} disabled={saving} placeholder="Ví dụ: 85.5" onChange={event => setScore(event.target.value)} />
-              </label>
-              <label className="as-field">Nhận xét bằng văn bản
-                <textarea value={comment} maxLength={MAX_COMMENT_LENGTH} disabled={saving} placeholder="Nhận xét điểm mạnh, lỗi cần sửa…" onChange={event => setComment(event.target.value)} />
-                <small>{comment.length}/{MAX_COMMENT_LENGTH} ký tự</small>
-              </label>
-              <div className="as-field">
-                <span>Nhận xét bằng giọng nói</span>
+              <div className="cf-span-2"><SubmissionResultSummary result={detail?.result} /></div>
+
+              <div className="cf-field">
+                <label htmlFor="grade-score-input">Điểm (0 – 100) <span className="cf-required">*</span></label>
+                <input id="grade-score-input" className="cf-input as-score-input" type="text" inputMode="decimal" value={score} autoFocus disabled={saving} placeholder="Ví dụ: 85.5" onChange={event => setScore(event.target.value)} />
+              </div>
+
+              <div className="cf-field cf-span-2">
+                <label htmlFor="grade-comment-input">Nhận xét</label>
+                <textarea id="grade-comment-input" className="cf-input cf-textarea" value={comment} maxLength={MAX_COMMENT_LENGTH} disabled={saving} placeholder="Nhận xét điểm mạnh, lỗi cần sửa…" onChange={event => setComment(event.target.value)} />
+                <span className="cf-counter">{comment.length}/{MAX_COMMENT_LENGTH}</span>
+              </div>
+
+              <div className="cf-field cf-span-2">
+                <span className="cf-label">Nhận xét bằng giọng nói</span>
                 <AudioCommentInput value={audio} disabled={saving} onChange={setAudio} onError={setError} />
               </div>
-              {error && <div className="cc-modal-error as-grade-error" role="alert">{error}</div>}
+
+              {error && <div className="cc-modal-error cf-span-2" role="alert">{error}</div>}
             </div>
-            <div className="cc-modal-footer">
+            <footer className="cc-modal-footer">
               <Button variant="secondary" disabled={saving} onClick={onClose}>Hủy</Button>
               <Button type="submit" variant="primary" icon={<Save size={16} />} loading={saving} loadingText="Đang lưu…">
                 {submission.status === 'GRADED' ? 'Cập nhật điểm' : 'Lưu điểm'}
               </Button>
-            </div>
+            </footer>
           </form>
         )}
-      </div>
+      </section>
     </div>
   )
 }

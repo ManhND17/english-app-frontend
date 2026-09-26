@@ -9,10 +9,10 @@ import UserManagementPage from './UserManagementPage'
 import VocabularyManagementPage from './VocabularyManagementPage'
 import CourseManagementPage from './CourseManagementPage'
 import CourseDetailPage from './CourseDetailPage'
+import TeacherOverviewPage from './TeacherOverviewPage'
 import StudentManagementPage from './StudentManagementPage'
 import ResourceManagementPage from './ResourceManagementPage'
 import AssignmentManagementPage from './AssignmentManagementPage'
-import AssignmentFormPage from './AssignmentFormPage'
 import SubmissionGradingPage from './SubmissionGradingPage'
 import { adminService } from '../services/adminService'
 
@@ -135,9 +135,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   // /courses/:id is the read-only course detail page; create/edit happen in a popup on the list.
   const courseRouteMatch = location.pathname.match(/^\/courses\/(\d+)\/?$/)
   const courseRoute = courseRouteMatch ? { id: Number(courseRouteMatch[1]) } : null
-  const assignmentFormMatch = role === 'TEACHER' ? location.pathname.match(/^\/assignments\/(?:new|(\d+)\/edit)\/?$/) : null
   const requestedPage = location.pathname.replace(/^\/+|\/+$/g, '') || 'dashboard'
-  const active = assignmentFormMatch ? 'assignments' : courseRoute ? (role === 'TEACHER' ? 'my_courses' : 'courses') : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile'
+  const active = courseRoute ? (role === 'TEACHER' ? 'my_courses' : 'courses') : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile'
     ? requestedPage
     : 'dashboard')
   const setActive = (page: string) => navigate(`/${page}`)
@@ -269,14 +268,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         <div className="admin-body">
           {courseRoute ? (
             <CourseDetailPage key={location.pathname} courseId={courseRoute.id} />
-          ) : assignmentFormMatch ? (
-            <AssignmentFormPage
-              key={location.pathname}
-              courseId={Number(new URLSearchParams(location.search).get('courseId'))}
-              assignmentId={assignmentFormMatch[1] ? Number(assignmentFormMatch[1]) : undefined}
-            />
           ) : active === 'dashboard' ? (
-            <HomeContent role={role} onNavigate={setActive} />
+            role === 'TEACHER' ? <TeacherOverviewPage /> : <HomeContent role={role} onNavigate={setActive} />
           ) : active === 'topics' ? (
             <TopicManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'vocabularies' ? (

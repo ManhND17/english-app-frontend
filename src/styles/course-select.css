@@ -157,3 +157,11 @@
   .course-select-menu { animation: none; }
   .course-select-chevron { transition: none; }
 }
+
+/* Generic SelectMenu (components/common/SelectMenu.tsx) — same look, menu portalled to <body> */
+.course-select--block { width: 100%; min-width: 0; max-width: none; }
+.course-select--block .course-select-trigger { height: 42px; border-radius: 9px; }
+span.course-select-icon { display: inline-flex; }
+.select-menu-portal { position: fixed; z-index: 2100; /* above modals (1000) and toasts (2000) */ box-sizing: border-box; }
+.select-menu-portal--top { animation-name: select-menu-up; }
+@keyframes select-menu-up { from { opacity: 0; transform: translateY(4px); } }

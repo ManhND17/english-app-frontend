@@ -3,10 +3,11 @@ import { CheckCircle2, ClipboardList, FileCheck, Hourglass, Inbox, PenLine, Refr
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import CourseSelect from '../components/common/CourseSelect'
+import SelectMenu, { type SelectMenuOption } from '../components/common/SelectMenu'
+import DeadlineBadge from '../components/assignments/DeadlineBadge'
 import KpiCard from '../components/common/KpiCard'
 import MessageComponent from '../components/MessageComponent'
 import Pagination from '../components/common/Pagination'
-import DeadlineBadge from '../components/assignments/DeadlineBadge'
 import GradeSubmissionModal from '../components/assignments/GradeSubmissionModal'
 import SubmissionStatusBadge from '../components/assignments/SubmissionStatusBadge'
 import { assignmentService } from '../services/assignmentService'
@@ -16,7 +17,7 @@ import { formatScore, moduleTypeLabels, submissionStatusLabels } from '../utils/
 import { formatDateTime } from '../utils/format'
 import ScrollArea from '../components/common/ScrollArea'
 
-const statusFilters: AssignmentSubmissionStatus[] = ['SUBMITTED', 'LATE', 'GRADED']
+const initials = (name: string) => { const parts = name.trim().split(/\s+/); return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2)).toUpperCase() }
 
 export default function SubmissionGradingPage() {
   const location = useLocation()
@@ -99,52 +100,61 @@ export default function SubmissionGradingPage() {
   }
 
   const busy = loading || loadingAssignments
+  const pending = stats ? Math.max(0, stats.submittedCount - stats.gradedCount) : 0
+  const statusTabs: Array<{ value: AssignmentSubmissionStatus | ''; label: string; count?: number }> = [
+    { value: '', label: 'Tất cả', count: stats?.submittedCount },
+    { value: 'SUBMITTED', label: submissionStatusLabels.SUBMITTED },
+    { value: 'LATE', label: submissionStatusLabels.LATE },
+    { value: 'GRADED', label: submissionStatusLabels.GRADED, count: stats?.gradedCount },
+  ]
+  const assignmentOptions = useMemo<SelectMenuOption<number>[]>(() => assignments.map(item => ({
+    value: item.id,
+    label: item.title,
+    hint: `${moduleTypeLabels[item.moduleType]} · ${item.deadlineAt ? `Hạn ${formatDateTime(item.deadlineAt)}` : 'Không giới hạn'}`,
+    badge: item.submissionStats && item.submissionStats.submittedCount > item.submissionStats.gradedCount ? `${item.submissionStats.submittedCount - item.submissionStats.gradedCount} chờ` : undefined,
+  })), [assignments])
 
   return (
     <div className="sm-page">
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
       <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
-      <div className="sm-card">
-        <div className="sm-toolbar">
+      <div className="sm-kpi-grid">
+        <KpiCard icon={<Inbox size={18} />} progress={stats && stats.activeStudents > 0 ? stats.submittedCount / stats.activeStudents * 100 : undefined} label="Đã nộp" value={stats ? `${stats.submittedCount}/${stats.activeStudents}` : '—'} sub="Trên số học viên đang học" />
+        <KpiCard icon={<Hourglass size={18} />} label="Chờ chấm" value={stats ? String(pending) : '—'} sub={stats && stats.lateCount > 0 ? `Trong đó ${stats.lateCount} bài nộp trễ` : 'Bài nộp chưa có điểm'} />
+        <KpiCard icon={<CheckCircle2 size={18} />} progress={stats && stats.submittedCount > 0 ? stats.gradedCount / stats.submittedCount * 100 : undefined} label="Đã chấm" value={stats ? String(stats.gradedCount) : '—'} sub="Đã gửi điểm" />
+        <KpiCard icon={<UserX size={18} />} label="Chưa nộp" value={stats ? String(stats.notSubmittedCount) : '—'} sub="Học viên" />
+      </div>
+
+      <section className="sm-card sm-list-card">
+        <div className="sm-list-toolbar">
           <div className="sm-toolbar-filters">
             <CourseSelect courses={courses} value={courseId} onChange={value => { setPage(0); setAssignmentId(''); setCourseId(value) }} />
-            <div className="sm-filter-group">
-              <ClipboardList size={16} className="sm-filter-icon" />
-              <select className="cm-select as-assignment-select" value={assignmentId} disabled={!courseId || loadingAssignments} aria-label="Chọn bài tập" onChange={event => { setPage(0); setAssignmentId(event.target.value ? Number(event.target.value) : '') }}>
-                <option value="">{loadingAssignments ? 'Đang tải bài tập…' : '-- Chọn bài tập --'}</option>
-                {assignments.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-              </select>
+            <div className="as-assignment-select">
+              <SelectMenu label="Chọn bài tập" icon={<ClipboardList size={16} />} placeholder={loadingAssignments ? 'Đang tải bài tập…' : 'Chọn bài tập'} options={assignmentOptions} value={assignmentId} disabled={!courseId || loadingAssignments} noOptionsText="Khóa học chưa có bài tập" onChange={value => { setPage(0); setAssignmentId(value) }} />
             </div>
-            <select className="cm-select as-status-select" value={status} disabled={!assignmentId} aria-label="Lọc theo trạng thái" onChange={event => { setPage(0); setStatus(event.target.value as AssignmentSubmissionStatus | '') }}>
-              <option value="">Tất cả trạng thái</option>
-              {statusFilters.map(option => <option key={option} value={option}>{submissionStatusLabels[option]}</option>)}
-            </select>
           </div>
-          <Button variant="outline" size="sm" icon={<RefreshCw size={15} />} disabled={!assignmentId || busy} onClick={() => { void loadSubmissions(); void loadAssignments() }}>Làm mới</Button>
-        </div>
-      </div>
-
-      {assignment && (
-        <div className="sm-card as-assignment-summary">
-          <div>
-            <strong>{assignment.title}</strong>
-            <span>{moduleTypeLabels[assignment.moduleType]}</span>
+          <div className="sm-list-actions">
+            {assignment && <span className="as-deadline-label">Hạn nộp <DeadlineBadge deadlineAt={assignment.deadlineAt} /></span>}
+            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới" disabled={!assignmentId || busy} onClick={() => { void loadSubmissions(); void loadAssignments() }}>
+              <RefreshCw size={15} className={busy ? 'cm-spin' : ''} />
+            </Button>
           </div>
-          <DeadlineBadge deadlineAt={assignment.deadlineAt} />
         </div>
-      )}
 
-      <div className="sm-kpi-grid as-kpi-grid">
-        <KpiCard icon={<Inbox size={18} />} progress={stats && stats.activeStudents > 0 ? stats.submittedCount / stats.activeStudents * 100 : undefined} label="Đã nộp" value={stats ? `${stats.submittedCount}/${stats.activeStudents}` : '—'} sub="Học viên đang học trong khóa" />
-        <KpiCard icon={<Hourglass size={18} />} label="Chờ chấm" value={stats ? String(stats.submittedCount - stats.gradedCount) : '—'} sub={stats && stats.lateCount > 0 ? `Trong đó ${stats.lateCount} bài nộp trễ` : 'Bài nộp chưa có điểm'} />
-        <KpiCard icon={<CheckCircle2 size={18} />} progress={stats && stats.submittedCount > 0 ? stats.gradedCount / stats.submittedCount * 100 : undefined} label="Đã chấm" value={stats ? String(stats.gradedCount) : '—'} sub="Đã gửi điểm cho học viên" />
-        <KpiCard icon={<UserX size={18} />} label="Chưa nộp" value={stats ? String(stats.notSubmittedCount) : '—'} sub="Học viên chưa nộp bài" />
-      </div>
+        <div className="sm-list-toolbar rs-filter-row">
+          <div className="rs-tabs" role="tablist" aria-label="Lọc theo trạng thái">
+            {statusTabs.map(tab => (
+              <button key={tab.value || 'all'} type="button" role="tab" aria-selected={status === tab.value} disabled={!assignmentId} className={`rs-tab${status === tab.value ? ' rs-tab--active' : ''}`} onClick={() => { setPage(0); setStatus(tab.value) }}>
+                {tab.label}
+                {tab.count !== undefined && <span className="as-tab-count">{tab.count}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
 
-      <div className="sm-card cc-table-card">
         <ScrollArea direction="horizontal" className="sm-table-wrap">
-          <table className="sm-table cc-table as-table">
+          <table className="sm-table sm-student-table as-table">
             <thead>
               <tr>
                 <th>Học viên</th>
@@ -152,51 +162,55 @@ export default function SubmissionGradingPage() {
                 <th className="sm-col-status">Trạng thái</th>
                 <th>Điểm</th>
                 <th>Nhận xét</th>
-                <th className="sm-col-actions as-col-actions">Thao tác</th>
+                <th className="sm-col-actions">Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {loading ? Array.from({ length: 4 }, (_, index) => (
-                <tr key={index} className="cm-skeleton-row">
-                  <td><span className="cm-sk cm-sk-teacher" /></td><td><span className="cm-sk cm-sk-date" /></td><td><span className="cm-sk cm-sk-badge" /></td>
-                  <td><span className="cm-sk cm-sk-code" /></td><td><span className="cm-sk cm-sk-text" /></td><td><span className="cm-sk cm-sk-actions" /></td>
-                </tr>
+                <tr key={index} className="cm-skeleton-row">{Array.from({ length: 6 }, (_, cell) => <td key={cell}><span className="cm-sk cm-sk-text" /></td>)}</tr>
               )) : !assignmentId ? (
                 <tr><td colSpan={6}><div className="sm-empty"><ClipboardList size={32} /><strong>{courseId && !loadingAssignments && assignments.length === 0 ? 'Khóa học chưa có bài tập' : 'Chưa chọn bài tập'}</strong><span>Chọn khóa học và bài tập để xem bài nộp của học viên.</span></div></td></tr>
               ) : submissions.length === 0 ? (
                 <tr><td colSpan={6}><div className="sm-empty"><FileCheck size={32} /><strong>{status ? `Không có bài nộp "${submissionStatusLabels[status]}"` : 'Chưa có học viên nộp bài'}</strong><span>Bài nộp sẽ xuất hiện khi học viên hoàn thành bài tập trên ứng dụng.</span></div></td></tr>
-              ) : submissions.map(submission => (
-                <tr key={submission.id}>
-                  <td>
-                    <div className="as-student-cell">
-                      <strong>{submission.studentInfo?.fullName || `Học viên #${submission.studentId}`}</strong>
-                      {submission.studentInfo?.email && <span>{submission.studentInfo.email}</span>}
-                    </div>
-                  </td>
-                  <td className="sm-student-date">{formatDateTime(submission.submittedAt)}</td>
-                  <td><SubmissionStatusBadge status={submission.status} /></td>
-                  <td className="as-score-cell">{submission.status === 'GRADED' ? formatScore(submission.score) : '—'}</td>
-                  <td>
-                    <div className="as-comment-cell">
-                      {submission.teacherCommentText ? <span>{submission.teacherCommentText}</span> : !submission.teacherAudioCommentUrl && <span className="as-muted">Chưa có nhận xét</span>}
-                      {submission.teacherAudioCommentUrl && <span className="as-audio-tag">Có nhận xét audio</span>}
-                    </div>
-                  </td>
-                  <td>
-                    <div className="sm-actions-wrap">
-                      <Button variant={submission.status === 'GRADED' ? 'outline' : 'primary'} size="sm" icon={<PenLine size={14} />} onClick={() => setGrading(submission.id)}>
-                        {submission.status === 'GRADED' ? 'Chấm lại' : 'Chấm điểm'}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              ) : submissions.map(submission => {
+                const name = submission.studentInfo?.fullName || `Học viên #${submission.studentId}`
+                const graded = submission.status === 'GRADED'
+                return (
+                  <tr key={submission.id} className="sm-row">
+                    <td>
+                      <button type="button" className="sm-student-cell" title={graded ? 'Chấm lại' : 'Chấm điểm'} onClick={() => setGrading(submission.id)}>
+                        <span className="sm-avatar" aria-hidden="true">{initials(name)}</span>
+                        <span className="sm-student-meta">
+                          <strong>{name}</strong>
+                          <span>{submission.studentInfo?.email || '—'}</span>
+                        </span>
+                      </button>
+                    </td>
+                    <td className="sm-student-date">{formatDateTime(submission.submittedAt)}</td>
+                    <td><SubmissionStatusBadge status={submission.status} /></td>
+                    <td className="as-score-cell">{graded ? formatScore(submission.score) : <span className="cm-muted">—</span>}</td>
+                    <td>
+                      <div className="as-comment-cell">
+                        {submission.teacherCommentText ? <span title={submission.teacherCommentText}>{submission.teacherCommentText}</span> : !submission.teacherAudioCommentUrl && <span className="as-muted">Chưa có nhận xét</span>}
+                        {submission.teacherAudioCommentUrl && <span className="as-audio-tag">Có nhận xét audio</span>}
+                      </div>
+                    </td>
+                    <td>
+                      <div className="sm-actions-wrap">
+                        <Button variant={graded ? 'outline' : 'primary'} size="sm" icon={<PenLine size={14} />} onClick={() => setGrading(submission.id)}>
+                          {graded ? 'Chấm lại' : 'Chấm điểm'}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </ScrollArea>
-      </div>
 
-      {assignmentId !== '' && <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="bài nộp" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />}
+        {assignmentId !== '' && totalElements > 0 && <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="bài nộp" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />}
+      </section>
 
       {grading !== null && assignment && courseId !== '' && (
         <GradeSubmissionModal courseId={courseId} assignment={assignment} submissionId={grading} onClose={() => setGrading(null)} onGraded={onGraded} />

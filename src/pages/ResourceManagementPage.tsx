@@ -19,6 +19,7 @@ import { topicService } from '../services/topicService'
 import type { Course, SyllabusItem, TeachingMaterial, Topic } from '../types'
 import { formatDate } from '../utils/format'
 import ScrollArea from '../components/common/ScrollArea'
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
 type ResourceTab = 'syllabus' | 'materials'
 type DeleteTarget = { kind: ResourceTab; id: number; title: string } | null
@@ -68,10 +69,7 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
     void topicService.list({ size: 100 }).then(result => setTopics(result.content || [])).catch(() => undefined)
   }, [role])
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => { setSearch(searchInput.trim()); setPage(0) }, 350)
-    return () => window.clearTimeout(timer)
-  }, [searchInput])
+  useDebouncedSearch(searchInput, value => { setSearch(value); setPage(0) })
 
   useEffect(() => {
     if (courseId) navigate(`/resources?courseId=${courseId}&tab=${tab}`, { replace: true })

@@ -45,7 +45,7 @@ export default function SubmissionResultSummary({ result }: SubmissionResultSumm
   return (
     <div className="as-result">
       <div className="as-result-head">
-        <strong>Kết quả bài làm #{result.resultId}</strong>
+        <strong>Kết quả bài làm</strong>
         <span>Hoàn thành: {formatDateTime(result.completedAt)}</span>
       </div>
       {metrics.length > 0

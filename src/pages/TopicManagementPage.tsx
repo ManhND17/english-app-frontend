@@ -10,6 +10,7 @@ import { uploadService } from '../services/uploadService'
 import type { Topic, TopicPayload } from '../types'
 import { optimizedImageUrl } from '../utils/image'
 import ScrollArea from '../components/common/ScrollArea'
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
 export interface TopicManagementPageProps {
   canManage: boolean
@@ -70,13 +71,7 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
     void load()
   }, [load])
 
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      setPage(0)
-      setSearch(searchInput.trim())
-    }, 400)
-    return () => window.clearTimeout(t)
-  }, [searchInput])
+  useDebouncedSearch(searchInput, value => { setPage(0); setSearch(value) })
 
   // Navigation handlers
   const openCreate = () => {

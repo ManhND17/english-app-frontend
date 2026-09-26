@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ClipboardList, FileCheck, Hourglass, Pencil, Plus, RefreshCw, Search, Trash2, Users } from 'lucide-react'
+import { BookOpenCheck, ClipboardList, FileCheck, Hourglass, Mic, Pencil, Plus, RefreshCw, Search, Trash2, TrendingUp, Users, Volume2 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -7,18 +7,27 @@ import CourseSelect from '../components/common/CourseSelect'
 import KpiCard from '../components/common/KpiCard'
 import MessageComponent from '../components/MessageComponent'
 import Pagination from '../components/common/Pagination'
+import AssignmentFormModal from '../components/assignments/AssignmentFormModal'
 import DeadlineBadge from '../components/assignments/DeadlineBadge'
 import { assignmentService } from '../services/assignmentService'
 import { courseService } from '../services/courseService'
 import { learningTargetService } from '../services/learningTargetService'
-import type { Assignment, Course, SpeakingScenario, Topic } from '../types'
-import { describeAssignmentTarget, moduleTypeLabels } from '../utils/assignment'
+import type { Assignment, Course, ModuleType, SpeakingScenario, Topic } from '../types'
+import { describeAssignmentTarget, getDeadlineState, moduleTypeLabels } from '../utils/assignment'
 import ScrollArea from '../components/common/ScrollArea'
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
+
+const MODULE_ICONS: Record<ModuleType, JSX.Element> = {
+  VOCABULARY: <BookOpenCheck size={17} />,
+  PRONUNCIATION: <Volume2 size={17} />,
+  SPEAKING: <Mic size={17} />,
+}
 
 export default function AssignmentManagementPage() {
   const location = useLocation()
   const navigate = useNavigate()
-  const initialCourseId = useMemo(() => Number(new URLSearchParams(location.search).get('courseId')) || '', [location.search])
+  const initialQuery = useMemo(() => new URLSearchParams(location.search), [location.search])
+  const initialCourseId = Number(initialQuery.get('courseId')) || ''
   const [courses, setCourses] = useState<Course[]>([])
   const [courseId, setCourseId] = useState<number | ''>(initialCourseId)
   const [assignments, setAssignments] = useState<Assignment[]>([])
@@ -35,6 +44,8 @@ export default function AssignmentManagementPage() {
   const [notice, setNotice] = useState((location.state as { notice?: string } | null)?.notice || '')
   const [deleting, setDeleting] = useState<Assignment | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  /** undefined = closed, null = new assignment. `?new=1` (e.g. from the overview) opens the form on load. */
+  const [editing, setEditing] = useState<Assignment | null | undefined>(() => (initialQuery.get('new') === '1' ? null : undefined))
 
   useEffect(() => {
     void (async () => {
@@ -54,10 +65,7 @@ export default function AssignmentManagementPage() {
     })
   }, [])
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => { setPage(0); setSearch(searchInput.trim()) }, 350)
-    return () => window.clearTimeout(timer)
-  }, [searchInput])
+  useDebouncedSearch(searchInput, value => { setPage(0); setSearch(value) })
 
   useEffect(() => {
     if (courseId) navigate(`/assignments?courseId=${courseId}`, { replace: true })
@@ -81,17 +89,24 @@ export default function AssignmentManagementPage() {
 
   useEffect(() => { void loadAssignments() }, [loadAssignments])
 
-  const currentCourse = courses.find(course => course.id === courseId)
   const activeStudents = assignments[0]?.submissionStats?.activeStudents ?? 0
   const pendingOnPage = assignments.reduce((sum, item) => {
     const stats = item.submissionStats
     return sum + (stats ? stats.submittedCount - stats.gradedCount : 0)
   }, 0)
+  const submitted = assignments.reduce((sum, item) => sum + (item.submissionStats?.submittedCount ?? 0), 0)
+  const expected = assignments.reduce((sum, item) => sum + (item.submissionStats?.activeStudents ?? 0), 0)
+  const submitRate = expected > 0 ? Math.round(submitted / expected * 100) : null
+  const openCount = assignments.filter(item => getDeadlineState(item.deadlineAt) !== 'overdue').length
 
-  const openForm = (assignment?: Assignment) => navigate(
-    assignment ? `/assignments/${assignment.id}/edit?courseId=${courseId}` : `/assignments/new?courseId=${courseId}`,
-    { state: { courseName: currentCourse?.name, assignment } },
-  )
+  const openForm = (assignment?: Assignment) => setEditing(assignment ?? null)
+
+  const onSaved = (saved: Assignment, created: boolean) => {
+    setEditing(undefined)
+    setNotice(created ? `Đã giao bài tập "${saved.title}" cho học viên.` : `Đã cập nhật bài tập "${saved.title}".`)
+    if (created && page !== 0) setPage(0)
+    else void loadAssignments()
+  }
   const openSubmissions = (assignment: Assignment) => navigate(`/submissions?courseId=${courseId}&assignmentId=${assignment.id}`)
 
   const requestDelete = (assignment: Assignment) => {
@@ -125,8 +140,15 @@ export default function AssignmentManagementPage() {
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
       <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
-      <div className="sm-card">
-        <div className="sm-toolbar">
+      <div className="sm-kpi-grid">
+        <KpiCard icon={<ClipboardList size={18} />} label="Bài tập đã giao" value={loading ? '…' : String(totalElements)} sub={`${openCount} bài còn hạn nộp`} />
+        <KpiCard icon={<Users size={18} />} label="Học viên đang học" value={loading ? '…' : String(activeStudents)} sub="Nhận bài tập được giao" />
+        <KpiCard icon={<Hourglass size={18} />} label="Bài nộp chờ chấm" value={loading ? '…' : String(pendingOnPage)} sub="Chưa có điểm" />
+        <KpiCard icon={<TrendingUp size={18} />} label="Tỷ lệ nộp bài" value={loading ? '…' : submitRate === null ? '—' : `${submitRate}%`} sub={expected > 0 ? `${submitted}/${expected} lượt nộp` : 'Chưa có bài tập'} progress={submitRate ?? undefined} />
+      </div>
+
+      <section className="sm-card sm-list-card">
+        <div className="sm-list-toolbar">
           <div className="sm-toolbar-filters">
             <CourseSelect courses={courses} value={courseId} onChange={value => { setPage(0); setCourseId(value) }} />
             <label className="sm-search-wrap">
@@ -134,74 +156,72 @@ export default function AssignmentManagementPage() {
               <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Tìm theo tên bài tập..." aria-label="Tìm kiếm bài tập" />
             </label>
           </div>
-          <div className="as-toolbar-actions">
-            <Button variant="outline" size="icon" icon={<RefreshCw size={15} />} title="Làm mới" aria-label="Làm mới" disabled={!courseId || loading} onClick={() => void loadAssignments()} />
-            <Button variant="primary" icon={<Plus size={16} />} disabled={!courseId} onClick={() => openForm()}>Giao bài tập mới</Button>
+          <div className="sm-list-actions">
+            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới" disabled={!courseId || loading} onClick={() => void loadAssignments()}>
+              <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
+            </Button>
+            <Button variant="primary" icon={<Plus size={16} />} disabled={!courseId} onClick={() => openForm()}>Giao bài tập</Button>
           </div>
         </div>
-      </div>
 
-      <div className="sm-kpi-grid">
-        <KpiCard icon={<ClipboardList size={18} />} label="Bài tập đã giao" value={String(totalElements)} sub={currentCourse?.name || 'Chưa chọn khóa học'} />
-        <KpiCard icon={<Users size={18} />} label="Học viên đang học" value={String(activeStudents)} sub="Trạng thái ACTIVE trong khóa" />
-        <KpiCard icon={<Hourglass size={18} />} label="Bài nộp chờ chấm" value={String(pendingOnPage)} sub="Trong các bài tập ở trang này" />
-      </div>
-
-      <div className="sm-card cc-table-card">
         <ScrollArea direction="horizontal" className="sm-table-wrap">
-          <table className="sm-table cc-table as-table">
+          <table className="sm-table sm-student-table as-table">
             <thead>
               <tr>
-                <th className="sm-col-id">#ID</th>
                 <th>Bài tập</th>
                 <th>Nội dung giao</th>
                 <th>Hạn nộp</th>
                 <th>Tiến độ nộp bài</th>
-                <th className="sm-col-actions as-col-actions">Thao tác</th>
+                <th className="as-col-pending">Chờ chấm</th>
+                <th className="sm-col-actions">Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {loading ? Array.from({ length: 4 }, (_, index) => (
-                <tr key={index} className="cm-skeleton-row">
-                  <td><span className="cm-sk cm-sk-code" /></td><td><span className="cm-sk cm-sk-text" /></td><td><span className="cm-sk cm-sk-teacher" /></td>
-                  <td><span className="cm-sk cm-sk-date" /></td><td><span className="cm-sk cm-sk-text" /></td><td><span className="cm-sk cm-sk-actions" /></td>
-                </tr>
+                <tr key={index} className="cm-skeleton-row">{Array.from({ length: 6 }, (_, cell) => <td key={cell}><span className="cm-sk cm-sk-text" /></td>)}</tr>
               )) : !courseId ? (
                 <tr><td colSpan={6}><div className="sm-empty"><ClipboardList size={32} /><strong>Chưa chọn khóa học</strong><span>Chọn một khóa học bạn phụ trách để xem và giao bài tập.</span></div></td></tr>
               ) : assignments.length === 0 ? (
-                <tr><td colSpan={6}><div className="sm-empty"><ClipboardList size={32} /><strong>{search ? 'Không tìm thấy bài tập phù hợp' : 'Chưa có bài tập nào'}</strong><span>{search ? 'Thử từ khóa khác.' : 'Bấm "Giao bài tập mới" để giao bài cho học viên trong khóa.'}</span></div></td></tr>
+                <tr><td colSpan={6}><div className="sm-empty"><ClipboardList size={32} /><strong>{search ? 'Không tìm thấy bài tập phù hợp' : 'Chưa có bài tập nào'}</strong><span>{search ? 'Thử từ khóa khác.' : 'Bấm "Giao bài tập" để giao bài cho học viên trong khóa.'}</span></div></td></tr>
               ) : assignments.map(assignment => {
                 const stats = assignment.submissionStats
                 const percent = stats && stats.activeStudents > 0 ? Math.min(100, Math.round(stats.submittedCount / stats.activeStudents * 100)) : 0
+                const pending = stats ? Math.max(0, stats.submittedCount - stats.gradedCount) : 0
+                const hasSubmissions = (stats?.submittedCount ?? 0) > 0
+                const target = describeAssignmentTarget(assignment, topics, scenarios)
                 return (
-                  <tr key={assignment.id}>
-                    <td className="sm-col-id">#{assignment.id}</td>
+                  <tr key={assignment.id} className="sm-row">
                     <td>
-                      <div className="as-title-cell">
-                        <strong>{assignment.title}</strong>
-                        {assignment.description && <span>{assignment.description}</span>}
-                      </div>
+                      <button type="button" className="sm-student-cell" title="Xem bài nộp & chấm điểm" onClick={() => openSubmissions(assignment)}>
+                        <span className="as-module-icon" aria-hidden="true">{MODULE_ICONS[assignment.moduleType]}</span>
+                        <span className="sm-student-meta cm-course-meta">
+                          <strong title={assignment.title}>{assignment.title}</strong>
+                          <span title={assignment.description || undefined}>{assignment.description || 'Chưa có hướng dẫn'}</span>
+                        </span>
+                      </button>
                     </td>
                     <td>
                       <div className="as-target-cell">
-                        <span className={`as-module as-module--${assignment.moduleType.toLowerCase()}`}>{moduleTypeLabels[assignment.moduleType]}</span>
-                        <span>{describeAssignmentTarget(assignment, topics, scenarios)}</span>
+                        <span className="as-module">{moduleTypeLabels[assignment.moduleType]}</span>
+                        <span title={target}>{target}</span>
                       </div>
                     </td>
                     <td><DeadlineBadge deadlineAt={assignment.deadlineAt} /></td>
                     <td>
                       {stats ? (
                         <div className="as-progress">
+                          <div className="as-progress-head"><strong>{stats.submittedCount}/{stats.activeStudents}</strong><span>{percent}%</span></div>
                           <div className="as-progress-track"><i style={{ width: `${percent}%` }} /></div>
-                          <span>{stats.submittedCount}/{stats.activeStudents} đã nộp · {stats.gradedCount} đã chấm{stats.lateCount > 0 ? ` · ${stats.lateCount} trễ` : ''}</span>
+                          {stats.lateCount > 0 && <span className="as-progress-note">{stats.lateCount} bài nộp trễ</span>}
                         </div>
                       ) : '—'}
                     </td>
+                    <td className="as-col-pending">{pending > 0 ? <span className="as-pending">{pending}</span> : <span className="cm-muted">0</span>}</td>
                     <td>
                       <div className="sm-actions-wrap">
-                        <Button variant="outline" size="icon" className="app-btn--sm" title="Xem bài nộp & chấm điểm" onClick={() => openSubmissions(assignment)}><FileCheck size={15} /></Button>
-                        <Button variant="outline" size="icon" className="app-btn--sm" title="Chỉnh sửa" onClick={() => openForm(assignment)}><Pencil size={15} /></Button>
-                        <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title={(stats?.submittedCount ?? 0) > 0 ? 'Đã có bài nộp, không thể xóa' : 'Xóa'} disabled={(stats?.submittedCount ?? 0) > 0} onClick={() => requestDelete(assignment)}><Trash2 size={15} /></Button>
+                        <Button variant="ghost" size="icon" className="app-btn--sm" title="Chấm bài" aria-label="Chấm bài" onClick={() => openSubmissions(assignment)}><FileCheck size={15} /></Button>
+                        <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa" aria-label="Chỉnh sửa" onClick={() => openForm(assignment)}><Pencil size={15} /></Button>
+                        <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title={hasSubmissions ? 'Đã có bài nộp, không thể xóa' : 'Xóa'} aria-label="Xóa" disabled={hasSubmissions} onClick={() => requestDelete(assignment)}><Trash2 size={15} /></Button>
                       </div>
                     </td>
                   </tr>
@@ -210,9 +230,13 @@ export default function AssignmentManagementPage() {
             </tbody>
           </table>
         </ScrollArea>
-      </div>
 
-      {courseId !== '' && <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="bài tập" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />}
+        {courseId !== '' && totalElements > 0 && <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="bài tập" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />}
+      </section>
+
+      {editing !== undefined && courseId !== '' && (
+        <AssignmentFormModal courseId={courseId} assignment={editing} topics={topics} scenarios={scenarios} onClose={() => setEditing(undefined)} onSaved={onSaved} />
+      )}
 
       <ConfirmDeleteModal isOpen={deleting !== null} title="Xác nhận xóa bài tập" itemName={deleting?.title || ''} isDeleting={isDeleting} onConfirm={() => void confirmDelete()} onCancel={() => { if (!isDeleting) setDeleting(null) }} />
     </div>

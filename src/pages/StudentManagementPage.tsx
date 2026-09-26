@@ -15,6 +15,7 @@ import { isStudentActive, studentName, studentUserId } from '../components/stude
 import { courseService } from '../services/courseService'
 import type { Course, CourseStudentDetail, CourseStudentStatus } from '../types'
 import ScrollArea from '../components/common/ScrollArea'
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
 export interface StudentManagementPageProps {
   role: 'ADMIN' | 'TEACHER'
@@ -70,10 +71,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
     return () => { mounted = false }
   }, [requestedCourseId, role])
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => { setSearch(searchInput.trim()); setPage(0) }, 350)
-    return () => window.clearTimeout(timer)
-  }, [searchInput])
+  useDebouncedSearch(searchInput, value => { setSearch(value); setPage(0) })
 
   const fetchStudents = useCallback(async () => {
     if (!courseId) { setStudents([]); setTotalElements(0); setTotalPages(0); return }
