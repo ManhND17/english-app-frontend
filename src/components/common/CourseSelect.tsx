@@ -103,7 +103,7 @@ export default function CourseSelect({ courses, value, disabled = false, placeho
               />
             </label>
           )}
-          <ul className="course-select-list" id={listId} role="listbox" ref={listRef} aria-label="Danh sách khóa học">
+          <ul className="course-select-list scroll-area scroll-area--vertical" id={listId} role="listbox" ref={listRef} aria-label="Danh sách khóa học">
             {filtered.length === 0 ? (
               <li className="course-select-empty">{courses.length === 0 ? 'Chưa có khóa học nào' : 'Không tìm thấy khóa học'}</li>
             ) : filtered.map((course, index) => {

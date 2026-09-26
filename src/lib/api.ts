@@ -129,3 +129,17 @@ export async function api<T>(
   return body.data ?? body
 }
 
+/** Binary download through the same auth/refresh handling as api(); throws the server's message on failure. */
+export async function apiBlob(path: string, hasRetriedAfterRefresh = false): Promise<Blob> {
+  const token = localStorage.getItem(ACCESS_TOKEN_KEY)
+  const response = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (response.status === 401 && !hasRetriedAfterRefresh && (await refreshAccessToken())) {
+    return apiBlob(path, true)
+  }
+  if (!response.ok) {
+    if (response.status === 401) clearSession()
+    const body = await response.json().catch(() => null) as { message?: string } | null
+    throw new Error(body?.message || `Không thể tải tệp (${response.status})`)
+  }
+  return response.blob()
+}

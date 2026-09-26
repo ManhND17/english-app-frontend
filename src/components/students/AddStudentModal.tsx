@@ -115,7 +115,7 @@ export default function AddStudentModal({ courses, defaultCourseId, onClose, onA
               <span>{keyword ? 'Kết quả tìm kiếm' : 'Học viên chưa có trong khóa'}</span>
               {!searching && <strong>{candidateTotal}</strong>}
             </div>
-            <div className="sm-candidates" role="listbox" aria-label="Danh sách học viên có thể thêm">
+            <div className="sm-candidates scroll-area scroll-area--vertical" role="listbox" aria-label="Danh sách học viên có thể thêm">
               {searching ? (
                 <p className="sm-candidates-hint">Đang tải danh sách học viên…</p>
               ) : candidates.length === 0 ? (

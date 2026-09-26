@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { GraduationCap, PauseCircle, RefreshCw, Search, Star, UserCheck, UserPlus, Users } from 'lucide-react'
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -13,6 +14,7 @@ import StudentTableRow from '../components/students/StudentTableRow'
 import { isStudentActive, studentName, studentUserId } from '../components/students/studentDisplay'
 import { courseService } from '../services/courseService'
 import type { Course, CourseStudentDetail, CourseStudentStatus } from '../types'
+import ScrollArea from '../components/common/ScrollArea'
 
 export interface StudentManagementPageProps {
   role: 'ADMIN' | 'TEACHER'
@@ -25,6 +27,9 @@ const COLUMN_COUNT = 6
 export default function StudentManagementPage({ role }: StudentManagementPageProps) {
   // Both the course's teacher and admins manage enrollments (enforced again by the backend).
   const canManage = true
+  const location = useLocation()
+  // Deep link from the course drawer: /students?courseId=12
+  const requestedCourseId = Number(new URLSearchParams(location.search).get('courseId')) || undefined
 
   const [courses, setCourses] = useState<Course[]>([])
   const [courseId, setCourseId] = useState<number | ''>('')
@@ -58,12 +63,12 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
         if (!mounted) return
         const list = result.content || []
         setCourses(list)
-        setCourseId(list[0]?.id ?? '')
+        setCourseId(list.find(course => course.id === requestedCourseId)?.id ?? list[0]?.id ?? '')
       })
       .catch(err => { if (mounted) setError(err instanceof Error ? err.message : 'Không thể tải danh sách khóa học.') })
       .finally(() => { if (mounted) setLoadingCourses(false) })
     return () => { mounted = false }
-  }, [role])
+  }, [requestedCourseId, role])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { setSearch(searchInput.trim()); setPage(0) }, 350)
@@ -173,7 +178,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
           </div>
         </div>
 
-        <div className="sm-table-wrap">
+        <ScrollArea direction="horizontal" className="sm-table-wrap">
           <table className="sm-table sm-student-table">
             <thead>
               <tr>
@@ -200,7 +205,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
 
         {totalElements > 0 && (
           <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="học viên" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />

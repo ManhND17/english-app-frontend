@@ -8,8 +8,8 @@ import ProfilePage from './ProfilePage'
 import UserManagementPage from './UserManagementPage'
 import VocabularyManagementPage from './VocabularyManagementPage'
 import CourseManagementPage from './CourseManagementPage'
+import CourseDetailPage from './CourseDetailPage'
 import StudentManagementPage from './StudentManagementPage'
-import CourseContentPage from './CourseContentPage'
 import ResourceManagementPage from './ResourceManagementPage'
 import AssignmentManagementPage from './AssignmentManagementPage'
 import AssignmentFormPage from './AssignmentFormPage'
@@ -132,10 +132,12 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
   const navGroups = role === 'ADMIN' ? adminNavGroups : teacherNavGroups
   const allItems = navGroups.flatMap(group => group.items)
-  const resourceDetailMatch = location.pathname.match(/^\/resources\/(materials|syllabus)\/(new|\d+)(?:\/(view))?\/?$/)
+  // /courses/:id is the read-only course detail page; create/edit happen in a popup on the list.
+  const courseRouteMatch = location.pathname.match(/^\/courses\/(\d+)\/?$/)
+  const courseRoute = courseRouteMatch ? { id: Number(courseRouteMatch[1]) } : null
   const assignmentFormMatch = role === 'TEACHER' ? location.pathname.match(/^\/assignments\/(?:new|(\d+)\/edit)\/?$/) : null
   const requestedPage = location.pathname.replace(/^\/+|\/+$/g, '') || 'dashboard'
-  const active = resourceDetailMatch ? 'resources' : assignmentFormMatch ? 'assignments' : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile'
+  const active = assignmentFormMatch ? 'assignments' : courseRoute ? (role === 'TEACHER' ? 'my_courses' : 'courses') : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile'
     ? requestedPage
     : 'dashboard')
   const setActive = (page: string) => navigate(`/${page}`)
@@ -178,7 +180,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
           </button>
         </div>
 
-        <nav className="admin-sidebar-nav">
+        <nav className="admin-sidebar-nav scroll-area scroll-area--vertical scroll-area--dark">
           {navGroups.map(group => {
             const groupId = `nav-group-${group.title}`
             // Icon-only sidebar has no group titles, so every item stays visible there.
@@ -265,13 +267,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
         {/* Thân trang Dashboard */}
         <div className="admin-body">
-          {resourceDetailMatch ? (
-            <CourseContentPage
-              kind={resourceDetailMatch[1] as 'materials' | 'syllabus'}
-              action={resourceDetailMatch[2] === 'new' ? 'new' : resourceDetailMatch[3] === 'view' ? 'view' : 'edit'}
-              courseId={Number(new URLSearchParams(location.search).get('courseId'))}
-              targetId={resourceDetailMatch[2] === 'new' ? undefined : Number(resourceDetailMatch[2])}
-            />
+          {courseRoute ? (
+            <CourseDetailPage key={location.pathname} courseId={courseRoute.id} />
           ) : assignmentFormMatch ? (
             <AssignmentFormPage
               key={location.pathname}

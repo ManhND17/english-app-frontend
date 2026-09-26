@@ -9,6 +9,7 @@ import { vocabularyService } from '../services/vocabularyService'
 import { topicService } from '../services/topicService'
 import type { CefrLevel, Topic, Vocabulary, VocabularyPayload, VocabularyStatus } from '../types'
 import { optimizedImageUrl } from '../utils/image'
+import ScrollArea from '../components/common/ScrollArea'
 
 export interface VocabularyManagementPageProps {
   canManage?: boolean
@@ -492,7 +493,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
       </div>
 
       {/* Table */}
-      <div className="vocab-table-wrapper">
+      <ScrollArea direction="horizontal" className="vocab-table-wrapper">
         <table className="vocab-table">
           <thead>
             <tr>
@@ -635,7 +636,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
 
       {/* Pagination */}
       <Pagination

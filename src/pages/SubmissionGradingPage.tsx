@@ -14,6 +14,7 @@ import { courseService } from '../services/courseService'
 import type { Assignment, AssignmentSubmission, AssignmentSubmissionStatus, Course } from '../types'
 import { formatScore, moduleTypeLabels, submissionStatusLabels } from '../utils/assignment'
 import { formatDateTime } from '../utils/format'
+import ScrollArea from '../components/common/ScrollArea'
 
 const statusFilters: AssignmentSubmissionStatus[] = ['SUBMITTED', 'LATE', 'GRADED']
 
@@ -142,7 +143,7 @@ export default function SubmissionGradingPage() {
       </div>
 
       <div className="sm-card cc-table-card">
-        <div className="sm-table-wrap">
+        <ScrollArea direction="horizontal" className="sm-table-wrap">
           <table className="sm-table cc-table as-table">
             <thead>
               <tr>
@@ -192,7 +193,7 @@ export default function SubmissionGradingPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       </div>
 
       {assignmentId !== '' && <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="bài nộp" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />}

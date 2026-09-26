@@ -8,6 +8,7 @@ import { assignmentService } from '../services/assignmentService'
 import { learningTargetService } from '../services/learningTargetService'
 import type { Assignment, ModuleType, SpeakingScenario, Topic } from '../types'
 import { fromDateTimeInputValue, toDateTimeInputValue } from '../utils/format'
+import DatePicker from '../components/common/DatePicker'
 
 export interface AssignmentFormPageProps {
   courseId: number
@@ -152,7 +153,7 @@ export default function AssignmentFormPage({ courseId, assignmentId }: Assignmen
           />
           <label>
             <span>Hạn nộp</span>
-            <input type="datetime-local" value={form.deadlineAt} disabled={saving} onChange={event => setForm({ ...form, deadlineAt: event.target.value })} />
+            <DatePicker withTime value={form.deadlineAt} disabled={saving} aria-label="Hạn nộp" onChange={value => setForm({ ...form, deadlineAt: value })} />
             <small>{deadlineInPast ? 'Hạn nộp đã qua: bài nộp mới sẽ bị đánh dấu "Nộp trễ".' : 'Để trống nếu không giới hạn thời gian. Bài nộp sau hạn được đánh dấu "Nộp trễ".'}</small>
           </label>
           <div className="cc-actions">

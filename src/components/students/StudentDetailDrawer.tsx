@@ -41,7 +41,7 @@ export default function StudentDetailDrawer({ student, courseName, canManage, on
           <button type="button" className="sm-drawer-close" aria-label="Đóng" onClick={onClose}><X size={18} /></button>
         </header>
 
-        <div className="sm-drawer-body">
+        <div className="sm-drawer-body scroll-area scroll-area--vertical">
           <section className="sm-profile">
             <span className="sm-avatar sm-avatar--lg" aria-hidden="true">{studentInitials(student)}</span>
             <div className="sm-profile-info">

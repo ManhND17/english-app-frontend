@@ -1,5 +1,5 @@
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import { BookOpen, Download, Eye, FileText, GraduationCap, Pencil, Plus, RefreshCw, Save, Search, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BookOpen, CalendarDays, Download, Eye, FileText, HardDrive, Pencil, Plus, RefreshCw, Search, Trash2, UploadCloud } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -7,193 +7,324 @@ import CourseSelect from '../components/common/CourseSelect'
 import KpiCard from '../components/common/KpiCard'
 import MessageComponent from '../components/MessageComponent'
 import Pagination from '../components/common/Pagination'
+import MaterialDetailModal from '../components/resources/MaterialDetailModal'
+import MaterialFormModal from '../components/resources/MaterialFormModal'
+import MaterialIcon from '../components/resources/MaterialIcon'
+import SyllabusDetailModal from '../components/resources/SyllabusDetailModal'
+import SyllabusFormModal from '../components/resources/SyllabusFormModal'
+import { FILE_TYPE_LABELS, formatFileSize, saveBlob } from '../components/resources/resourceDisplay'
 import { classroomContentService } from '../services/classroomContentService'
 import { courseService } from '../services/courseService'
 import { topicService } from '../services/topicService'
-import type { Course, SyllabusItem, SyllabusItemPayload, TeachingMaterial, Topic } from '../types'
-import { optimizedImageUrl } from '../utils/image'
+import type { Course, SyllabusItem, TeachingMaterial, Topic } from '../types'
+import { formatDate } from '../utils/format'
+import ScrollArea from '../components/common/ScrollArea'
 
-type ResourceTab = 'materials' | 'syllabus'
+type ResourceTab = 'syllabus' | 'materials'
 type DeleteTarget = { kind: ResourceTab; id: number; title: string } | null
-type ViewTarget = { kind: ResourceTab; id: number } | null
-type EditTarget = { kind: ResourceTab; id: number } | null
 
 export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEACHER' }) {
-  const isAdmin = role === 'ADMIN'
   const location = useLocation()
   const navigate = useNavigate()
   const query = useMemo(() => new URLSearchParams(location.search), [location.search])
+
   const [tab, setTab] = useState<ResourceTab>(query.get('tab') === 'materials' ? 'materials' : 'syllabus')
   const [courses, setCourses] = useState<Course[]>([])
   const [courseId, setCourseId] = useState<number | ''>(() => Number(query.get('courseId')) || '')
   const [materials, setMaterials] = useState<TeachingMaterial[]>([])
   const [syllabus, setSyllabus] = useState<SyllabusItem[]>([])
-  const [syllabusSearchInput, setSyllabusSearchInput] = useState('')
-  const [syllabusSearch, setSyllabusSearch] = useState('')
-  const [syllabusWeek, setSyllabusWeek] = useState('')
-  const [syllabusPage, setSyllabusPage] = useState(0)
-  const [syllabusSize, setSyllabusSize] = useState(10)
-  const [syllabusTotalPages, setSyllabusTotalPages] = useState(0)
-  const [syllabusTotal, setSyllabusTotal] = useState(0)
   const [topics, setTopics] = useState<Topic[]>([])
+  const [searchInput, setSearchInput] = useState('')
+  const [search, setSearch] = useState('')
+  const [week, setWeek] = useState('')
+  const [page, setPage] = useState(0)
+  const [size, setSize] = useState(10)
+  const [syllabusTotal, setSyllabusTotal] = useState(0)
+  const [syllabusPages, setSyllabusPages] = useState(0)
+  /** Every lesson's week in the course (unfiltered), used for the week dropdown and KPI. */
+  const [allWeeks, setAllWeeks] = useState<number[]>([])
   const [loading, setLoading] = useState(true)
-  const [deleting, setDeleting] = useState<DeleteTarget>(null)
-  const [viewing, setViewing] = useState<ViewTarget>(null)
-  const [editing, setEditing] = useState<EditTarget>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
+  const [viewingMaterial, setViewingMaterial] = useState<TeachingMaterial | null>(null)
+  const [viewingLesson, setViewingLesson] = useState<SyllabusItem | null>(null)
+  /** undefined = popup closed, null = create, value = edit */
+  const [materialForm, setMaterialForm] = useState<TeachingMaterial | null | undefined>(undefined)
+  const [lessonForm, setLessonForm] = useState<SyllabusItem | null | undefined>(undefined)
+  const [deleting, setDeleting] = useState<DeleteTarget>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+
   useEffect(() => {
-    void (async () => {
-      try {
-        const response = role === 'ADMIN' ? await courseService.listForAdmin({ size: 100 }) : await courseService.listForTeacher({ size: 100 })
-        const list = response.content || []
+    const request = role === 'ADMIN' ? courseService.listForAdmin({ size: 100 }) : courseService.listForTeacher({ size: 100 })
+    request
+      .then(result => {
+        const list = result.content || []
         setCourses(list)
-        setCourseId(current => current || list[0]?.id || '')
-      } catch (err) { setError(err instanceof Error ? err.message : 'Không thể tải danh sách khóa học.') }
-    })()
+        setCourseId(current => (current && list.some(course => course.id === current) ? current : list[0]?.id ?? ''))
+        if (list.length === 0) setLoading(false)
+      })
+      .catch(err => { setError(err instanceof Error ? err.message : 'Không thể tải danh sách khóa học.'); setLoading(false) })
+    void topicService.list({ size: 100 }).then(result => setTopics(result.content || [])).catch(() => undefined)
   }, [role])
-  useEffect(() => { void topicService.list({ size: 100 }).then(result => setTopics(result.content || [])).catch(() => undefined) }, [])
 
-  const loadContent = useCallback(async () => {
-    if (!courseId) { setMaterials([]); setSyllabus([]); setLoading(false); return }
-    setLoading(true); setError('')
-    try {
-      const [materialRequest, syllabusRequest] = await Promise.allSettled([
-        classroomContentService.listMaterials(Number(courseId)),
-        classroomContentService.listSyllabus(Number(courseId), { page: syllabusPage, size: syllabusSize, keyword: syllabusSearch || undefined, weekNumber: syllabusWeek ? Number(syllabusWeek) : undefined }),
-      ])
-      if (materialRequest.status === 'fulfilled') setMaterials(materialRequest.value)
-      if (syllabusRequest.status === 'fulfilled') {
-        setSyllabus(syllabusRequest.value.content || [])
-        setSyllabusTotalPages(syllabusRequest.value.totalPages)
-        setSyllabusTotal(syllabusRequest.value.totalElements)
-      }
-      if (materialRequest.status === 'rejected' && syllabusRequest.status === 'rejected') throw materialRequest.reason
-    } catch (err) { setError(err instanceof Error ? err.message : 'Không thể tải học liệu của khóa học.') } finally { setLoading(false) }
-  }, [courseId, syllabusPage, syllabusSearch, syllabusSize, syllabusWeek])
-
-  useEffect(() => { void loadContent() }, [loadContent])
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setSyllabusPage(0)
-      setSyllabusSearch(syllabusSearchInput.trim())
-    }, 350)
+    const timer = window.setTimeout(() => { setSearch(searchInput.trim()); setPage(0) }, 350)
     return () => window.clearTimeout(timer)
-  }, [syllabusSearchInput])
+  }, [searchInput])
+
   useEffect(() => {
-    if (!courseId) return
-    navigate(`/resources?courseId=${courseId}&tab=${tab}`, { replace: true })
+    if (courseId) navigate(`/resources?courseId=${courseId}&tab=${tab}`, { replace: true })
   }, [courseId, navigate, tab])
 
-  const currentCourse = courses.find(course => course.id === Number(courseId))
-  const openDetail = (kind: ResourceTab, id?: number) => navigate(`/resources/${kind}/${id ?? 'new'}?courseId=${courseId}`, { state: { courseName: currentCourse?.name } })
-  const openMaterial = (id: number, mode: 'view' | 'download') => {
-    void openMaterialFile(Number(courseId), id, mode).catch(err => setError(err instanceof Error ? err.message : 'Không thể mở hoặc tải tài liệu. Vui lòng thử lại.'))
+  const loadMaterials = useCallback(async () => {
+    if (!courseId) return
+    setMaterials(await classroomContentService.listMaterials(courseId))
+  }, [courseId])
+
+  const loadSyllabus = useCallback(async () => {
+    if (!courseId) return
+    const result = await classroomContentService.listSyllabus(courseId, {
+      page, size,
+      keyword: tab === 'syllabus' ? search || undefined : undefined,
+      weekNumber: week ? Number(week) : undefined,
+    })
+    setSyllabus(result.content || [])
+    setSyllabusTotal(result.totalElements || 0)
+    setSyllabusPages(result.totalPages || 0)
+  }, [courseId, page, search, size, tab, week])
+
+  const loadWeeks = useCallback(async () => {
+    if (!courseId) { setAllWeeks([]); return }
+    const result = await classroomContentService.listSyllabus(courseId, { page: 0, size: 500 })
+    setAllWeeks((result.content || []).map(item => item.weekNumber))
+  }, [courseId])
+
+  const loadAll = useCallback(async () => {
+    if (!courseId) return
+    setLoading(true)
+    setError('')
+    const results = await Promise.allSettled([loadMaterials(), loadSyllabus(), loadWeeks()])
+    const failure = results.find(result => result.status === 'rejected') as PromiseRejectedResult | undefined
+    if (failure) setError(failure.reason instanceof Error ? failure.reason.message : 'Không thể tải học liệu của khóa học.')
+    setLoading(false)
+  }, [courseId, loadMaterials, loadSyllabus, loadWeeks])
+
+  useEffect(() => { void loadAll() }, [loadAll])
+
+  const currentCourse = courses.find(course => course.id === courseId)
+  const visibleMaterials = useMemo(() => {
+    const keyword = search.toLowerCase()
+    return keyword ? materials.filter(material => material.title.toLowerCase().includes(keyword)) : materials
+  }, [materials, search])
+  const totalSizeKb = materials.reduce((sum, material) => sum + (material.fileSizeKb ?? 0), 0)
+  const lastWeek = allWeeks.reduce((max, value) => Math.max(max, value), 0)
+  const weekOptions = useMemo(() => {
+    const counts = new Map<number, number>()
+    allWeeks.forEach(value => counts.set(value, (counts.get(value) ?? 0) + 1))
+    return [...counts.entries()].sort((a, b) => a[0] - b[0]).map(([value, count]) => ({ week: value, count }))
+  }, [allWeeks])
+  const materialById = (id?: number) => materials.find(material => material.id === id)
+
+  const switchTab = (next: ResourceTab) => { setTab(next); setSearchInput(''); setSearch(''); setPage(0) }
+
+  const download = async (material: TeachingMaterial) => {
+    if (!courseId) return
+    try { saveBlob(await classroomContentService.fetchMaterialFile(courseId, material.id, 'download'), material.title) }
+    catch (err) { setError(err instanceof Error ? err.message : 'Không thể tải tài liệu.') }
   }
+
   const confirmDelete = async () => {
     if (!deleting || !courseId) return
-    setIsDeleting(true); setError('')
+    setIsDeleting(true)
     try {
-      if (deleting.kind === 'materials') await classroomContentService.removeMaterial(Number(courseId), deleting.id)
-      else await classroomContentService.removeSyllabus(Number(courseId), deleting.id)
+      if (deleting.kind === 'materials') await classroomContentService.removeMaterial(courseId, deleting.id)
+      else await classroomContentService.removeSyllabus(courseId, deleting.id)
       setNotice(`Đã xóa "${deleting.title}".`)
+      if (viewingMaterial?.id === deleting.id && deleting.kind === 'materials') setViewingMaterial(null)
+      if (viewingLesson?.id === deleting.id && deleting.kind === 'syllabus') setViewingLesson(null)
+      await loadAll()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể xóa nội dung.')
+    } finally {
+      setIsDeleting(false)
       setDeleting(null)
-      await loadContent()
-    } catch (err) { setError(err instanceof Error ? err.message : 'Không thể xóa nội dung.') } finally { setIsDeleting(false) }
+    }
   }
 
-  return <div className="sm-page">
-    <MessageComponent type="error" message={error} onClose={() => setError('')} />
-    <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
-    <div className="sm-card"><div className="sm-toolbar"><div className="sm-toolbar-filters"><CourseSelect courses={courses} value={courseId} onChange={value => { setSyllabusPage(0); setCourseId(value) }} /></div><Button variant="outline" size="icon" onClick={() => void loadContent()} disabled={loading || !courseId} title="Làm mới"><RefreshCw size={15} className={loading ? 'cm-spin' : ''} /></Button></div></div>
-    <div className="sm-kpi-grid"><KpiCard icon={<FileText size={18} />} label={isAdmin ? 'Tài liệu toàn hệ thống' : 'Tài liệu & bài giảng'} value={String(materials.length)} sub={currentCourse?.name || 'Chưa chọn khóa học'} /><KpiCard icon={<BookOpen size={18} />} label={isAdmin ? 'Bài học đang quản lý' : 'Bài học lộ trình'} value={String(syllabus.length)} sub="Lộ trình theo tuần" /><KpiCard icon={<GraduationCap size={18} />} label="Khóa học đã chọn" value={currentCourse ? `CRS-${currentCourse.id}` : '—'} sub={currentCourse?.name || 'Chưa chọn khóa học'} /></div>
-    <div className="resource-tabs" role="tablist"><Button variant={tab === 'syllabus' ? 'primary' : 'outline'} icon={<BookOpen size={16} />} onClick={() => { setTab('syllabus'); void loadContent() }}>{isAdmin ? 'Quản lý lộ trình' : 'Lộ trình'}</Button><Button variant={tab === 'materials' ? 'primary' : 'outline'} icon={<FileText size={16} />} onClick={() => { setTab('materials'); void loadContent() }}>{isAdmin ? 'Quản lý tài liệu & bài giảng' : 'Tài liệu & bài giảng'}</Button></div>
-    <div className="sm-header resource-section-header"><div className="sm-header-left"><div className="sm-title-row"><h2 className="resource-section-title">{tab === 'materials' ? 'Danh sách tài liệu' : 'Danh sách bài học'}</h2></div></div>{tab === 'materials' && <Button variant="primary" icon={<Plus size={16} />} disabled={!courseId} onClick={() => openDetail(tab)}>Tải tài liệu</Button>}</div>
-    {tab === 'syllabus' && <div className="sm-card resource-syllabus-toolbar"><div className="sm-toolbar"><div className="sm-toolbar-filters"><label className="sm-search-wrap"><Search size={15} /><input value={syllabusSearchInput} onChange={event => setSyllabusSearchInput(event.target.value)} placeholder="Tìm tiêu đề hoặc mô tả..." aria-label="Tìm kiếm lộ trình" /></label><input className="cm-select resource-week-filter" type="number" min="1" value={syllabusWeek} onChange={event => { setSyllabusPage(0); setSyllabusWeek(event.target.value) }} placeholder="Lọc theo tuần" aria-label="Lọc theo tuần học" /></div><div className="resource-syllabus-actions"><Button variant="outline" size="icon" onClick={() => void loadContent()} disabled={loading || !courseId} title="Làm mới"><RefreshCw size={15} className={loading ? 'cm-spin' : ''} /></Button><Button variant="primary" icon={<Plus size={15} />} disabled={!courseId} onClick={() => openDetail('syllabus')}>Thêm lộ trình</Button></div></div></div>}
-    <ResourceTable tab={tab} loading={loading} materials={materials} syllabus={syllabus} onView={id => { if (tab === 'materials') openMaterial(id, 'view'); else setViewing({ kind: tab, id }) }} onDownload={id => openMaterial(id, 'download')} onEdit={id => tab === 'syllabus' ? openDetail('syllabus', id) : setEditing({ kind: 'materials', id })} onDelete={(id, title) => setDeleting({ kind: tab, id, title })} />
-    {tab === 'syllabus' && <Pagination page={syllabusPage} totalPages={syllabusTotalPages} totalElements={syllabusTotal} itemName="bài học lộ trình" loading={loading} size={syllabusSize} onPageChange={setSyllabusPage} onSizeChange={newSize => { setSyllabusSize(newSize); setSyllabusPage(0) }} />}
-    <ConfirmDeleteModal isOpen={deleting !== null} title={deleting?.kind === 'materials' ? 'Xác nhận xóa tài liệu' : 'Xác nhận xóa bài học'} itemName={deleting?.title || ''} isDeleting={isDeleting} onConfirm={() => void confirmDelete()} onCancel={() => { if (!isDeleting) setDeleting(null) }} />
-    <ResourceViewModal target={viewing} materials={materials} syllabus={syllabus} onClose={() => setViewing(null)} onEdit={(kind, id) => { setViewing(null); openDetail(kind, id) }} onViewMaterial={id => openMaterial(id, 'view')} />
-    <ResourceEditModal target={editing} materials={materials} syllabus={syllabus} topics={topics} onClose={() => setEditing(null)} onSaveMaterial={async (id, title) => { await classroomContentService.updateMaterial(Number(courseId), id, title); await loadContent() }} onSaveSyllabus={async (id, payload) => { await classroomContentService.updateSyllabus(Number(courseId), id, payload); await loadContent() }} />
-  </div>
-}
-
-function ResourceTable({ tab, loading, materials, syllabus, onView, onDownload, onEdit, onDelete }: { tab: ResourceTab; loading: boolean; materials: TeachingMaterial[]; syllabus: SyllabusItem[]; onView: (id: number) => void; onDownload: (id: number) => void; onEdit: (id: number) => void; onDelete: (id: number, title: string) => void }) {
-  const rows = tab === 'materials' ? materials : syllabus
-  return <div className="sm-card cc-table-card"><div className="sm-table-wrap"><table className="sm-table cc-table"><thead><tr>{tab === 'materials' ? <><th className="sm-col-id">#ID</th><th>Tài liệu</th><th>Định dạng</th><th>Dung lượng</th><th>Ngày tải lên</th></> : <><th className="sm-col-id">Tuần</th><th>Bài học</th><th>Ngày học dự kiến</th><th>Tài liệu</th></>}<th className="sm-col-actions">Thao tác</th></tr></thead><tbody>
-    {loading ? Array.from({ length: 4 }, (_, index) => <tr key={index} className="cm-skeleton-row"><td><span className="cm-sk cm-sk-code" /></td><td><span className="cm-sk cm-sk-text" /></td><td><span className="cm-sk cm-sk-badge" /></td><td><span className="cm-sk cm-sk-date" /></td><td><span className="cm-sk cm-sk-actions" /></td>{tab === 'materials' && <td><span className="cm-sk cm-sk-actions" /></td>}</tr>) : rows.length === 0 ? <tr><td colSpan={tab === 'materials' ? 6 : 5}><div className="sm-empty">{tab === 'materials' ? <FileText size={32} /> : <BookOpen size={32} />}<strong>Chưa có nội dung</strong><span>Hãy thêm nội dung đầu tiên cho khóa học này.</span></div></td></tr> : tab === 'materials' ? materials.map(material => <tr key={material.id}><td><span className="cm-code-badge">#{material.id}</span></td><td><div className="cc-name-cell"><FileText size={18} /><button type="button" className="cc-resource-link" onClick={() => onView(material.id)}>{material.title}</button></div></td><td><span className="cc-type-badge">{material.fileType}</span></td><td>{material.fileSizeKb ? `${Math.ceil(material.fileSizeKb / 1024 * 10) / 10} MB` : '—'}</td><td>{material.uploadedAt ? new Date(material.uploadedAt).toLocaleDateString('vi-VN') : '—'}</td><ActionCell onView={() => onView(material.id)} onDownload={() => onDownload(material.id)} onEdit={() => onEdit(material.id)} onDelete={() => onDelete(material.id, material.title)} /></tr>) : syllabus.map(item => <tr key={item.id}><td><span className="cc-week-badge">Tuần {item.weekNumber}</span></td><td><div className="cc-title-cell"><button type="button" className="cc-resource-link" onClick={() => onEdit(item.id)}>{item.title}</button><span>{item.description || 'Chưa có mô tả'}</span></div></td><td>{item.scheduledDate || '—'}</td><td>{materials.find(material => material.id === item.materialId)?.title || 'Không đính kèm'}</td><ActionCell onEdit={() => onEdit(item.id)} onDelete={() => onDelete(item.id, item.title)} /></tr>)}
-  </tbody></table></div></div>
-}
-
-function ActionCell({ onView, onDownload, onEdit, onDelete }: { onView?: () => void; onDownload?: () => void; onEdit: () => void; onDelete: () => void }) {
-  return <td><div className="sm-actions-wrap">{onView && <Button variant="outline" size="icon" className="app-btn--sm" onClick={onView} title="Mở tài liệu"><Eye size={15} /></Button>}{onDownload && <Button variant="outline" size="icon" className="app-btn--sm" onClick={onDownload} title="Tải về"><Download size={15} /></Button>}<Button variant="outline" size="icon" className="app-btn--sm" onClick={onEdit} title="Chỉnh sửa"><Pencil size={15} /></Button><Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" onClick={onDelete} title="Xóa"><Trash2 size={15} /></Button></div></td>
-}
-
-async function openMaterialFile(courseId: number, materialId: number, mode: 'view' | 'download') {
-  const viewer = mode === 'view' ? window.open('', '_blank') : null
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1'
-  const token = localStorage.getItem('english-app.accessToken')
-  try {
-    const response = await fetch(`${apiUrl}/courses/${courseId}/materials/${materialId}/${mode}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
-    if (!response.ok) {
-      const body = await response.json().catch(() => null) as { message?: string } | null
-      throw new Error(body?.message || 'Không thể tải tài liệu.')
-    }
-    const blobUrl = URL.createObjectURL(await response.blob())
-    if (mode === 'view' && viewer) {
-      viewer.location.href = blobUrl
-      const cleanupTimer = window.setInterval(() => {
-        if (viewer.closed) { URL.revokeObjectURL(blobUrl); window.clearInterval(cleanupTimer) }
-      }, 1_000)
-    }
-    if (mode === 'download') {
-      const link = document.createElement('a'); link.href = blobUrl; link.download = `tai-lieu-${materialId}`; link.click()
-      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 0)
-    }
-  } catch (error) {
-    viewer?.close()
-    throw error
+  const onMaterialSaved = (saved: TeachingMaterial, created: boolean) => {
+    setMaterialForm(undefined)
+    setNotice(created ? `Đã tải lên "${saved.title}".` : `Đã cập nhật "${saved.title}".`)
+    if (viewingMaterial?.id === saved.id) setViewingMaterial(saved)
+    void loadMaterials()
   }
-}
 
-function ResourceViewModal({ target, materials, syllabus, onClose, onEdit, onViewMaterial }: { target: ViewTarget; materials: TeachingMaterial[]; syllabus: SyllabusItem[]; onClose: () => void; onEdit: (kind: ResourceTab, id: number) => void; onViewMaterial: (id: number) => void }) {
-  if (!target) return null
-  const material = target.kind === 'materials' ? materials.find(entry => entry.id === target.id) : undefined
-  const item = target.kind === 'syllabus' ? syllabus.find(entry => entry.id === target.id) : undefined
-  const attachedMaterial = item ? materials.find(entry => entry.id === item.materialId) : undefined
-  const title = material?.title || item?.title || 'Chi tiết nội dung'
-  return <div className="cc-modal-backdrop" role="presentation" onMouseDown={onClose}><section className="cc-modal" role="dialog" aria-modal="true" aria-labelledby="resource-modal-title" onMouseDown={event => event.stopPropagation()}><header className="cc-modal-header"><div><p>{target.kind === 'materials' ? 'TÀI LIỆU' : 'LỘ TRÌNH'}</p><h2 id="resource-modal-title">{title}</h2></div><button type="button" className="cc-modal-close" onClick={onClose} aria-label="Đóng">×</button></header><div className="cc-modal-content">{material ? null : item ? <><div className="cc-modal-meta"><span>Tuần {item.weekNumber}</span>{item.scheduledDate && <span>Ngày học: {new Date(`${item.scheduledDate}T00:00:00`).toLocaleDateString('vi-VN')}</span>}</div><p className="cc-modal-description">{item.description || 'Chưa có mô tả cho bài học này.'}</p>{attachedMaterial ? <button type="button" className="cc-modal-material" onClick={() => onViewMaterial(attachedMaterial.id)}><FileText size={18} /><span><strong>{attachedMaterial.title}</strong><small>{attachedMaterial.fileType} · Mở ở tab mới</small></span></button> : <p className="cc-no-material">Chưa đính kèm tài liệu.</p>}</> : null}</div><footer className="cc-modal-footer"><Button variant="secondary" onClick={onClose}>Đóng</Button><Button variant="primary" onClick={() => onEdit(target.kind, target.id)}>Chỉnh sửa</Button></footer></section></div>
-}
-
-function ResourceEditModal({ target, materials, syllabus, topics, onClose, onSaveMaterial, onSaveSyllabus }: { target: EditTarget; materials: TeachingMaterial[]; syllabus: SyllabusItem[]; topics: Topic[]; onClose: () => void; onSaveMaterial: (id: number, title: string) => Promise<void>; onSaveSyllabus: (id: number, payload: SyllabusItemPayload) => Promise<void> }) {
-  const material = target?.kind === 'materials' ? materials.find(entry => entry.id === target.id) : undefined
-  const item = target?.kind === 'syllabus' ? syllabus.find(entry => entry.id === target.id) : undefined
-  const [title, setTitle] = useState('')
-  const [weekNumber, setWeekNumber] = useState(1)
-  const [description, setDescription] = useState('')
-  const [scheduledDate, setScheduledDate] = useState('')
-  const [materialId, setMaterialId] = useState<number | undefined>()
-  const [topicIds, setTopicIds] = useState<number[]>([])
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (material) { setTitle(material.title); setError('') }
-    if (item) { setTitle(item.title); setWeekNumber(item.weekNumber); setDescription(item.description || ''); setScheduledDate(item.scheduledDate || ''); setMaterialId(item.materialId); setTopicIds(item.topics?.map(topic => topic.id) || []); setError('') }
-  }, [item, material])
-
-  if (!target || (!material && !item)) return null
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!title.trim()) { setError('Vui lòng nhập tiêu đề.'); return }
-    setSaving(true); setError('')
-    try {
-      if (material) await onSaveMaterial(material.id, title.trim())
-      if (item) await onSaveSyllabus(item.id, { weekNumber, title: title.trim(), description: description.trim() || undefined, scheduledDate: scheduledDate || undefined, materialId, sortOrder: item.sortOrder, topicIds })
-      onClose()
-    } catch (err) { setError(err instanceof Error ? err.message : 'Không thể lưu thay đổi.') } finally { setSaving(false) }
+  const onLessonSaved = (saved: SyllabusItem, created: boolean) => {
+    setLessonForm(undefined)
+    setNotice(created ? `Đã thêm bài học "${saved.title}".` : `Đã cập nhật bài học "${saved.title}".`)
+    if (viewingLesson?.id === saved.id) setViewingLesson(saved)
+    void loadSyllabus()
+    void loadWeeks()
   }
-  return <div className="cc-modal-backdrop" role="presentation" onMouseDown={() => { if (!saving) onClose() }}><section className="cc-modal cc-edit-modal" role="dialog" aria-modal="true" aria-labelledby="resource-edit-title" onMouseDown={event => event.stopPropagation()}><header className="cc-modal-header"><div><p>{material ? 'CHỈNH SỬA TÀI LIỆU' : 'CHỈNH SỬA LỘ TRÌNH'}</p><h2 id="resource-edit-title">{material ? 'Cập nhật tài liệu' : 'Cập nhật bài học'}</h2></div><button type="button" className="cc-modal-close" onClick={onClose} disabled={saving} aria-label="Đóng">×</button></header><form className="cc-modal-form" onSubmit={submit}>{error && <p className="cc-modal-error">{error}</p>}{item && <div className="cc-form-grid"><label>Tuần học *<input type="number" min="1" max="99" value={weekNumber} disabled={saving} onChange={event => setWeekNumber(Number(event.target.value))} /></label><label>Ngày học dự kiến<input type="date" value={scheduledDate} disabled={saving} onChange={event => setScheduledDate(event.target.value)} /></label></div>}<label>{material ? 'Tên tài liệu *' : 'Tiêu đề bài học *'}<input value={title} maxLength={300} disabled={saving} onChange={event => setTitle(event.target.value)} /></label>{item && <><label>Mô tả<textarea value={description} disabled={saving} onChange={event => setDescription(event.target.value)} /></label><label>Tài liệu đính kèm<select value={materialId || ''} disabled={saving} onChange={event => setMaterialId(event.target.value ? Number(event.target.value) : undefined)}><option value="">Không đính kèm</option>{materials.map(entry => <option key={entry.id} value={entry.id}>{entry.title}</option>)}</select></label><fieldset className="cc-modal-topics" disabled={saving}><legend>Chủ đề từ vựng</legend><div>{topics.map(topic => <label key={topic.id}><input type="checkbox" checked={topicIds.includes(topic.id)} onChange={event => setTopicIds(current => event.target.checked ? [...current, topic.id] : current.filter(id => id !== topic.id))} />{topic.iconUrl ? <img src={optimizedImageUrl(topic.iconUrl, 'thumb')} alt="" width={24} height={24} loading="lazy" decoding="async" /> : <span className="cc-topic-placeholder">{(topic.nameVi || topic.nameEn).slice(0, 1)}</span>}<span>{topic.nameVi || topic.nameEn}</span></label>)}</div></fieldset></>}<footer className="cc-modal-footer"><Button variant="secondary" onClick={onClose} disabled={saving}>Hủy</Button><Button type="submit" variant="primary" icon={<Save size={16} />} loading={saving} loadingText="Đang lưu…">Lưu thay đổi</Button></footer></form></section></div>
+
+  const isSyllabus = tab === 'syllabus'
+  const colSpan = isSyllabus ? 6 : 5
+
+  return (
+    <div className="sm-page">
+      <MessageComponent type="error" message={error} onClose={() => setError('')} />
+      <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
+
+      <div className="sm-kpi-grid">
+        <KpiCard icon={<BookOpen size={18} />} label="Bài học lộ trình" value={String(syllabusTotal)} sub={currentCourse?.name || 'Chưa chọn khóa học'} />
+        <KpiCard icon={<CalendarDays size={18} />} label="Số tuần" value={String(lastWeek)} sub="Tuần cao nhất trong lộ trình" />
+        <KpiCard icon={<FileText size={18} />} label="Tài liệu & bài giảng" value={String(materials.length)} sub="Tệp đã tải lên khóa học" />
+        <KpiCard icon={<HardDrive size={18} />} label="Dung lượng" value={formatFileSize(totalSizeKb)} sub="Tổng dung lượng tài liệu" />
+      </div>
+
+      <section className="sm-card sm-list-card">
+        <div className="sm-list-toolbar">
+          <div className="sm-toolbar-filters">
+            <CourseSelect courses={courses} value={courseId} onChange={value => { setCourseId(value); setWeek(''); setPage(0) }} />
+            <div className="rs-tabs" role="tablist" aria-label="Loại học liệu">
+              <button type="button" role="tab" aria-selected={isSyllabus} className={`rs-tab${isSyllabus ? ' rs-tab--active' : ''}`} onClick={() => switchTab('syllabus')}><BookOpen size={15} /> Lộ trình</button>
+              <button type="button" role="tab" aria-selected={!isSyllabus} className={`rs-tab${!isSyllabus ? ' rs-tab--active' : ''}`} onClick={() => switchTab('materials')}><FileText size={15} /> Tài liệu</button>
+            </div>
+          </div>
+        </div>
+
+        <div className="sm-list-toolbar rs-filter-row">
+          <div className="sm-toolbar-filters">
+            <label className="sm-search-wrap">
+              <Search size={15} />
+              <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder={isSyllabus ? 'Tìm tiêu đề hoặc mô tả bài học...' : 'Tìm tên tài liệu...'} aria-label="Tìm kiếm" />
+            </label>
+            {isSyllabus && (
+              <select className="cm-select rs-week-select" value={week} aria-label="Lọc theo tuần" onChange={event => { setWeek(event.target.value); setPage(0) }}>
+                <option value="">Tất cả tuần</option>
+                {weekOptions.map(option => <option key={option.week} value={option.week}>Tuần {option.week}</option>)}
+              </select>
+            )}
+          </div>
+          <div className="sm-list-actions">
+            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới" disabled={loading || !courseId} onClick={() => void loadAll()}>
+              <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
+            </Button>
+            {isSyllabus
+              ? <Button variant="primary" icon={<Plus size={16} />} disabled={!courseId} onClick={() => setLessonForm(null)}>Thêm bài học</Button>
+              : <Button variant="primary" icon={<UploadCloud size={16} />} disabled={!courseId} onClick={() => setMaterialForm(null)}>Tải tài liệu lên</Button>}
+          </div>
+        </div>
+
+        <ScrollArea direction="horizontal" className="sm-table-wrap">
+          <table className="sm-table sm-student-table">
+            <thead>
+              {isSyllabus ? (
+                <tr><th className="rs-col-week">Tuần</th><th>Bài học</th><th>Ngày học</th><th>Tài liệu</th><th>Chủ đề</th><th className="sm-col-actions">Thao tác</th></tr>
+              ) : (
+                <tr><th>Tài liệu</th><th>Định dạng</th><th>Dung lượng</th><th>Ngày tải lên</th><th className="sm-col-actions">Thao tác</th></tr>
+              )}
+            </thead>
+            <tbody>
+              {loading ? Array.from({ length: 4 }, (_, index) => (
+                <tr key={index} className="cm-skeleton-row">{Array.from({ length: colSpan }, (_, cell) => <td key={cell}><span className="cm-sk cm-sk-text" /></td>)}</tr>
+              )) : !courseId ? (
+                <tr><td colSpan={colSpan}><div className="sm-empty"><BookOpen size={32} /><strong>Chưa có khóa học</strong><span>Chọn một khóa học để quản lý học liệu.</span></div></td></tr>
+              ) : isSyllabus ? (
+                syllabus.length === 0 ? (
+                  <tr><td colSpan={colSpan}><div className="sm-empty"><BookOpen size={32} /><strong>{search || week ? 'Không có bài học phù hợp' : 'Lộ trình chưa có bài học'}</strong><span>{search || week ? 'Thử đổi từ khóa hoặc tuần.' : 'Bấm "Thêm bài học" để xây dựng lộ trình theo tuần.'}</span></div></td></tr>
+                ) : syllabus.map(item => {
+                  const attached = materialById(item.materialId)
+                  return (
+                    <tr key={item.id} className="sm-row">
+                      <td><span className="rs-week">{item.weekNumber}</span></td>
+                      <td>
+                        <button type="button" className="sm-student-cell" onClick={() => setViewingLesson(item)} title="Xem chi tiết bài học">
+                          <span className="sm-student-meta cm-course-meta"><strong title={item.title}>{item.title}</strong><span title={item.description || undefined}>{item.description || 'Chưa có mô tả'}</span></span>
+                        </button>
+                      </td>
+                      <td className="sm-student-date">{formatDate(item.scheduledDate)}</td>
+                      <td>{attached ? <span className="rs-inline-file"><MaterialIcon fileType={attached.fileType} /><span title={attached.title}>{attached.title}</span></span> : <span className="cm-muted">—</span>}</td>
+                      <td>{item.topics && item.topics.length > 0 ? <span className="cm-level">{item.topics.length} chủ đề</span> : <span className="cm-muted">—</span>}</td>
+                      <td>
+                        <div className="sm-actions-wrap">
+                          <Button variant="ghost" size="icon" className="app-btn--sm" title="Xem chi tiết" aria-label="Xem chi tiết" onClick={() => setViewingLesson(item)}><Eye size={16} /></Button>
+                          <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa" aria-label="Chỉnh sửa" onClick={() => setLessonForm(item)}><Pencil size={15} /></Button>
+                          <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa" aria-label="Xóa" onClick={() => setDeleting({ kind: 'syllabus', id: item.id, title: item.title })}><Trash2 size={15} /></Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
+              ) : visibleMaterials.length === 0 ? (
+                <tr><td colSpan={colSpan}><div className="sm-empty"><FileText size={32} /><strong>{search ? 'Không có tài liệu phù hợp' : 'Chưa có tài liệu'}</strong><span>{search ? 'Thử từ khóa khác.' : 'Bấm "Tải tài liệu lên" để thêm slide, bài giảng, audio hoặc video.'}</span></div></td></tr>
+              ) : visibleMaterials.map(material => (
+                <tr key={material.id} className="sm-row">
+                  <td>
+                    <button type="button" className="sm-student-cell" onClick={() => setViewingMaterial(material)} title="Xem tài liệu">
+                      <MaterialIcon fileType={material.fileType} />
+                      <span className="sm-student-meta cm-course-meta"><strong title={material.title}>{material.title}</strong><span>#{material.id}</span></span>
+                    </button>
+                  </td>
+                  <td><span className="cm-level">{FILE_TYPE_LABELS[material.fileType]}</span></td>
+                  <td className="sm-score">{formatFileSize(material.fileSizeKb)}</td>
+                  <td className="sm-student-date">{formatDate(material.uploadedAt)}</td>
+                  <td>
+                    <div className="sm-actions-wrap">
+                      <Button variant="ghost" size="icon" className="app-btn--sm" title="Xem" aria-label="Xem" onClick={() => setViewingMaterial(material)}><Eye size={16} /></Button>
+                      <Button variant="ghost" size="icon" className="app-btn--sm" title="Tải về" aria-label="Tải về" onClick={() => void download(material)}><Download size={15} /></Button>
+                      <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa" aria-label="Chỉnh sửa" onClick={() => setMaterialForm(material)}><Pencil size={15} /></Button>
+                      <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa" aria-label="Xóa" onClick={() => setDeleting({ kind: 'materials', id: material.id, title: material.title })}><Trash2 size={15} /></Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollArea>
+
+        {isSyllabus && syllabusTotal > 0 && (
+          <Pagination page={page} totalPages={syllabusPages} totalElements={syllabusTotal} itemName="bài học" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+        )}
+      </section>
+
+      {viewingLesson && (
+        <SyllabusDetailModal
+          item={viewingLesson}
+          material={materialById(viewingLesson.materialId)}
+          onClose={() => setViewingLesson(null)}
+          onEdit={item => { setViewingLesson(null); setLessonForm(item) }}
+          onDelete={item => { setViewingLesson(null); setDeleting({ kind: 'syllabus', id: item.id, title: item.title }) }}
+          onOpenMaterial={material => { setViewingLesson(null); setViewingMaterial(material) }}
+        />
+      )}
+
+      {viewingMaterial && courseId !== '' && (
+        <MaterialDetailModal
+          courseId={courseId}
+          material={viewingMaterial}
+          onClose={() => setViewingMaterial(null)}
+          onEdit={material => { setViewingMaterial(null); setMaterialForm(material) }}
+          onDelete={material => { setViewingMaterial(null); setDeleting({ kind: 'materials', id: material.id, title: material.title }) }}
+        />
+      )}
+
+      {lessonForm !== undefined && courseId !== '' && (
+        <SyllabusFormModal courseId={courseId} item={lessonForm} nextWeek={lastWeek + 1} materials={materials} topics={topics} onClose={() => setLessonForm(undefined)} onSaved={onLessonSaved} />
+      )}
+
+      {materialForm !== undefined && courseId !== '' && (
+        <MaterialFormModal courseId={courseId} material={materialForm} onClose={() => setMaterialForm(undefined)} onSaved={onMaterialSaved} />
+      )}
+
+      <ConfirmDeleteModal
+        isOpen={deleting !== null}
+        title={deleting?.kind === 'materials' ? 'Xóa tài liệu' : 'Xóa bài học'}
+        itemName={deleting?.title || ''}
+        isDeleting={isDeleting}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => { if (!isDeleting) setDeleting(null) }}
+      />
+    </div>
+  )
 }

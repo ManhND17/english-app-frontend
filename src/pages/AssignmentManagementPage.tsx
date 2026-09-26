@@ -13,6 +13,7 @@ import { courseService } from '../services/courseService'
 import { learningTargetService } from '../services/learningTargetService'
 import type { Assignment, Course, SpeakingScenario, Topic } from '../types'
 import { describeAssignmentTarget, moduleTypeLabels } from '../utils/assignment'
+import ScrollArea from '../components/common/ScrollArea'
 
 export default function AssignmentManagementPage() {
   const location = useLocation()
@@ -147,7 +148,7 @@ export default function AssignmentManagementPage() {
       </div>
 
       <div className="sm-card cc-table-card">
-        <div className="sm-table-wrap">
+        <ScrollArea direction="horizontal" className="sm-table-wrap">
           <table className="sm-table cc-table as-table">
             <thead>
               <tr>
@@ -208,7 +209,7 @@ export default function AssignmentManagementPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       </div>
 
       {courseId !== '' && <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="bài tập" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />}

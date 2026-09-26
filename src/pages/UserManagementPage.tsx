@@ -7,6 +7,7 @@ import NoticeBanner from '../components/common/NoticeBanner'
 import { adminService } from '../services/adminService'
 import type { Role, UserCreateParams, UserProfile, UserUpdateParams } from '../types'
 import { optimizedImageUrl } from '../utils/image'
+import ScrollArea from '../components/common/ScrollArea'
 
 export interface UserManagementPageProps {
   canManage?: boolean
@@ -326,7 +327,7 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
       </div>
 
       {/* Table */}
-      <div className="users-table-wrapper">
+      <ScrollArea direction="horizontal" className="users-table-wrapper">
         <table className="users-table">
           <thead>
             <tr>
@@ -441,7 +442,7 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
 
       {/* Pagination */}
       <Pagination

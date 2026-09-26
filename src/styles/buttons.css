@@ -31,23 +31,23 @@
 .app-btn--sm {
   height: var(--control-height-sm);
   padding: 0 12px;
-  font-size: 13px;
+  font-size: 12.5px;
   border-radius: var(--control-radius);
   gap: 6px;
 }
 
 .app-btn--md {
   height: var(--control-height);
-  padding: 0 16px;
-  font-size: 14px;
+  padding: 0 14px;
+  font-size: 13px;
   border-radius: var(--control-radius);
   gap: 7px;
 }
 
 .app-btn--lg {
   height: var(--control-height-lg);
-  padding: 0 20px;
-  font-size: 15px;
+  padding: 0 18px;
+  font-size: 14px;
   border-radius: 10px;
   gap: 8px;
 }
@@ -79,7 +79,7 @@
   background: #ea580c;
   border-color: #ea580c;
   color: #ffffff;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .app-btn--primary:hover:not(:disabled) {
@@ -118,7 +118,7 @@
   background: #dc2626;
   border-color: #dc2626;
   color: #ffffff;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .app-btn--danger:hover:not(:disabled) {

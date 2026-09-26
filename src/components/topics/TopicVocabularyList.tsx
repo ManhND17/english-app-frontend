@@ -4,6 +4,7 @@ import { vocabularyService } from '../../services/vocabularyService'
 import type { Vocabulary } from '../../types'
 import { optimizedImageUrl } from '../../utils/image'
 import Pagination from '../common/Pagination'
+import ScrollArea from '../common/ScrollArea'
 
 export interface TopicVocabularyListProps {
   topicId?: number
@@ -186,7 +187,7 @@ export default function TopicVocabularyList({ topicId, topicName,}: TopicVocabul
           </p>
         </div>
       ) : (
-        <div className="tm-vocab-table-container">
+        <ScrollArea direction="horizontal" className="tm-vocab-table-container">
           <table className="tm-table">
             <thead>
               <tr>
@@ -269,7 +270,7 @@ export default function TopicVocabularyList({ topicId, topicName,}: TopicVocabul
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       )}
 
       {totalElements > 0 && (

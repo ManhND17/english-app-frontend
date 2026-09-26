@@ -9,6 +9,7 @@ import { topicService } from '../services/topicService'
 import { uploadService } from '../services/uploadService'
 import type { Topic, TopicPayload } from '../types'
 import { optimizedImageUrl } from '../utils/image'
+import ScrollArea from '../components/common/ScrollArea'
 
 export interface TopicManagementPageProps {
   canManage: boolean
@@ -278,7 +279,7 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
 
       {/* ── Table card ─────────────────────────────── */}
       <div className="tm-card">
-        <div className="tm-table-wrap">
+        <ScrollArea direction="horizontal" className="tm-table-wrap">
           <table className="tm-table">
             <thead>
               <tr>
@@ -319,7 +320,7 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
               )}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
 
         <Pagination
           page={page}
