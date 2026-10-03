@@ -48,8 +48,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   const role: Role = storedRole === 'ADMIN' || storedRole === 'TEACHER' ? storedRole : 'STUDENT'
   const name = localStorage.getItem('english-app.fullName') || (role === 'ADMIN' ? 'Quản trị viên' : 'Giáo viên')
 
-  // Mặc định thu gọn sidebar icon-only như thiết kế chuẩn
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
+  // Hiện đầy đủ sidebar khi người dùng vừa vào dashboard.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const brandSubtitle = role === 'ADMIN' ? 'Admin Console' : 'Teacher Studio'
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>(readCollapsedGroups)

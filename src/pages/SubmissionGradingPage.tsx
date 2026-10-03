@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, ClipboardList, FileCheck, Hourglass, Inbox, PenLine, RefreshCw, UserX } from 'lucide-react'
+import { CheckCircle2, ClipboardList, FileCheck, Hourglass, Inbox, ListFilter, PenLine, RefreshCw, UserX } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import CourseSelect from '../components/common/CourseSelect'
@@ -101,12 +101,11 @@ export default function SubmissionGradingPage() {
 
   const busy = loading || loadingAssignments
   const pending = stats ? Math.max(0, stats.submittedCount - stats.gradedCount) : 0
-  const statusTabs: Array<{ value: AssignmentSubmissionStatus | ''; label: string; count?: number }> = [
-    { value: '', label: 'Tất cả', count: stats?.submittedCount },
+  const statusOptions = useMemo<SelectMenuOption<AssignmentSubmissionStatus>[]>(() => [
     { value: 'SUBMITTED', label: submissionStatusLabels.SUBMITTED },
     { value: 'LATE', label: submissionStatusLabels.LATE },
-    { value: 'GRADED', label: submissionStatusLabels.GRADED, count: stats?.gradedCount },
-  ]
+    { value: 'GRADED', label: submissionStatusLabels.GRADED },
+  ], [])
   const assignmentOptions = useMemo<SelectMenuOption<number>[]>(() => assignments.map(item => ({
     value: item.id,
     label: item.title,
@@ -133,23 +132,23 @@ export default function SubmissionGradingPage() {
             <div className="as-assignment-select">
               <SelectMenu label="Chọn bài tập" icon={<ClipboardList size={16} />} placeholder={loadingAssignments ? 'Đang tải bài tập…' : 'Chọn bài tập'} options={assignmentOptions} value={assignmentId} disabled={!courseId || loadingAssignments} noOptionsText="Khóa học chưa có bài tập" onChange={value => { setPage(0); setAssignmentId(value) }} />
             </div>
+            <div className="as-status-select">
+              <SelectMenu
+                label="Lọc theo trạng thái"
+                icon={<ListFilter size={16} />}
+                options={statusOptions}
+                value={status}
+                emptyOption="Tất cả trạng thái"
+                disabled={!assignmentId}
+                onChange={value => { setPage(0); setStatus(value) }}
+              />
+            </div>
           </div>
           <div className="sm-list-actions">
             {assignment && <span className="as-deadline-label">Hạn nộp <DeadlineBadge deadlineAt={assignment.deadlineAt} /></span>}
             <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới" disabled={!assignmentId || busy} onClick={() => { void loadSubmissions(); void loadAssignments() }}>
               <RefreshCw size={15} className={busy ? 'cm-spin' : ''} />
             </Button>
-          </div>
-        </div>
-
-        <div className="sm-list-toolbar rs-filter-row">
-          <div className="rs-tabs" role="tablist" aria-label="Lọc theo trạng thái">
-            {statusTabs.map(tab => (
-              <button key={tab.value || 'all'} type="button" role="tab" aria-selected={status === tab.value} disabled={!assignmentId} className={`rs-tab${status === tab.value ? ' rs-tab--active' : ''}`} onClick={() => { setPage(0); setStatus(tab.value) }}>
-                {tab.label}
-                {tab.count !== undefined && <span className="as-tab-count">{tab.count}</span>}
-              </button>
-            ))}
           </div>
         </div>
 

@@ -14,6 +14,14 @@ export interface UserProfile {
   updatedAt: string
 }
 
+export interface AccountDeletionResponse {
+  requestId: number
+  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
+  requestedAt: string
+  scheduledAt: string
+  completedAt: string | null
+}
+
 export interface UpdateProfilePayload {
   fullName: string
   phone?: string | null

@@ -7,6 +7,12 @@ export interface SubmissionResultSummaryProps {
 
 type Metric = { label: string; value: string }
 
+const moduleLabels: Record<SubmissionResult['moduleType'], string> = {
+  PRONUNCIATION: 'Phát âm',
+  VOCABULARY: 'Từ vựng',
+  SPEAKING: 'Luyện nói',
+}
+
 const metric = (label: string, value?: string | number | null): Metric | null =>
   value === null || value === undefined || value === '' ? null : { label, value: String(value) }
 const outOf100 = (value?: number | null) => value === null || value === undefined ? null : `${value}/100`
@@ -46,13 +52,24 @@ export default function SubmissionResultSummary({ result }: SubmissionResultSumm
   return (
     <div className="as-result">
       <div className="as-result-head">
-        <strong>Kết quả bài làm</strong>
+        <div>
+          <strong>Bài làm của học viên · {moduleLabels[result.moduleType]}</strong>
+          <small>Mã kết quả #{result.resultId}</small>
+        </div>
         <span>Hoàn thành: {formatDateTime(result.completedAt)}</span>
       </div>
       {metrics.length > 0
         ? <dl className="as-result-metrics">{metrics.map(metric => <div key={metric.label}><dt>{metric.label}</dt><dd>{metric.value}</dd></div>)}</dl>
         : <p className="as-result-note">Kết quả chưa có điểm đánh giá tự động.</p>}
-      {result.studentAudioUrl && <audio className="as-result-audio" controls src={result.studentAudioUrl} />}
+      {result.studentAudioUrl && (
+        <div className="as-result-student-audio">
+          <span>Audio học viên đã nộp</span>
+          <audio className="as-result-audio" controls preload="metadata" src={result.studentAudioUrl} />
+        </div>
+      )}
+      {result.moduleType === 'PRONUNCIATION' && !result.studentAudioUrl && (
+        <p className="as-result-note">Bài phát âm này không có file audio được lưu.</p>
+      )}
     </div>
   )
 }
