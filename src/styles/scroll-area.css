@@ -14,7 +14,6 @@
   --scroll-thumb-hover: rgba(100, 116, 139, 0.6);
   scrollbar-width: thin;
   scrollbar-color: var(--scroll-thumb) transparent;
-  overscroll-behavior: contain;
 }
 
 .scroll-area--vertical { overflow-x: hidden; overflow-y: auto; max-height: var(--scroll-max-height, none); }
