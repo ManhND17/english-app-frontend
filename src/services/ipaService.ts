@@ -15,8 +15,73 @@ import {
   standardPhoneticRules,
 } from '../data/standardIpaData'
 
+const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1').replace(/\/+$/, '')
+
+/**
+ * Chuẩn hóa ký tự ngữ âm IPA để tìm kiếm và so khớp chính xác:
+ * - Thay thế dấu kéo dài dạng triangular colon (ː) thành hai chấm (:)
+ * - Chuẩn hóa script g (ɡ) thành g
+ * - Chuẩn hóa latin alpha (ɑ) thành a
+ * - Chuẩn hóa open e (ɛ) thành e
+ * - Loại bỏ dấu gạch chéo bao quanh / /
+ */
+export function canonicalIpaSymbol(symbol: string): string {
+  if (!symbol) return ''
+  return symbol
+    .trim()
+    .replace(/^\/+|\/+$/g, '')
+    .replace(/ː/g, ':')
+    .replace(/ɡ/g, 'g')
+    .replace(/ɑ/g, 'a')
+    .replace(/ɛ/g, 'e')
+    .toLowerCase()
+}
+
 // Re-export for standard usage
 export { standardIpaBoardData, standardMinimalPairs, standardPhoneticRules }
+
+// Tạo lookup map từ standardIpaBoardData để làm fallback tự động cho audio và metadata chuẩn
+const allStandardPhonemes = [
+  ...standardIpaBoardData.monophthongs,
+  ...standardIpaBoardData.diphthongs,
+  ...standardIpaBoardData.consonants,
+]
+const standardBySymbol = new Map(allStandardPhonemes.map((p) => [p.symbol, p]))
+const standardByCanonical = new Map(allStandardPhonemes.map((p) => [canonicalIpaSymbol(p.symbol), p]))
+const standardById = new Map(allStandardPhonemes.map((p) => [p.id, p]))
+
+export function isInvalidOrMockUrl(url?: string | null): boolean {
+  if (!url || !url.trim()) return true
+  return url.includes('example.com') || url.includes('cdn.example')
+}
+
+/**
+ * Giải quyết URL audio từ backend (bao gồm cả relative path /api/v1/... sang full backend URL)
+ */
+export function resolveAudioUrl(url?: string | null): string | null {
+  if (!url || !url.trim()) return null
+  if (isInvalidOrMockUrl(url)) return null
+  if (url.startsWith('http://') || url.startsWith('https://')) return url
+  if (url.startsWith('/api/')) {
+    const origin = API_BASE.replace(/\/api\/v1\/?$/, '')
+    return `${origin}${url}`
+  }
+  return url
+}
+
+/**
+ * Sinh URL stream Azure Neural TTS trực tiếp cho âm ngữ âm IPA (type=PHONEME)
+ */
+export function getPhonemeTtsStreamUrl(symbol: string, voice: 'MALE' | 'FEMALE'): string {
+  return `${API_BASE}/ipa/phonemes/tts/stream?text=${encodeURIComponent(symbol)}&type=PHONEME&voice=${voice}`
+}
+
+/**
+ * Sinh URL stream Azure Neural TTS cho từ tiếng Anh (type=WORD)
+ */
+export function getWordTtsStreamUrl(word: string, voice: 'MALE' | 'FEMALE' = 'MALE'): string {
+  return `${API_BASE}/ipa/phonemes/tts/stream?text=${encodeURIComponent(word)}&type=WORD&voice=${voice}`
+}
 
 /**
  * Chuẩn hóa đối tượng Phoneme từ Backend Spring Boot sang ViewModel của Frontend
@@ -36,38 +101,78 @@ function normalizePhoneme(raw: any): Phoneme {
     ? 'DIPHTHONG'
     : 'CONSONANT'
 
-  const examples: PhonemeWordExample[] = Array.isArray(raw.exampleWords)
-    ? raw.exampleWords.map((w: any) => ({
-        id: Number(w.id),
-        phonemeId: Number(raw.id),
-        word: w.word,
-        ipa: w.ipaTranscription || w.ipa || '',
-        meaningVi: w.meaningVi || '',
-        audioUrl: w.audioUrl || w.ttsUrl || null,
-        audioUsUrl: w.audioUrl || w.ttsUrl || null,
-        audioUkUrl: w.audioUkUrl || null,
-        imageUrl: w.imageUrl || null,
-        ttsUrl: w.ttsUrl || null,
-      }))
+  // Tìm đối tượng chuẩn từ symbol gốc hoặc symbol canonical hoặc id
+  const std =
+    standardBySymbol.get(raw.symbol) ||
+    standardByCanonical.get(canonicalIpaSymbol(raw.symbol)) ||
+    standardById.get(Number(raw.id))
+
+  // Kiểm tra nếu url từ backend là word stream (type=WORD) thì không dùng làm âm cô lập của phoneme
+  const isWordStream = (u?: string | null) => Boolean(u && u.includes('type=WORD'))
+
+  const validAudioMale = !isInvalidOrMockUrl(raw.audioMaleUrl) && !isWordStream(raw.audioMaleUrl)
+    ? resolveAudioUrl(raw.audioMaleUrl)
+    : null
+  const validAudioFemale = !isInvalidOrMockUrl(raw.audioFemaleUrl) && !isWordStream(raw.audioFemaleUrl)
+    ? resolveAudioUrl(raw.audioFemaleUrl)
+    : null
+  const validAudio = !isInvalidOrMockUrl(raw.audioUrl) && !isWordStream(raw.audioUrl)
+    ? resolveAudioUrl(raw.audioUrl)
+    : null
+
+  // Hỗ trợ stream TTS chuẩn ngữ âm (PHONEME) từ backend (như trả về ở trang chi tiết)
+  const backendTtsUs = resolveAudioUrl(raw.audioMaleTtsUrl) || getPhonemeTtsStreamUrl(raw.symbol, 'MALE')
+  const backendTtsUk = resolveAudioUrl(raw.audioFemaleTtsUrl) || getPhonemeTtsStreamUrl(raw.symbol, 'FEMALE')
+
+  // Ưu tiên studio audio chuẩn (human recording trong public/audio/ipa/) -> backend audio hợp lệ -> Azure TTS stream
+  const audioUsUrl = std?.audioUsUrl || validAudioMale || validAudio || backendTtsUs || std?.audioUrl || null
+  const audioUkUrl = std?.audioUkUrl || validAudioFemale || validAudio || backendTtsUk || std?.audioUrl || null
+  const audioUrl = audioUsUrl || audioUkUrl || null
+
+  const rawExamples: any[] = Array.isArray(raw.exampleWords)
+    ? raw.exampleWords
     : Array.isArray(raw.examples)
     ? raw.examples
     : []
+
+  const examples: PhonemeWordExample[] =
+    rawExamples.length > 0
+      ? rawExamples.map((w: any) => ({
+          id: Number(w.id),
+          phonemeId: Number(raw.id),
+          word: w.word,
+          ipa: w.ipaTranscription || w.ipa || '',
+          meaningVi: w.meaningVi || '',
+          audioUrl: resolveAudioUrl(w.audioUrl) || resolveAudioUrl(w.ttsUrl) || getWordTtsStreamUrl(w.word, 'MALE'),
+          audioUsUrl: resolveAudioUrl(w.audioUrl) || resolveAudioUrl(w.ttsUrl) || getWordTtsStreamUrl(w.word, 'MALE'),
+          audioUkUrl: resolveAudioUrl(w.audioUkUrl) || resolveAudioUrl(w.audioUrl) || getWordTtsStreamUrl(w.word, 'FEMALE'),
+          imageUrl: w.imageUrl || null,
+          ttsUrl: resolveAudioUrl(w.ttsUrl) || getWordTtsStreamUrl(w.word, 'MALE'),
+        }))
+      : (std?.examples || [])
+
+  // Nếu DB cũ đang lưu tên dài mock dạng "Âm e ngắn (bed, red)", chuẩn hóa về tên sư phạm ngắn gọn
+  const isOldLongName = typeof raw.nameVi === 'string' && raw.nameVi.includes('(') && raw.nameVi.includes(')')
+  const cleanNameVi =
+    isOldLongName && std?.nameVi
+      ? std.nameVi
+      : raw.nameVi || raw.name || std?.nameVi || `Âm /${raw.symbol}/`
 
   return {
     id: Number(raw.id),
     symbol: raw.symbol,
     type: frontendType,
     name: raw.symbol,
-    nameVi: raw.nameVi || raw.name || `Âm /${raw.symbol}/`,
-    descriptionVi: raw.pronunciationTipVi || raw.descriptionVi || '',
-    videoMouthUrl: raw.videoMouthUrl || null,
-    cefrIntroLevel: raw.cefrIntroLevel || 'A1',
-    isCommonVnError: Boolean(raw.isCommonVnError),
-    pronunciationTipVi: raw.pronunciationTipVi || '',
-    audioUrl: raw.audioMaleUrl || raw.audioFemaleUrl || raw.audioUrl || null,
-    audioUsUrl: raw.audioMaleUrl || raw.audioUsUrl || raw.audioUrl || null,
-    audioUkUrl: raw.audioFemaleUrl || raw.audioUkUrl || raw.audioUrl || null,
-    voiced: Boolean(raw.voiced),
+    nameVi: cleanNameVi,
+    descriptionVi: raw.pronunciationTipVi || raw.descriptionVi || std?.descriptionVi || '',
+    videoMouthUrl: raw.videoMouthUrl || std?.videoMouthUrl || null,
+    cefrIntroLevel: raw.cefrIntroLevel || std?.cefrIntroLevel || 'A1',
+    isCommonVnError: raw.isCommonVnError !== undefined ? Boolean(raw.isCommonVnError) : Boolean(std?.isCommonVnError),
+    pronunciationTipVi: raw.pronunciationTipVi || std?.descriptionVi || '',
+    audioUrl,
+    audioUsUrl,
+    audioUkUrl,
+    voiced: raw.voiced !== undefined ? Boolean(raw.voiced) : Boolean(std?.voiced),
     examples,
   }
 }
@@ -441,4 +546,8 @@ export const ipaService = {
           : undefined,
     })
   },
+
+  getPhonemeTtsStreamUrl,
+  getWordTtsStreamUrl,
+  canonicalIpaSymbol,
 }

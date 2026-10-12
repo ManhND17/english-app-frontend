@@ -196,7 +196,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Nguyên âm ngắn. Miệng mở rộng vừa phải, khóe miệng hơi căng sang hai bên, phát âm dứt khoát.',
       audioUrl: '/audio/ipa/us/p05.wav',
       audioUsUrl: '/audio/ipa/us/p05.wav',
-      audioUkUrl: '/audio/ipa/uk/p05.mp3',
+      audioUkUrl: '/audio/ipa/uk/p05.wav',
       examples: [
         {
           id: 113,
@@ -851,7 +851,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm bật hơi vô thanh. Khép chặt hai môi chặn luồng khí rồi bật mạnh ra ngoài, dây thanh không rung.',
       audioUrl: '/audio/ipa/us/p21.wav',
       audioUsUrl: '/audio/ipa/us/p21.wav',
-      audioUkUrl: '/audio/ipa/uk/p21.mp3',
+      audioUkUrl: '/audio/ipa/uk/p21.wav',
       examples: [
         {
           id: 201,
@@ -876,7 +876,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm hữu thanh. Khép hai môi chặn luồng khí rồi bật ra ngoài đồng thời làm rung dây thanh quản.',
       audioUrl: '/audio/ipa/us/p22.wav',
       audioUsUrl: '/audio/ipa/us/p22.wav',
-      audioUkUrl: '/audio/ipa/uk/p22.mp3',
+      audioUkUrl: '/audio/ipa/uk/p22.wav',
       examples: [
         {
           id: 202,
@@ -901,7 +901,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm bật hơi vô thanh. Đầu lưỡi chạm chân răng hàm trên, bật mạnh luồng khí dứt khoát.',
       audioUrl: '/audio/ipa/us/p23.wav',
       audioUsUrl: '/audio/ipa/us/p23.wav',
-      audioUkUrl: '/audio/ipa/uk/p23.mp3',
+      audioUkUrl: '/audio/ipa/uk/p23.wav',
       examples: [
         {
           id: 203,
@@ -926,7 +926,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm hữu thanh. Đầu lưỡi chạm chân răng trên, bật luồng hơi kết hợp rung dây thanh quản.',
       audioUrl: '/audio/ipa/us/p24.wav',
       audioUsUrl: '/audio/ipa/us/p24.wav',
-      audioUkUrl: '/audio/ipa/uk/p24.mp3',
+      audioUkUrl: '/audio/ipa/uk/p24.wav',
       examples: [
         {
           id: 204,
@@ -1001,7 +1001,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm vô thanh. Cuống lưỡi nâng lên chạm ngạc mềm chặn hơi rồi bật dứt khoát ra ngoài.',
       audioUrl: '/audio/ipa/us/p27.wav',
       audioUsUrl: '/audio/ipa/us/p27.wav',
-      audioUkUrl: '/audio/ipa/uk/p27.mp3',
+      audioUkUrl: '/audio/ipa/uk/p27.wav',
       examples: [
         {
           id: 207,
@@ -1026,7 +1026,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm hữu thanh. Cuống lưỡi chạm ngạc mềm bật hơi có rung dây thanh quản rõ rệt.',
       audioUrl: '/audio/ipa/us/p28.wav',
       audioUsUrl: '/audio/ipa/us/p28.wav',
-      audioUkUrl: '/audio/ipa/uk/p28.mp3',
+      audioUkUrl: '/audio/ipa/uk/p28.wav',
       examples: [
         {
           id: 208,
@@ -1051,7 +1051,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm răng môi vô thanh. Răng trên chạm nhẹ môi dưới, đẩy luồng hơi xát qua kẽ răng.',
       audioUrl: '/audio/ipa/us/p29.wav',
       audioUsUrl: '/audio/ipa/us/p29.wav',
-      audioUkUrl: '/audio/ipa/uk/p29.mp3',
+      audioUkUrl: '/audio/ipa/uk/p29.wav',
       examples: [
         {
           id: 209,
@@ -1076,7 +1076,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm răng môi hữu thanh. Răng trên chạm môi dưới, luồng hơi thoát ra kèm rung cổ họng.',
       audioUrl: '/audio/ipa/us/p30.wav',
       audioUsUrl: '/audio/ipa/us/p30.wav',
-      audioUkUrl: '/audio/ipa/uk/p30.mp3',
+      audioUkUrl: '/audio/ipa/uk/p30.wav',
       examples: [
         {
           id: 210,
@@ -1101,7 +1101,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm vô thanh. Đặt đầu lưỡi nhẹ giữa hai hàm răng, đẩy hơi qua kẽ răng, không rung cổ.',
       audioUrl: '/audio/ipa/us/p31.wav',
       audioUsUrl: '/audio/ipa/us/p31.wav',
-      audioUkUrl: '/audio/ipa/uk/p31.mp3',
+      audioUkUrl: '/audio/ipa/uk/p31.wav',
       examples: [
         {
           id: 211,
@@ -1126,7 +1126,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm hữu thanh. Đầu lưỡi giữa hai hàm răng, đẩy luồng hơi kèm rung mạnh dây thanh quản.',
       audioUrl: '/audio/ipa/us/p32.wav',
       audioUsUrl: '/audio/ipa/us/p32.wav',
-      audioUkUrl: '/audio/ipa/uk/p32.mp3',
+      audioUkUrl: '/audio/ipa/uk/p32.wav',
       examples: [
         {
           id: 212,
@@ -1151,7 +1151,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm xát vô thanh. Khép nhẹ hai hàm răng, đầu lưỡi gần chân răng trên, đẩy luồng hơi xì nhẹ.',
       audioUrl: '/audio/ipa/us/p33.wav',
       audioUsUrl: '/audio/ipa/us/p33.wav',
-      audioUkUrl: '/audio/ipa/uk/p33.mp3',
+      audioUkUrl: '/audio/ipa/uk/p33.wav',
       examples: [
         {
           id: 213,
@@ -1176,7 +1176,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm xát hữu thanh. Vị trí môi răng tương tự âm /s/ nhưng rung rõ rệt dây thanh quản.',
       audioUrl: '/audio/ipa/us/p34.wav',
       audioUsUrl: '/audio/ipa/us/p34.wav',
-      audioUkUrl: '/audio/ipa/uk/p34.mp3',
+      audioUkUrl: '/audio/ipa/uk/p34.wav',
       examples: [
         {
           id: 214,
@@ -1201,7 +1201,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm vô thanh. Môi hơi chu tròn về trước, thân lưỡi nâng lên ngạc cứng, đẩy luồng hơi xì mạnh.',
       audioUrl: '/audio/ipa/us/p35.wav',
       audioUsUrl: '/audio/ipa/us/p35.wav',
-      audioUkUrl: '/audio/ipa/uk/p35.mp3',
+      audioUkUrl: '/audio/ipa/uk/p35.wav',
       examples: [
         {
           id: 215,
@@ -1226,7 +1226,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm hữu thanh. Khẩu hình chu môi giống âm /ʃ/ nhưng phát ra âm rung dây thanh quản.',
       audioUrl: '/audio/ipa/us/p36.wav',
       audioUsUrl: '/audio/ipa/us/p36.wav',
-      audioUkUrl: '/audio/ipa/uk/p36.mp3',
+      audioUkUrl: '/audio/ipa/uk/p36.wav',
       examples: [
         {
           id: 216,
@@ -1251,7 +1251,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm mũi hữu thanh. Khép chặt hai môi, hạ ngạc mềm để luồng âm thanh thoát ra qua khoang mũi.',
       audioUrl: '/audio/ipa/us/p37.wav',
       audioUsUrl: '/audio/ipa/us/p37.wav',
-      audioUkUrl: '/audio/ipa/uk/p37.mp3',
+      audioUkUrl: '/audio/ipa/uk/p37.wav',
       examples: [
         {
           id: 217,
@@ -1276,7 +1276,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm mũi hữu thanh. Đầu lưỡi chạm chân răng trên chặn miệng, đẩy luồng âm thanh rung lên mũi.',
       audioUrl: '/audio/ipa/us/p38.wav',
       audioUsUrl: '/audio/ipa/us/p38.wav',
-      audioUkUrl: '/audio/ipa/uk/p38.mp3',
+      audioUkUrl: '/audio/ipa/uk/p38.wav',
       examples: [
         {
           id: 218,
@@ -1301,7 +1301,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm mũi hữu thanh. Cuống lưỡi nâng lên chạm ngạc mềm, luồng âm thanh rung thoát ra qua đường mũi.',
       audioUrl: '/audio/ipa/us/p39.wav',
       audioUsUrl: '/audio/ipa/us/p39.wav',
-      audioUkUrl: '/audio/ipa/uk/p39.mp3',
+      audioUkUrl: '/audio/ipa/uk/p39.wav',
       examples: [
         {
           id: 219,
@@ -1326,7 +1326,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm thanh hầu vô thanh. Mở nhẹ miệng, thở ra luồng hơi ấm dứt khoát từ sâu trong lồng ngực.',
       audioUrl: '/audio/ipa/us/p40.wav',
       audioUsUrl: '/audio/ipa/us/p40.wav',
-      audioUkUrl: '/audio/ipa/uk/p40.mp3',
+      audioUkUrl: '/audio/ipa/uk/p40.wav',
       examples: [
         {
           id: 220,
@@ -1351,7 +1351,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm bên hữu thanh. Đầu lưỡi đặt chắc vào chân răng hàm trên, luồng hơi thoát ra hai bên cạnh lưỡi.',
       audioUrl: '/audio/ipa/us/p41.wav',
       audioUsUrl: '/audio/ipa/us/p41.wav',
-      audioUkUrl: '/audio/ipa/uk/p41.mp3',
+      audioUkUrl: '/audio/ipa/uk/p41.wav',
       examples: [
         {
           id: 221,
@@ -1376,7 +1376,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Phụ âm tiếp cận hữu thanh. Đầu lưỡi uốn cong nhẹ về phía sau vòm miệng (không chạm), môi hơi tròn.',
       audioUrl: '/audio/ipa/us/p42.wav',
       audioUsUrl: '/audio/ipa/us/p42.wav',
-      audioUkUrl: '/audio/ipa/uk/p42.mp3',
+      audioUkUrl: '/audio/ipa/uk/p42.wav',
       examples: [
         {
           id: 222,
@@ -1426,7 +1426,7 @@ export const standardIpaBoardData: IpaBoardData = {
       descriptionVi: 'Bán nguyên âm hữu thanh. Thân lưỡi nâng cao như âm /i:/ rồi lướt nhanh sang nguyên âm kế tiếp.',
       audioUrl: '/audio/ipa/us/p44.wav',
       audioUsUrl: '/audio/ipa/us/p44.wav',
-      audioUkUrl: '/audio/ipa/uk/p44.mp3',
+      audioUkUrl: '/audio/ipa/uk/p44.wav',
       examples: [
         {
           id: 224,

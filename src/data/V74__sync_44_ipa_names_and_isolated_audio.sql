@@ -30,7 +30,7 @@ WHERE symbol = 'uː';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm e ngắn',
     audio_male_url = '/audio/ipa/us/p05.wav',
-    audio_female_url = '/audio/ipa/uk/p05.mp3',
+    audio_female_url = '/audio/ipa/uk/p05.wav',
     pronunciation_tip_vi = 'Nguyên âm ngắn. Miệng mở rộng vừa phải, khóe miệng hơi căng sang hai bên, phát âm dứt khoát.'
 WHERE symbol = 'e';
 UPDATE ipa_phonemes
@@ -126,25 +126,25 @@ WHERE symbol = 'aʊ';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm p (bật hơi)',
     audio_male_url = '/audio/ipa/us/p21.wav',
-    audio_female_url = '/audio/ipa/uk/p21.mp3',
+    audio_female_url = '/audio/ipa/uk/p21.wav',
     pronunciation_tip_vi = 'Phụ âm bật hơi vô thanh. Khép chặt hai môi chặn luồng khí rồi bật mạnh ra ngoài, dây thanh không rung.'
 WHERE symbol = 'p';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm b',
     audio_male_url = '/audio/ipa/us/p22.wav',
-    audio_female_url = '/audio/ipa/uk/p22.mp3',
+    audio_female_url = '/audio/ipa/uk/p22.wav',
     pronunciation_tip_vi = 'Phụ âm hữu thanh. Khép hai môi chặn luồng khí rồi bật ra ngoài đồng thời làm rung dây thanh quản.'
 WHERE symbol = 'b';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm t (bật hơi)',
     audio_male_url = '/audio/ipa/us/p23.wav',
-    audio_female_url = '/audio/ipa/uk/p23.mp3',
+    audio_female_url = '/audio/ipa/uk/p23.wav',
     pronunciation_tip_vi = 'Phụ âm bật hơi vô thanh. Đầu lưỡi chạm chân răng hàm trên, bật mạnh luồng khí dứt khoát.'
 WHERE symbol = 't';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm d',
     audio_male_url = '/audio/ipa/us/p24.wav',
-    audio_female_url = '/audio/ipa/uk/p24.mp3',
+    audio_female_url = '/audio/ipa/uk/p24.wav',
     pronunciation_tip_vi = 'Phụ âm hữu thanh. Đầu lưỡi chạm chân răng trên, bật luồng hơi kết hợp rung dây thanh quản.'
 WHERE symbol = 'd';
 UPDATE ipa_phonemes
@@ -162,97 +162,97 @@ WHERE symbol = 'dʒ';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm k (bật hơi)',
     audio_male_url = '/audio/ipa/us/p27.wav',
-    audio_female_url = '/audio/ipa/uk/p27.mp3',
+    audio_female_url = '/audio/ipa/uk/p27.wav',
     pronunciation_tip_vi = 'Phụ âm vô thanh. Cuống lưỡi nâng lên chạm ngạc mềm chặn hơi rồi bật dứt khoát ra ngoài.'
 WHERE symbol = 'k';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm g',
     audio_male_url = '/audio/ipa/us/p28.wav',
-    audio_female_url = '/audio/ipa/uk/p28.mp3',
+    audio_female_url = '/audio/ipa/uk/p28.wav',
     pronunciation_tip_vi = 'Phụ âm hữu thanh. Cuống lưỡi chạm ngạc mềm bật hơi có rung dây thanh quản rõ rệt.'
 WHERE symbol = 'ɡ';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm f (ph)',
     audio_male_url = '/audio/ipa/us/p29.wav',
-    audio_female_url = '/audio/ipa/uk/p29.mp3',
+    audio_female_url = '/audio/ipa/uk/p29.wav',
     pronunciation_tip_vi = 'Phụ âm răng môi vô thanh. Răng trên chạm nhẹ môi dưới, đẩy luồng hơi xát qua kẽ răng.'
 WHERE symbol = 'f';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm v',
     audio_male_url = '/audio/ipa/us/p30.wav',
-    audio_female_url = '/audio/ipa/uk/p30.mp3',
+    audio_female_url = '/audio/ipa/uk/p30.wav',
     pronunciation_tip_vi = 'Phụ âm răng môi hữu thanh. Răng trên chạm môi dưới, luồng hơi thoát ra kèm rung cổ họng.'
 WHERE symbol = 'v';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm th (thổi gió/không rung)',
     audio_male_url = '/audio/ipa/us/p31.wav',
-    audio_female_url = '/audio/ipa/uk/p31.mp3',
+    audio_female_url = '/audio/ipa/uk/p31.wav',
     pronunciation_tip_vi = 'Phụ âm vô thanh. Đặt đầu lưỡi nhẹ giữa hai hàm răng, đẩy hơi qua kẽ răng, không rung cổ.'
 WHERE symbol = 'θ';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm th (rung lưỡi)',
     audio_male_url = '/audio/ipa/us/p32.wav',
-    audio_female_url = '/audio/ipa/uk/p32.mp3',
+    audio_female_url = '/audio/ipa/uk/p32.wav',
     pronunciation_tip_vi = 'Phụ âm hữu thanh. Đầu lưỡi giữa hai hàm răng, đẩy luồng hơi kèm rung mạnh dây thanh quản.'
 WHERE symbol = 'ð';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm s (xì hơi nhẹ)',
     audio_male_url = '/audio/ipa/us/p33.wav',
-    audio_female_url = '/audio/ipa/uk/p33.mp3',
+    audio_female_url = '/audio/ipa/uk/p33.wav',
     pronunciation_tip_vi = 'Phụ âm xát vô thanh. Khép nhẹ hai hàm răng, đầu lưỡi gần chân răng trên, đẩy luồng hơi xì nhẹ.'
 WHERE symbol = 's';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm z (rung)',
     audio_male_url = '/audio/ipa/us/p34.wav',
-    audio_female_url = '/audio/ipa/uk/p34.mp3',
+    audio_female_url = '/audio/ipa/uk/p34.wav',
     pronunciation_tip_vi = 'Phụ âm xát hữu thanh. Vị trí môi răng tương tự âm /s/ nhưng rung rõ rệt dây thanh quản.'
 WHERE symbol = 'z';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm sh (nặng, chu môi)',
     audio_male_url = '/audio/ipa/us/p35.wav',
-    audio_female_url = '/audio/ipa/uk/p35.mp3',
+    audio_female_url = '/audio/ipa/uk/p35.wav',
     pronunciation_tip_vi = 'Phụ âm vô thanh. Môi hơi chu tròn về trước, thân lưỡi nâng lên ngạc cứng, đẩy luồng hơi xì mạnh.'
 WHERE symbol = 'ʃ';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm zh (gi nhẹ/rung)',
     audio_male_url = '/audio/ipa/us/p36.wav',
-    audio_female_url = '/audio/ipa/uk/p36.mp3',
+    audio_female_url = '/audio/ipa/uk/p36.wav',
     pronunciation_tip_vi = 'Phụ âm hữu thanh. Khẩu hình chu môi giống âm /ʃ/ nhưng phát ra âm rung dây thanh quản.'
 WHERE symbol = 'ʒ';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm m',
     audio_male_url = '/audio/ipa/us/p37.wav',
-    audio_female_url = '/audio/ipa/uk/p37.mp3',
+    audio_female_url = '/audio/ipa/uk/p37.wav',
     pronunciation_tip_vi = 'Phụ âm mũi hữu thanh. Khép chặt hai môi, hạ ngạc mềm để luồng âm thanh thoát ra qua khoang mũi.'
 WHERE symbol = 'm';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm n',
     audio_male_url = '/audio/ipa/us/p38.wav',
-    audio_female_url = '/audio/ipa/uk/p38.mp3',
+    audio_female_url = '/audio/ipa/uk/p38.wav',
     pronunciation_tip_vi = 'Phụ âm mũi hữu thanh. Đầu lưỡi chạm chân răng trên chặn miệng, đẩy luồng âm thanh rung lên mũi.'
 WHERE symbol = 'n';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm ng',
     audio_male_url = '/audio/ipa/us/p39.wav',
-    audio_female_url = '/audio/ipa/uk/p39.mp3',
+    audio_female_url = '/audio/ipa/uk/p39.wav',
     pronunciation_tip_vi = 'Phụ âm mũi hữu thanh. Cuống lưỡi nâng lên chạm ngạc mềm, luồng âm thanh rung thoát ra qua đường mũi.'
 WHERE symbol = 'ŋ';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm h',
     audio_male_url = '/audio/ipa/us/p40.wav',
-    audio_female_url = '/audio/ipa/uk/p40.mp3',
+    audio_female_url = '/audio/ipa/uk/p40.wav',
     pronunciation_tip_vi = 'Phụ âm thanh hầu vô thanh. Mở nhẹ miệng, thở ra luồng hơi ấm dứt khoát từ sâu trong lồng ngực.'
 WHERE symbol = 'h';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm l (uốn lưỡi)',
     audio_male_url = '/audio/ipa/us/p41.wav',
-    audio_female_url = '/audio/ipa/uk/p41.mp3',
+    audio_female_url = '/audio/ipa/uk/p41.wav',
     pronunciation_tip_vi = 'Phụ âm bên hữu thanh. Đầu lưỡi đặt chắc vào chân răng hàm trên, luồng hơi thoát ra hai bên cạnh lưỡi.'
 WHERE symbol = 'l';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm r',
     audio_male_url = '/audio/ipa/us/p42.wav',
-    audio_female_url = '/audio/ipa/uk/p42.mp3',
+    audio_female_url = '/audio/ipa/uk/p42.wav',
     pronunciation_tip_vi = 'Phụ âm tiếp cận hữu thanh. Đầu lưỡi uốn cong nhẹ về phía sau vòm miệng (không chạm), môi hơi tròn.'
 WHERE symbol = 'r';
 UPDATE ipa_phonemes
@@ -264,6 +264,6 @@ WHERE symbol = 'w';
 UPDATE ipa_phonemes
 SET name_vi = 'Âm y (d-i)',
     audio_male_url = '/audio/ipa/us/p44.wav',
-    audio_female_url = '/audio/ipa/uk/p44.mp3',
+    audio_female_url = '/audio/ipa/uk/p44.wav',
     pronunciation_tip_vi = 'Bán nguyên âm hữu thanh. Thân lưỡi nâng cao như âm /i:/ rồi lướt nhanh sang nguyên âm kế tiếp.'
 WHERE symbol = 'j';

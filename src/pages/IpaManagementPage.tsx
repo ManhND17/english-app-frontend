@@ -152,41 +152,98 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
     }
   }, [loadData])
 
-  // 2. Trình phát âm thanh (Audio URL + Web Speech API fallback)
+  // 2. Trình phát âm thanh (Audio URL + Backup Stream + Web Speech API fallback)
   const playSound = useCallback(
-    (id: string, audioUrl?: string | null, fallbackWord?: string, accent: 'en-US' | 'en-GB' = 'en-US') => {
+    (
+      id: string,
+      audioUrl?: string | null,
+      backupOrWord?: string | null,
+      fallbackWordOrAccent?: string,
+      maybeAccent: 'en-US' | 'en-GB' = 'en-US'
+    ) => {
       if (audioRef.current) {
         audioRef.current.pause()
         audioRef.current.currentTime = 0
       }
 
-      if (audioUrl) {
-        const audio = new Audio(audioUrl)
+      let backupUrl: string | null = null
+      let word: string | undefined = undefined
+      let accent: 'en-US' | 'en-GB' = 'en-US'
+
+      if (
+        backupOrWord &&
+        (backupOrWord.startsWith('http://') ||
+          backupOrWord.startsWith('https://') ||
+          backupOrWord.startsWith('/'))
+      ) {
+        backupUrl = backupOrWord
+        word = fallbackWordOrAccent
+        accent = maybeAccent
+      } else {
+        word = backupOrWord || undefined
+        if (fallbackWordOrAccent === 'en-GB' || fallbackWordOrAccent === 'en-US') {
+          accent = fallbackWordOrAccent
+        }
+      }
+
+      const isPhonemeSymbol = (w?: string) =>
+        !w || w.length <= 2 || /[\/ːɪʊəɜɔæʌɑɒθðʃʒŋɡ]/.test(w)
+
+      const tryFallback = () => {
+        // 1. Thử phát backupUrl (ví dụ Azure TTS stream) nếu link chính lỗi
+        if (backupUrl && backupUrl !== audioUrl) {
+          const backupAudio = new Audio(backupUrl)
+          audioRef.current = backupAudio
+          backupAudio
+            .play()
+            .then(() => {
+              backupAudio.onended = () => setPlayingId(null)
+              backupAudio.onerror = () => setPlayingId(null)
+            })
+            .catch(() => {
+              // 2. Fallback sang Web Speech API nếu là TỪ TIẾNG ANH (không phát ký tự IPA đơn lẻ)
+              if (word && !isPhonemeSymbol(word) && 'speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(word)
+                utterance.lang = accent
+                utterance.rate = 0.85
+                utterance.onend = () => setPlayingId(null)
+                window.speechSynthesis.speak(utterance)
+              } else {
+                setPlayingId(null)
+              }
+            })
+          return
+        }
+
+        // 2. Fallback sang Web Speech API nếu là TỪ TIẾNG ANH (không phát ký tự IPA đơn lẻ)
+        if (word && !isPhonemeSymbol(word) && 'speechSynthesis' in window) {
+          const utterance = new SpeechSynthesisUtterance(word)
+          utterance.lang = accent
+          utterance.rate = 0.85
+          utterance.onend = () => setPlayingId(null)
+          window.speechSynthesis.speak(utterance)
+        } else {
+          setPlayingId(null)
+        }
+      }
+
+      const primaryUrl = audioUrl || backupUrl
+      if (primaryUrl) {
+        const audio = new Audio(primaryUrl)
         audioRef.current = audio
         setPlayingId(id)
 
-        audio.play().catch(() => {
-          // Fallback sang Web Speech API nếu link audio bị lỗi mạng hoặc 404
-          if (fallbackWord && 'speechSynthesis' in window) {
-            const utterance = new SpeechSynthesisUtterance(fallbackWord)
-            utterance.lang = accent
-            utterance.rate = 0.85
-            utterance.onend = () => setPlayingId(null)
-            window.speechSynthesis.speak(utterance)
-          } else {
-            setPlayingId(null)
-          }
-        })
-
-        audio.onended = () => setPlayingId(null)
-        audio.onerror = () => setPlayingId(null)
-      } else if (fallbackWord && 'speechSynthesis' in window) {
-        setPlayingId(id)
-        const utterance = new SpeechSynthesisUtterance(fallbackWord)
-        utterance.lang = accent
-        utterance.rate = 0.85
-        utterance.onend = () => setPlayingId(null)
-        window.speechSynthesis.speak(utterance)
+        audio
+          .play()
+          .then(() => {
+            audio.onended = () => setPlayingId(null)
+            audio.onerror = () => tryFallback()
+          })
+          .catch(() => {
+            tryFallback()
+          })
+      } else {
+        tryFallback()
       }
     },
     []
@@ -719,7 +776,13 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                         title={`Nghe âm /${p.symbol}/ giọng Mỹ (US)`}
                         onClick={(e) => {
                           e.stopPropagation()
-                          playSound(`p-us-${p.id}`, p.audioUsUrl || p.audioUrl, p.symbol, 'en-US')
+                          playSound(
+                            `p-us-${p.id}`,
+                            p.audioUsUrl || p.audioUrl,
+                            ipaService.getPhonemeTtsStreamUrl(p.symbol, 'MALE'),
+                            firstExample?.word,
+                            'en-US'
+                          )
                         }}
                       >
                         <Volume2 size={11} />
@@ -731,7 +794,13 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                         title={`Nghe âm /${p.symbol}/ giọng Anh (UK)`}
                         onClick={(e) => {
                           e.stopPropagation()
-                          playSound(`p-uk-${p.id}`, p.audioUkUrl || p.audioUrl, p.symbol, 'en-GB')
+                          playSound(
+                            `p-uk-${p.id}`,
+                            p.audioUkUrl || p.audioUrl,
+                            ipaService.getPhonemeTtsStreamUrl(p.symbol, 'FEMALE'),
+                            firstExample?.word,
+                            'en-GB'
+                          )
                         }}
                       >
                         <Volume2 size={11} />
@@ -750,6 +819,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                             playSound(
                               `p-w-${p.id}`,
                               firstExample.audioUsUrl || firstExample.audioUrl,
+                              firstExample.ttsUrl,
                               firstExample.word,
                               'en-US'
                             )
@@ -790,7 +860,13 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                         title={`Nghe âm /${p.symbol}/ giọng Mỹ (US)`}
                         onClick={(e) => {
                           e.stopPropagation()
-                          playSound(`p-us-${p.id}`, p.audioUsUrl || p.audioUrl, p.symbol, 'en-US')
+                          playSound(
+                            `p-us-${p.id}`,
+                            p.audioUsUrl || p.audioUrl,
+                            ipaService.getPhonemeTtsStreamUrl(p.symbol, 'MALE'),
+                            firstExample?.word,
+                            'en-US'
+                          )
                         }}
                       >
                         <Volume2 size={11} />
@@ -802,7 +878,13 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                         title={`Nghe âm /${p.symbol}/ giọng Anh (UK)`}
                         onClick={(e) => {
                           e.stopPropagation()
-                          playSound(`p-uk-${p.id}`, p.audioUkUrl || p.audioUrl, p.symbol, 'en-GB')
+                          playSound(
+                            `p-uk-${p.id}`,
+                            p.audioUkUrl || p.audioUrl,
+                            ipaService.getPhonemeTtsStreamUrl(p.symbol, 'FEMALE'),
+                            firstExample?.word,
+                            'en-GB'
+                          )
                         }}
                       >
                         <Volume2 size={11} />
@@ -821,6 +903,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                             playSound(
                               `p-w-${p.id}`,
                               firstExample.audioUsUrl || firstExample.audioUrl,
+                              firstExample.ttsUrl,
                               firstExample.word,
                               'en-US'
                             )
@@ -868,7 +951,13 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                         title={`Nghe âm /${p.symbol}/ giọng Mỹ (US)`}
                         onClick={(e) => {
                           e.stopPropagation()
-                          playSound(`p-us-${p.id}`, p.audioUsUrl || p.audioUrl, p.symbol, 'en-US')
+                          playSound(
+                            `p-us-${p.id}`,
+                            p.audioUsUrl || p.audioUrl,
+                            ipaService.getPhonemeTtsStreamUrl(p.symbol, 'MALE'),
+                            firstExample?.word,
+                            'en-US'
+                          )
                         }}
                       >
                         <Volume2 size={11} />
@@ -880,7 +969,13 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                         title={`Nghe âm /${p.symbol}/ giọng Anh (UK)`}
                         onClick={(e) => {
                           e.stopPropagation()
-                          playSound(`p-uk-${p.id}`, p.audioUkUrl || p.audioUrl, p.symbol, 'en-GB')
+                          playSound(
+                            `p-uk-${p.id}`,
+                            p.audioUkUrl || p.audioUrl,
+                            ipaService.getPhonemeTtsStreamUrl(p.symbol, 'FEMALE'),
+                            firstExample?.word,
+                            'en-GB'
+                          )
                         }}
                       >
                         <Volume2 size={11} />
@@ -899,6 +994,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                             playSound(
                               `p-w-${p.id}`,
                               firstExample.audioUsUrl || firstExample.audioUrl,
+                              firstExample.ttsUrl,
                               firstExample.word,
                               'en-US'
                             )
@@ -1150,7 +1246,8 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                       playSound(
                         `drawer-sound-us-${selectedPhoneme.id}`,
                         selectedPhoneme.audioUsUrl || selectedPhoneme.audioUrl,
-                        selectedPhoneme.symbol,
+                        ipaService.getPhonemeTtsStreamUrl(selectedPhoneme.symbol, 'MALE'),
+                        selectedPhoneme.examples?.[0]?.word,
                         'en-US'
                       )
                     }
@@ -1168,7 +1265,8 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                       playSound(
                         `drawer-sound-uk-${selectedPhoneme.id}`,
                         selectedPhoneme.audioUkUrl || selectedPhoneme.audioUrl,
-                        selectedPhoneme.symbol,
+                        ipaService.getPhonemeTtsStreamUrl(selectedPhoneme.symbol, 'FEMALE'),
+                        selectedPhoneme.examples?.[0]?.word,
                         'en-GB'
                       )
                     }
@@ -1233,7 +1331,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                             className={`ipa-audio-tag-btn ipa-audio-tag-btn--us ${isPlayingUs ? 'playing' : ''}`}
                             title={`Nghe phát âm "${ex.word}" giọng Mỹ (US)`}
                             onClick={() =>
-                              playSound(`word-us-${ex.id}`, ex.audioUsUrl || ex.audioUrl, ex.word, 'en-US')
+                              playSound(`word-us-${ex.id}`, ex.audioUsUrl || ex.audioUrl, ex.ttsUrl, ex.word, 'en-US')
                             }
                           >
                             <Volume2 size={11} />
@@ -1244,7 +1342,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                             className={`ipa-audio-tag-btn ipa-audio-tag-btn--uk ${isPlayingUk ? 'playing' : ''}`}
                             title={`Nghe phát âm "${ex.word}" giọng Anh (UK)`}
                             onClick={() =>
-                              playSound(`word-uk-${ex.id}`, ex.audioUkUrl || ex.audioUrl, ex.word, 'en-GB')
+                              playSound(`word-uk-${ex.id}`, ex.audioUkUrl || ex.audioUrl, ex.ttsUrl, ex.word, 'en-GB')
                             }
                           >
                             <Volume2 size={11} />
