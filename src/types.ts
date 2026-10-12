@@ -145,20 +145,36 @@ export type NavItem = { label: string; icon: string; path: string; roles?: Role[
 // ==========================================
 // Phase 4: IPA Phonetics & Azure TTS Media
 // ==========================================
-export type PhonemeType = 'MONOPHTHONG' | 'DIPHTHONG' | 'CONSONANT'
+export type PhonemeType = 'MONOPHTHONG' | 'DIPHTHONG' | 'CONSONANT' | 'VOWEL_MONO' | 'VOWEL_DIPH'
+
+export type BackendPhonemeType = 'VOWEL_MONO' | 'VOWEL_DIPH' | 'CONSONANT' | 'SPECIAL'
+
+export type PronunciationRuleCategory =
+  | 'WORD_STRESS'
+  | 'LINKING_SOUNDS'
+  | 'ENDING_SOUNDS'
+  | 'CONSONANT_CLUSTERS'
+  | 'INTONATION'
 
 export interface PhonemeWordExample {
   id: number
   phonemeId?: number
   word: string
   ipa: string
+  ipaTranscription?: string
   meaningVi?: string
   audioUrl?: string | null
+  audioUsUrl?: string | null
+  audioUkUrl?: string | null
+  ttsUrl?: string | null
+  imageUrl?: string | null
   targetLetterPosition?: string
 }
 
 export interface MinimalPair {
   id: number
+  title?: string
+  description?: string
   phoneme1Id?: number
   phoneme2Id?: number
   phoneme1Symbol?: string
@@ -166,9 +182,13 @@ export interface MinimalPair {
   word1: string
   ipa1: string
   audio1Url?: string | null
+  audio1UsUrl?: string | null
+  audio1UkUrl?: string | null
   word2: string
   ipa2: string
   audio2Url?: string | null
+  audio2UsUrl?: string | null
+  audio2UkUrl?: string | null
   noteVi?: string
 }
 
@@ -181,8 +201,13 @@ export interface PhonemeRuleExample {
 export interface PhonemeRule {
   id: number
   title: string
+  titleVi?: string
   category?: string
+  summaryVi?: string
   contentVi: string
+  contentMarkdown?: string
+  orderIndex?: number
+  isActive?: boolean
   examples?: PhonemeRuleExample[]
 }
 
@@ -191,9 +216,16 @@ export interface Phoneme {
   symbol: string
   type: PhonemeType
   name?: string
+  nameVi?: string // Tên tiếng Việt thân thiện: "Âm i dài", "Âm a bẹt", v.v.
   descriptionVi?: string
   mouthShapeUrl?: string | null
-  audioUrl?: string | null
+  videoMouthUrl?: string | null
+  cefrIntroLevel?: CefrLevel | string
+  isCommonVnError?: boolean
+  pronunciationTipVi?: string
+  audioUrl?: string | null // Audio phát âm riêng của âm (fallback chung)
+  audioUsUrl?: string | null // Audio phát âm riêng của âm - Giọng Mỹ
+  audioUkUrl?: string | null // Audio phát âm riêng của âm - Giọng Anh
   voiced?: boolean // Cho phụ âm: true = Hữu thanh, false = Vô thanh
   examples?: PhonemeWordExample[]
   createdAt?: string

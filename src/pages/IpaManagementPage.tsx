@@ -50,11 +50,13 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
   // Modal Sửa Phoneme (Khẩu hình & Mô tả)
   const [isEditPhonemeOpen, setIsEditPhonemeOpen] = useState(false)
   const [phonemeForm, setPhonemeForm] = useState<{
+    nameVi: string
     name: string
     descriptionVi: string
     voiced: boolean
-    audioUrl: string
-  }>({ name: '', descriptionVi: '', voiced: false, audioUrl: '' })
+    audioUsUrl: string
+    audioUkUrl: string
+  }>({ nameVi: '', name: '', descriptionVi: '', voiced: false, audioUsUrl: '', audioUkUrl: '' })
   const [savingPhoneme, setSavingPhoneme] = useState(false)
 
   // Modal Thêm / Sửa từ ví dụ của Phoneme
@@ -64,8 +66,9 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
     word: string
     ipa: string
     meaningVi: string
-    audioUrl: string
-  }>({ word: '', ipa: '', meaningVi: '', audioUrl: '' })
+    audioUsUrl: string
+    audioUkUrl: string
+  }>({ word: '', ipa: '', meaningVi: '', audioUsUrl: '', audioUkUrl: '' })
   const [savingWord, setSavingWord] = useState(false)
   const [deletingWord, setDeletingWord] = useState<PhonemeWordExample | null>(null)
 
@@ -77,20 +80,24 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
     phoneme2Symbol: string
     word1: string
     ipa1: string
-    audio1Url: string
+    audio1UsUrl: string
+    audio1UkUrl: string
     word2: string
     ipa2: string
-    audio2Url: string
+    audio2UsUrl: string
+    audio2UkUrl: string
     noteVi: string
   }>({
     phoneme1Symbol: '',
     phoneme2Symbol: '',
     word1: '',
     ipa1: '',
-    audio1Url: '',
+    audio1UsUrl: '',
+    audio1UkUrl: '',
     word2: '',
     ipa2: '',
-    audio2Url: '',
+    audio2UsUrl: '',
+    audio2UkUrl: '',
     noteVi: '',
   })
   const [savingPair, setSavingPair] = useState(false)
@@ -131,42 +138,64 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
     loadData()
   }, [loadData])
 
-  // 2. Trình phát âm thanh (Audio + Web Speech API fallback)
-  const playSound = useCallback((id: string, audioUrl?: string | null, fallbackWord?: string) => {
-    if (audioRef.current) {
-      audioRef.current.pause()
-      audioRef.current.currentTime = 0
+  const handleResetDefault = useCallback(() => {
+    if (
+      window.confirm(
+        'Bạn có muốn đồng bộ và tải lại bảng 44 âm IPA về bộ dữ liệu chuẩn quốc tế của hệ thống không?'
+      )
+    ) {
+      const fresh = ipaService.resetToStandardData()
+      setBoardData(fresh)
+      if (selectedPhoneme) {
+        const found =
+          fresh.monophthongs.find((p) => p.id === selectedPhoneme.id) ||
+          fresh.diphthongs.find((p) => p.id === selectedPhoneme.id) ||
+          fresh.consonants.find((p) => p.id === selectedPhoneme.id)
+        if (found) setSelectedPhoneme(found)
+      }
+      setNotice('Đã đồng bộ thành công dữ liệu bảng 44 âm IPA theo chuẩn quốc tế!')
     }
+  }, [selectedPhoneme])
 
-    if (audioUrl) {
-      const audio = new Audio(audioUrl)
-      audioRef.current = audio
-      setPlayingId(id)
+  // 2. Trình phát âm thanh (Audio URL + Web Speech API fallback)
+  const playSound = useCallback(
+    (id: string, audioUrl?: string | null, fallbackWord?: string, accent: 'en-US' | 'en-GB' = 'en-US') => {
+      if (audioRef.current) {
+        audioRef.current.pause()
+        audioRef.current.currentTime = 0
+      }
 
-      audio.play().catch(() => {
-        // Fallback sang Web Speech API nếu link audio bị lỗi CORS hoặc 404
-        if (fallbackWord && 'speechSynthesis' in window) {
-          const utterance = new SpeechSynthesisUtterance(fallbackWord)
-          utterance.lang = 'en-US'
-          utterance.rate = 0.85
-          utterance.onend = () => setPlayingId(null)
-          window.speechSynthesis.speak(utterance)
-        } else {
-          setPlayingId(null)
-        }
-      })
+      if (audioUrl) {
+        const audio = new Audio(audioUrl)
+        audioRef.current = audio
+        setPlayingId(id)
 
-      audio.onended = () => setPlayingId(null)
-      audio.onerror = () => setPlayingId(null)
-    } else if (fallbackWord && 'speechSynthesis' in window) {
-      setPlayingId(id)
-      const utterance = new SpeechSynthesisUtterance(fallbackWord)
-      utterance.lang = 'en-US'
-      utterance.rate = 0.85
-      utterance.onend = () => setPlayingId(null)
-      window.speechSynthesis.speak(utterance)
-    }
-  }, [])
+        audio.play().catch(() => {
+          // Fallback sang Web Speech API nếu link audio bị lỗi mạng hoặc 404
+          if (fallbackWord && 'speechSynthesis' in window) {
+            const utterance = new SpeechSynthesisUtterance(fallbackWord)
+            utterance.lang = accent
+            utterance.rate = 0.85
+            utterance.onend = () => setPlayingId(null)
+            window.speechSynthesis.speak(utterance)
+          } else {
+            setPlayingId(null)
+          }
+        })
+
+        audio.onended = () => setPlayingId(null)
+        audio.onerror = () => setPlayingId(null)
+      } else if (fallbackWord && 'speechSynthesis' in window) {
+        setPlayingId(id)
+        const utterance = new SpeechSynthesisUtterance(fallbackWord)
+        utterance.lang = accent
+        utterance.rate = 0.85
+        utterance.onend = () => setPlayingId(null)
+        window.speechSynthesis.speak(utterance)
+      }
+    },
+    []
+  )
 
   // 3. Lọc danh sách theo từ khóa tìm kiếm
   const filterPhonemes = useCallback((list: Phoneme[], query: string) => {
@@ -176,6 +205,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
       (p) =>
         p.symbol.toLowerCase().includes(q) ||
         p.name?.toLowerCase().includes(q) ||
+        p.nameVi?.toLowerCase().includes(q) ||
         p.examples?.some((ex) => ex.word.toLowerCase().includes(q) || ex.ipa.toLowerCase().includes(q))
     )
   }, [])
@@ -194,9 +224,15 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
   )
 
   // 4. Quản lý Drawer chi tiết Phoneme
-  const openDetailDrawer = (p: Phoneme) => {
+  const openDetailDrawer = useCallback(async (p: Phoneme) => {
     setSelectedPhoneme(p)
-  }
+    try {
+      const detail = await ipaService.getPhonemeDetail(p.id)
+      setSelectedPhoneme((prev) => (prev && prev.id === p.id ? { ...prev, ...detail } : prev))
+    } catch {
+      // Giữ nguyên p từ danh sách nếu backend offline
+    }
+  }, [])
 
   const closeDetailDrawer = () => {
     setSelectedPhoneme(null)
@@ -206,10 +242,12 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
   const openEditPhoneme = (p: Phoneme) => {
     setSelectedPhoneme(p)
     setPhonemeForm({
+      nameVi: p.nameVi || '',
       name: p.name || '',
       descriptionVi: p.descriptionVi || '',
       voiced: Boolean(p.voiced),
-      audioUrl: p.audioUrl || '',
+      audioUsUrl: p.audioUsUrl || p.audioUrl || '',
+      audioUkUrl: p.audioUkUrl || '',
     })
     setIsEditPhonemeOpen(true)
   }
@@ -220,12 +258,16 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
     setSavingPhoneme(true)
     setError('')
     try {
-      await ipaService.updatePhoneme(selectedPhoneme.id, phonemeForm)
+      const payload: Partial<Phoneme> = {
+        ...phonemeForm,
+        audioUrl: phonemeForm.audioUsUrl || phonemeForm.audioUkUrl || '',
+      }
+      const updated = await ipaService.updatePhoneme(selectedPhoneme.id, payload)
       setNotice(`Đã cập nhật thông tin âm /${selectedPhoneme.symbol}/ thành công!`)
 
       // Cập nhật state cục bộ
       const updateList = (arr: Phoneme[]) =>
-        arr.map((item) => (item.id === selectedPhoneme.id ? { ...item, ...phonemeForm } : item))
+        arr.map((item) => (item.id === selectedPhoneme.id ? { ...item, ...payload, ...updated } : item))
 
       setBoardData((prev) => ({
         monophthongs: updateList(prev.monophthongs),
@@ -233,10 +275,10 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
         consonants: updateList(prev.consonants),
       }))
 
-      setSelectedPhoneme((prev) => (prev ? { ...prev, ...phonemeForm } : null))
+      setSelectedPhoneme((prev) => (prev ? { ...prev, ...payload, ...updated } : null))
       setIsEditPhonemeOpen(false)
-    } catch {
-      setError('Lỗi khi cập nhật thông tin âm IPA. Vui lòng thử lại.')
+    } catch (err: any) {
+      setError(err?.message || 'Lỗi khi cập nhật thông tin âm IPA. Vui lòng thử lại.')
     } finally {
       setSavingPhoneme(false)
     }
@@ -245,7 +287,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
   // 6. Xử lý Thêm / Sửa / Xóa từ ví dụ cho Phoneme
   const openAddWord = () => {
     setEditingWord(null)
-    setWordForm({ word: '', ipa: '', meaningVi: '', audioUrl: '' })
+    setWordForm({ word: '', ipa: '', meaningVi: '', audioUsUrl: '', audioUkUrl: '' })
     setIsWordModalOpen(true)
   }
 
@@ -255,7 +297,8 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
       word: w.word,
       ipa: w.ipa,
       meaningVi: w.meaningVi || '',
-      audioUrl: w.audioUrl || '',
+      audioUsUrl: w.audioUsUrl || w.audioUrl || '',
+      audioUkUrl: w.audioUkUrl || '',
     })
     setIsWordModalOpen(true)
   }
@@ -266,18 +309,26 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
     setSavingWord(true)
     setError('')
     try {
+      const payload: Partial<PhonemeWordExample> = {
+        ...wordForm,
+        audioUrl: wordForm.audioUsUrl || wordForm.audioUkUrl || '',
+      }
+
       if (editingWord) {
-        await ipaService.updateExampleWord(selectedPhoneme.id, editingWord.id, wordForm)
+        await ipaService.updateExampleWord(selectedPhoneme.id, editingWord.id, payload)
         setNotice(`Đã cập nhật từ ví dụ "${wordForm.word}"!`)
       } else {
-        await ipaService.addExampleWord(selectedPhoneme.id, wordForm)
+        await ipaService.addExampleWord(selectedPhoneme.id, payload as Omit<PhonemeWordExample, 'id'>)
         setNotice(`Đã thêm từ ví dụ "${wordForm.word}" cho âm /${selectedPhoneme.symbol}/!`)
       }
 
       // Cập nhật lại list
       const updatedExamples = editingWord
-        ? (selectedPhoneme.examples || []).map((ex) => (ex.id === editingWord.id ? { ...ex, ...wordForm } : ex))
-        : [...(selectedPhoneme.examples || []), { id: Date.now(), phonemeId: selectedPhoneme.id, ...wordForm }]
+        ? (selectedPhoneme.examples || []).map((ex) => (ex.id === editingWord.id ? { ...ex, ...payload } : ex))
+        : [
+            ...(selectedPhoneme.examples || []),
+            { id: Date.now(), phonemeId: selectedPhoneme.id, ...payload } as PhonemeWordExample,
+          ]
 
       const updateList = (arr: Phoneme[]) =>
         arr.map((item) => (item.id === selectedPhoneme.id ? { ...item, examples: updatedExamples } : item))
@@ -290,8 +341,8 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
 
       setSelectedPhoneme((prev) => (prev ? { ...prev, examples: updatedExamples } : null))
       setIsWordModalOpen(false)
-    } catch {
-      setError('Lỗi khi lưu từ ví dụ. Vui lòng thử lại.')
+    } catch (err: any) {
+      setError(err?.message || 'Lỗi khi lưu từ ví dụ lên máy chủ. Vui lòng thử lại.')
     } finally {
       setSavingWord(false)
     }
@@ -316,8 +367,8 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
 
       setSelectedPhoneme((prev) => (prev ? { ...prev, examples: updatedExamples } : null))
       setDeletingWord(null)
-    } catch {
-      setError('Lỗi khi xóa từ ví dụ.')
+    } catch (err: any) {
+      setError(err?.message || 'Lỗi khi xóa từ ví dụ trên máy chủ.')
     }
   }
 
@@ -329,10 +380,12 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
       phoneme2Symbol: 'ɪ',
       word1: '',
       ipa1: '',
-      audio1Url: '',
+      audio1UsUrl: '',
+      audio1UkUrl: '',
       word2: '',
       ipa2: '',
-      audio2Url: '',
+      audio2UsUrl: '',
+      audio2UkUrl: '',
       noteVi: '',
     })
     setIsPairModalOpen(true)
@@ -345,10 +398,12 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
       phoneme2Symbol: pair.phoneme2Symbol || '',
       word1: pair.word1,
       ipa1: pair.ipa1,
-      audio1Url: pair.audio1Url || '',
+      audio1UsUrl: pair.audio1UsUrl || pair.audio1Url || '',
+      audio1UkUrl: pair.audio1UkUrl || '',
       word2: pair.word2,
       ipa2: pair.ipa2,
-      audio2Url: pair.audio2Url || '',
+      audio2UsUrl: pair.audio2UsUrl || pair.audio2Url || '',
+      audio2UkUrl: pair.audio2UkUrl || '',
       noteVi: pair.noteVi || '',
     })
     setIsPairModalOpen(true)
@@ -359,18 +414,23 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
     setSavingPair(true)
     setError('')
     try {
+      const payload: Partial<MinimalPair> = {
+        ...pairForm,
+        audio1Url: pairForm.audio1UsUrl || pairForm.audio1UkUrl || '',
+        audio2Url: pairForm.audio2UsUrl || pairForm.audio2UkUrl || '',
+      }
       if (editingPair) {
-        await ipaService.updateMinimalPair(editingPair.id, pairForm)
-        setNotice(`Đã cập nhật cặp âm "${pairForm.word1} - ${pairForm.word2}"!`)
-        setMinimalPairs((prev) => prev.map((p) => (p.id === editingPair.id ? { ...p, ...pairForm } : p)))
+        const updated = await ipaService.updateMinimalPair(editingPair.id, payload)
+        setNotice(`Đã cập nhật cặp âm "${pairForm.word1} - ${pairForm.word2}" thành công!`)
+        setMinimalPairs((prev) => prev.map((p) => (p.id === editingPair.id ? { ...p, ...payload, ...updated } : p)))
       } else {
-        await ipaService.createMinimalPair(pairForm)
-        setNotice(`Đã thêm cặp âm mới "${pairForm.word1} - ${pairForm.word2}"!`)
-        setMinimalPairs((prev) => [{ id: Date.now(), ...pairForm }, ...prev])
+        const created = await ipaService.createMinimalPair(payload as Omit<MinimalPair, 'id'>)
+        setNotice(`Đã thêm cặp âm mới "${pairForm.word1} - ${pairForm.word2}" thành công!`)
+        setMinimalPairs((prev) => [created, ...prev])
       }
       setIsPairModalOpen(false)
-    } catch {
-      setError('Lỗi khi lưu cặp âm tối thiểu.')
+    } catch (err: any) {
+      setError(err?.message || 'Lỗi khi lưu cặp âm tối thiểu lên máy chủ.')
     } finally {
       setSavingPair(false)
     }
@@ -380,11 +440,11 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
     if (!deletingPair) return
     try {
       await ipaService.deleteMinimalPair(deletingPair.id)
-      setNotice(`Đã xóa cặp âm "${deletingPair.word1} - ${deletingPair.word2}"!`)
+      setNotice(`Đã xóa cặp âm "${deletingPair.word1} - ${deletingPair.word2}" thành công!`)
       setMinimalPairs((prev) => prev.filter((p) => p.id !== deletingPair.id))
       setDeletingPair(null)
-    } catch {
-      setError('Lỗi khi xóa cặp âm.')
+    } catch (err: any) {
+      setError(err?.message || 'Lỗi khi xóa cặp âm trên máy chủ.')
     }
   }
 
@@ -411,17 +471,17 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
     setError('')
     try {
       if (editingRule) {
-        await ipaService.updateRule(editingRule.id, ruleForm)
-        setNotice(`Đã cập nhật quy tắc "${ruleForm.title}"!`)
-        setRules((prev) => prev.map((r) => (r.id === editingRule.id ? { ...r, ...ruleForm } : r)))
+        const updated = await ipaService.updateRule(editingRule.id, ruleForm)
+        setNotice(`Đã cập nhật quy tắc "${ruleForm.title}" thành công!`)
+        setRules((prev) => prev.map((r) => (r.id === editingRule.id ? { ...r, ...ruleForm, ...updated } : r)))
       } else {
-        await ipaService.createRule(ruleForm)
-        setNotice(`Đã tạo quy tắc mới "${ruleForm.title}"!`)
-        setRules((prev) => [{ id: Date.now(), ...ruleForm }, ...prev])
+        const created = await ipaService.createRule(ruleForm)
+        setNotice(`Đã tạo quy tắc mới "${ruleForm.title}" thành công!`)
+        setRules((prev) => [created, ...prev])
       }
       setIsRuleModalOpen(false)
-    } catch {
-      setError('Lỗi khi lưu quy tắc ngữ âm.')
+    } catch (err: any) {
+      setError(err?.message || 'Lỗi khi lưu quy tắc ngữ âm lên máy chủ.')
     } finally {
       setSavingRule(false)
     }
@@ -431,11 +491,11 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
     if (!deletingRule) return
     try {
       await ipaService.deleteRule(deletingRule.id)
-      setNotice(`Đã xóa quy tắc "${deletingRule.title}"!`)
+      setNotice(`Đã xóa quy tắc "${deletingRule.title}" thành công!`)
       setRules((prev) => prev.filter((r) => r.id !== deletingRule.id))
       setDeletingRule(null)
-    } catch {
-      setError('Lỗi khi xóa quy tắc.')
+    } catch (err: any) {
+      setError(err?.message || 'Lỗi khi xóa quy tắc trên máy chủ.')
     }
   }
 
@@ -580,6 +640,17 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
             onClick={loadData}
             title="Tải lại dữ liệu"
           />
+
+          {canManage && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleResetDefault}
+              title="Đồng bộ toàn bộ bảng 44 âm IPA về dữ liệu chuẩn mực của hệ thống"
+            >
+              Chuẩn hóa dữ liệu
+            </Button>
+          )}
         </div>
       </div>
 
@@ -604,7 +675,9 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
             </div>
             <div className="ipa-grid">
               {filteredMonophthongs.map((p) => {
-                const isPlaying = playingId === `p-${p.id}`
+                const isPlayingUs = playingId === `p-us-${p.id}`
+                const isPlayingUk = playingId === `p-uk-${p.id}`
+                const isPlayingWord = playingId === `p-w-${p.id}`
                 const firstExample = p.examples?.[0]
                 return (
                   <div
@@ -614,23 +687,54 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                     title="Bấm để xem khẩu hình và quản lý từ ví dụ"
                   >
                     <span className="ipa-card-symbol">/{p.symbol}/</span>
-                    <span className="ipa-card-name">{p.name || 'Vowel'}</span>
-                    <span className="ipa-card-example">
-                      {firstExample?.word || '—'}
-                    </span>
-                    <div className="ipa-card-actions">
+                    <span className="ipa-card-name-vi">{p.nameVi || p.name || 'Nguyên âm'}</span>
+                    <div className="ipa-card-sound-row">
                       <button
                         type="button"
-                        className={`ipa-audio-btn ${isPlaying ? 'playing' : ''}`}
-                        title={`Nghe phát âm /${p.symbol}/`}
+                        className={`ipa-audio-chip ipa-audio-chip--us ${isPlayingUs ? 'playing' : ''}`}
+                        title={`Nghe âm /${p.symbol}/ giọng Mỹ (US)`}
                         onClick={(e) => {
                           e.stopPropagation()
-                          playSound(`p-${p.id}`, p.audioUrl, firstExample?.word)
+                          playSound(`p-us-${p.id}`, p.audioUsUrl || p.audioUrl, p.symbol, 'en-US')
                         }}
                       >
-                        <Volume2 size={13} />
+                        <Volume2 size={11} />
+                        <span>US</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`ipa-audio-chip ipa-audio-chip--uk ${isPlayingUk ? 'playing' : ''}`}
+                        title={`Nghe âm /${p.symbol}/ giọng Anh (UK)`}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          playSound(`p-uk-${p.id}`, p.audioUkUrl || p.audioUrl, p.symbol, 'en-GB')
+                        }}
+                      >
+                        <Volume2 size={11} />
+                        <span>UK</span>
                       </button>
                     </div>
+                    {firstExample && (
+                      <div className="ipa-card-example-row">
+                        <span className="ipa-card-example-word">{firstExample.word}</span>
+                        <button
+                          type="button"
+                          className={`ipa-audio-btn ${isPlayingWord ? 'playing' : ''}`}
+                          title={`Nghe từ ví dụ "${firstExample.word}"`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            playSound(
+                              `p-w-${p.id}`,
+                              firstExample.audioUsUrl || firstExample.audioUrl,
+                              firstExample.word,
+                              'en-US'
+                            )
+                          }}
+                        >
+                          <Volume2 size={12} />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )
               })}
@@ -642,7 +746,9 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
             </div>
             <div className="ipa-grid">
               {filteredDiphthongs.map((p) => {
-                const isPlaying = playingId === `p-${p.id}`
+                const isPlayingUs = playingId === `p-us-${p.id}`
+                const isPlayingUk = playingId === `p-uk-${p.id}`
+                const isPlayingWord = playingId === `p-w-${p.id}`
                 const firstExample = p.examples?.[0]
                 return (
                   <div
@@ -652,23 +758,54 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                     title="Bấm để xem khẩu hình và quản lý từ ví dụ"
                   >
                     <span className="ipa-card-symbol">/{p.symbol}/</span>
-                    <span className="ipa-card-name">{p.name || 'Diphthong'}</span>
-                    <span className="ipa-card-example">
-                      {firstExample?.word || '—'}
-                    </span>
-                    <div className="ipa-card-actions">
+                    <span className="ipa-card-name-vi">{p.nameVi || p.name || 'Nguyên âm đôi'}</span>
+                    <div className="ipa-card-sound-row">
                       <button
                         type="button"
-                        className={`ipa-audio-btn ${isPlaying ? 'playing' : ''}`}
-                        title={`Nghe phát âm /${p.symbol}/`}
+                        className={`ipa-audio-chip ipa-audio-chip--us ${isPlayingUs ? 'playing' : ''}`}
+                        title={`Nghe âm /${p.symbol}/ giọng Mỹ (US)`}
                         onClick={(e) => {
                           e.stopPropagation()
-                          playSound(`p-${p.id}`, p.audioUrl, firstExample?.word)
+                          playSound(`p-us-${p.id}`, p.audioUsUrl || p.audioUrl, p.symbol, 'en-US')
                         }}
                       >
-                        <Volume2 size={13} />
+                        <Volume2 size={11} />
+                        <span>US</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`ipa-audio-chip ipa-audio-chip--uk ${isPlayingUk ? 'playing' : ''}`}
+                        title={`Nghe âm /${p.symbol}/ giọng Anh (UK)`}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          playSound(`p-uk-${p.id}`, p.audioUkUrl || p.audioUrl, p.symbol, 'en-GB')
+                        }}
+                      >
+                        <Volume2 size={11} />
+                        <span>UK</span>
                       </button>
                     </div>
+                    {firstExample && (
+                      <div className="ipa-card-example-row">
+                        <span className="ipa-card-example-word">{firstExample.word}</span>
+                        <button
+                          type="button"
+                          className={`ipa-audio-btn ${isPlayingWord ? 'playing' : ''}`}
+                          title={`Nghe từ ví dụ "${firstExample.word}"`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            playSound(
+                              `p-w-${p.id}`,
+                              firstExample.audioUsUrl || firstExample.audioUrl,
+                              firstExample.word,
+                              'en-US'
+                            )
+                          }}
+                        >
+                          <Volume2 size={12} />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )
               })}
@@ -687,7 +824,9 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
 
             <div className="ipa-grid">
               {filteredConsonants.map((p) => {
-                const isPlaying = playingId === `p-${p.id}`
+                const isPlayingUs = playingId === `p-us-${p.id}`
+                const isPlayingUk = playingId === `p-uk-${p.id}`
+                const isPlayingWord = playingId === `p-w-${p.id}`
                 const firstExample = p.examples?.[0]
                 return (
                   <div
@@ -697,30 +836,61 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                     title="Bấm để xem khẩu hình và quản lý từ ví dụ"
                   >
                     <span className="ipa-card-symbol">/{p.symbol}/</span>
-                    <span className="ipa-card-name">{p.name || 'Consonant'}</span>
-                    <span className="ipa-card-example">
-                      {firstExample?.word || '—'}
-                    </span>
-                    <div className="ipa-card-actions">
+                    <span className="ipa-card-name-vi">{p.nameVi || p.name || 'Phụ âm'}</span>
+                    <div className="ipa-card-sound-row">
                       <button
                         type="button"
-                        className={`ipa-audio-btn ${isPlaying ? 'playing' : ''}`}
-                        title={`Nghe phát âm /${p.symbol}/`}
+                        className={`ipa-audio-chip ipa-audio-chip--us ${isPlayingUs ? 'playing' : ''}`}
+                        title={`Nghe âm /${p.symbol}/ giọng Mỹ (US)`}
                         onClick={(e) => {
                           e.stopPropagation()
-                          playSound(`p-${p.id}`, p.audioUrl, firstExample?.word)
+                          playSound(`p-us-${p.id}`, p.audioUsUrl || p.audioUrl, p.symbol, 'en-US')
                         }}
                       >
-                        <Volume2 size={13} />
+                        <Volume2 size={11} />
+                        <span>US</span>
                       </button>
-                      <span
-                        className={`ipa-voice-badge ${
-                          p.voiced ? 'ipa-voice-badge--voiced' : 'ipa-voice-badge--unvoiced'
-                        }`}
+                      <button
+                        type="button"
+                        className={`ipa-audio-chip ipa-audio-chip--uk ${isPlayingUk ? 'playing' : ''}`}
+                        title={`Nghe âm /${p.symbol}/ giọng Anh (UK)`}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          playSound(`p-uk-${p.id}`, p.audioUkUrl || p.audioUrl, p.symbol, 'en-GB')
+                        }}
                       >
-                        {p.voiced ? 'Hữu thanh' : 'Vô thanh'}
-                      </span>
+                        <Volume2 size={11} />
+                        <span>UK</span>
+                      </button>
                     </div>
+                    {firstExample && (
+                      <div className="ipa-card-example-row">
+                        <span className="ipa-card-example-word">{firstExample.word}</span>
+                        <button
+                          type="button"
+                          className={`ipa-audio-btn ${isPlayingWord ? 'playing' : ''}`}
+                          title={`Nghe từ ví dụ "${firstExample.word}"`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            playSound(
+                              `p-w-${p.id}`,
+                              firstExample.audioUsUrl || firstExample.audioUrl,
+                              firstExample.word,
+                              'en-US'
+                            )
+                          }}
+                        >
+                          <Volume2 size={12} />
+                        </button>
+                      </div>
+                    )}
+                    <span
+                      className={`ipa-voice-badge ${
+                        p.voiced ? 'ipa-voice-badge--voiced' : 'ipa-voice-badge--unvoiced'
+                      }`}
+                    >
+                      {p.voiced ? 'Hữu thanh' : 'Vô thanh'}
+                    </span>
                   </div>
                 )
               })}
@@ -735,8 +905,10 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
       {activeTab === 'pairs' && (
         <div className="ipa-pairs-grid">
           {minimalPairs.map((pair) => {
-            const isPlaying1 = playingId === `pair1-${pair.id}`
-            const isPlaying2 = playingId === `pair2-${pair.id}`
+            const isPlaying1Us = playingId === `pair1-us-${pair.id}`
+            const isPlaying1Uk = playingId === `pair1-uk-${pair.id}`
+            const isPlaying2Us = playingId === `pair2-us-${pair.id}`
+            const isPlaying2Uk = playingId === `pair2-uk-${pair.id}`
             return (
               <div key={pair.id} className="ipa-pair-card">
                 <div className="ipa-pair-header">
@@ -773,28 +945,60 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                   <div className="ipa-pair-word-col">
                     <strong>{pair.word1}</strong>
                     <span>{pair.ipa1}</span>
-                    <button
-                      type="button"
-                      className={`ipa-audio-btn ${isPlaying1 ? 'playing' : ''}`}
-                      title={`Nghe "${pair.word1}"`}
-                      onClick={() => playSound(`pair1-${pair.id}`, pair.audio1Url, pair.word1)}
-                    >
-                      <Volume2 size={12} />
-                    </button>
+                    <div className="ipa-card-actions">
+                      <button
+                        type="button"
+                        className={`ipa-audio-chip ipa-audio-chip--us ${isPlaying1Us ? 'playing' : ''}`}
+                        title={`Nghe "${pair.word1}" giọng Mỹ (US)`}
+                        onClick={() =>
+                          playSound(`pair1-us-${pair.id}`, pair.audio1UsUrl || pair.audio1Url, pair.word1, 'en-US')
+                        }
+                      >
+                        <Volume2 size={10} />
+                        <span>US</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`ipa-audio-chip ipa-audio-chip--uk ${isPlaying1Uk ? 'playing' : ''}`}
+                        title={`Nghe "${pair.word1}" giọng Anh (UK)`}
+                        onClick={() =>
+                          playSound(`pair1-uk-${pair.id}`, pair.audio1UkUrl || pair.audio1Url, pair.word1, 'en-GB')
+                        }
+                      >
+                        <Volume2 size={10} />
+                        <span>UK</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Word 2 */}
                   <div className="ipa-pair-word-col">
                     <strong>{pair.word2}</strong>
                     <span>{pair.ipa2}</span>
-                    <button
-                      type="button"
-                      className={`ipa-audio-btn ${isPlaying2 ? 'playing' : ''}`}
-                      title={`Nghe "${pair.word2}"`}
-                      onClick={() => playSound(`pair2-${pair.id}`, pair.audio2Url, pair.word2)}
-                    >
-                      <Volume2 size={12} />
-                    </button>
+                    <div className="ipa-card-actions">
+                      <button
+                        type="button"
+                        className={`ipa-audio-chip ipa-audio-chip--us ${isPlaying2Us ? 'playing' : ''}`}
+                        title={`Nghe "${pair.word2}" giọng Mỹ (US)`}
+                        onClick={() =>
+                          playSound(`pair2-us-${pair.id}`, pair.audio2UsUrl || pair.audio2Url, pair.word2, 'en-US')
+                        }
+                      >
+                        <Volume2 size={10} />
+                        <span>US</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`ipa-audio-chip ipa-audio-chip--uk ${isPlaying2Uk ? 'playing' : ''}`}
+                        title={`Nghe "${pair.word2}" giọng Anh (UK)`}
+                        onClick={() =>
+                          playSound(`pair2-uk-${pair.id}`, pair.audio2UkUrl || pair.audio2Url, pair.word2, 'en-GB')
+                        }
+                      >
+                        <Volume2 size={10} />
+                        <span>UK</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -868,13 +1072,16 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
               <div className="ipa-drawer-title-box">
                 <div className="ipa-drawer-symbol-circle">/{selectedPhoneme.symbol}/</div>
                 <div>
-                  <h3 className="ipa-drawer-title">{selectedPhoneme.name || `Âm /${selectedPhoneme.symbol}/`}</h3>
+                  <h3 className="ipa-drawer-title">
+                    {selectedPhoneme.nameVi || selectedPhoneme.name || `Âm /${selectedPhoneme.symbol}/`}
+                  </h3>
                   <span className="ipa-drawer-type">
                     {selectedPhoneme.type === 'MONOPHTHONG'
                       ? 'Nguyên âm đơn'
                       : selectedPhoneme.type === 'DIPHTHONG'
                       ? 'Nguyên âm đôi'
                       : `Phụ âm (${selectedPhoneme.voiced ? 'Hữu thanh' : 'Vô thanh'})`}
+                    {selectedPhoneme.name && ` • ${selectedPhoneme.name}`}
                   </span>
                 </div>
               </div>
@@ -884,7 +1091,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                   <button
                     type="button"
                     className="ipa-icon-btn"
-                    title="Chỉnh sửa khẩu hình âm"
+                    title="Chỉnh sửa khẩu hình & audio âm"
                     onClick={() => openEditPhoneme(selectedPhoneme)}
                   >
                     <Edit3 size={14} />
@@ -902,6 +1109,52 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
             </div>
 
             <div className="ipa-drawer-content">
+              {/* Phát âm mẫu chuẩn của ký hiệu âm (Isolated Phoneme Audio) */}
+              <div className="ipa-drawer-sound-card">
+                <div className="ipa-drawer-sound-title">
+                  <Volume2 size={14} />
+                  <span>Phát âm mẫu của âm /{selectedPhoneme.symbol}/</span>
+                </div>
+                <div className="ipa-drawer-audio-btns">
+                  <button
+                    type="button"
+                    className={`ipa-drawer-sound-btn ipa-drawer-sound-btn--us ${
+                      playingId === `drawer-sound-us-${selectedPhoneme.id}` ? 'playing' : ''
+                    }`}
+                    title="Nghe phát âm chuẩn giọng Mỹ (US)"
+                    onClick={() =>
+                      playSound(
+                        `drawer-sound-us-${selectedPhoneme.id}`,
+                        selectedPhoneme.audioUsUrl || selectedPhoneme.audioUrl,
+                        selectedPhoneme.symbol,
+                        'en-US'
+                      )
+                    }
+                  >
+                    <Volume2 size={15} />
+                    <span>🇺🇸 Giọng Mỹ (US)</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`ipa-drawer-sound-btn ipa-drawer-sound-btn--uk ${
+                      playingId === `drawer-sound-uk-${selectedPhoneme.id}` ? 'playing' : ''
+                    }`}
+                    title="Nghe phát âm chuẩn giọng Anh (UK)"
+                    onClick={() =>
+                      playSound(
+                        `drawer-sound-uk-${selectedPhoneme.id}`,
+                        selectedPhoneme.audioUkUrl || selectedPhoneme.audioUrl,
+                        selectedPhoneme.symbol,
+                        'en-GB'
+                      )
+                    }
+                  >
+                    <Volume2 size={15} />
+                    <span>🇬🇧 Giọng Anh (UK)</span>
+                  </button>
+                </div>
+              </div>
+
               {/* Hướng dẫn khẩu hình */}
               <div className="ipa-guide-card">
                 <div className="ipa-guide-title">
@@ -932,13 +1185,14 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                   )}
                 </div>
 
-                {(!selectedPhoneme.examples || selectedPhoneme.examples.length === 0) ? (
-                  <p className="text-muted" style={{ fontSize: '0.85rem' }}>
+                {!selectedPhoneme.examples || selectedPhoneme.examples.length === 0 ? (
+                  <p className="ipa-empty-text">
                     Chưa có từ ví dụ nào cho âm này.
                   </p>
                 ) : (
                   selectedPhoneme.examples.map((ex) => {
-                    const isPlaying = playingId === `word-${ex.id}`
+                    const isPlayingUs = playingId === `word-us-${ex.id}`
+                    const isPlayingUk = playingId === `word-uk-${ex.id}`
                     return (
                       <div key={ex.id} className="ipa-word-item">
                         <div className="ipa-word-info">
@@ -952,11 +1206,25 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                         <div className="ipa-word-actions">
                           <button
                             type="button"
-                            className={`ipa-audio-btn ${isPlaying ? 'playing' : ''}`}
-                            title={`Nghe phát âm "${ex.word}"`}
-                            onClick={() => playSound(`word-${ex.id}`, ex.audioUrl, ex.word)}
+                            className={`ipa-audio-tag-btn ipa-audio-tag-btn--us ${isPlayingUs ? 'playing' : ''}`}
+                            title={`Nghe phát âm "${ex.word}" giọng Mỹ (US)`}
+                            onClick={() =>
+                              playSound(`word-us-${ex.id}`, ex.audioUsUrl || ex.audioUrl, ex.word, 'en-US')
+                            }
                           >
-                            <Volume2 size={13} />
+                            <Volume2 size={11} />
+                            <span>US</span>
+                          </button>
+                          <button
+                            type="button"
+                            className={`ipa-audio-tag-btn ipa-audio-tag-btn--uk ${isPlayingUk ? 'playing' : ''}`}
+                            title={`Nghe phát âm "${ex.word}" giọng Anh (UK)`}
+                            onClick={() =>
+                              playSound(`word-uk-${ex.id}`, ex.audioUkUrl || ex.audioUrl, ex.word, 'en-GB')
+                            }
+                          >
+                            <Volume2 size={11} />
+                            <span>UK</span>
                           </button>
                           {canManage && (
                             <>
@@ -1011,7 +1279,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
 
             <div className="ipa-modal-body">
               <div className="ipa-tts-info-banner">
-                <Sparkles size={16} color="#1d4ed8" style={{ flexShrink: 0, marginTop: 2 }} />
+                <Sparkles size={16} color="#1d4ed8" className="ipa-tts-banner-icon" />
                 <span>
                   Tính năng sử dụng <strong>Azure Neural Text-to-Speech</strong> của Microsoft để tạo file phát âm chất lượng phòng thu cho toàn bộ 44 âm IPA và các từ ví dụ.
                 </span>
@@ -1037,7 +1305,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                   checked={ttsOverwrite}
                   onChange={(e) => setTtsOverwrite(e.target.checked)}
                 />
-                <span style={{ fontSize: '0.85rem' }}>Ghi đè lại các file âm thanh đã tồn tại</span>
+                <span className="ipa-checkbox-label-text">Ghi đè lại các file âm thanh đã tồn tại</span>
               </label>
             </div>
 
@@ -1065,7 +1333,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
       )}
 
       {/* ===================================================================
-          MODAL: CHỈNH SỬA THÔNG TIN PHONEME (KHẨU HÌNH)
+          MODAL: CHỈNH SỬA THÔNG TIN PHONEME (KHẨU HÌNH & AUDIO US/UK)
           =================================================================== */}
       {isEditPhonemeOpen && selectedPhoneme && (
         <div className="ipa-modal-backdrop" onClick={() => setIsEditPhonemeOpen(false)}>
@@ -1087,13 +1355,25 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
 
               <div className="ipa-modal-body">
                 <div className="ipa-form-group">
-                  <label className="ipa-form-label">Tên gọi / Phân loại phụ</label>
+                  <label className="ipa-form-label">Tên tiếng Việt chuẩn (Tên hiển thị chính)</label>
+                  <input
+                    type="text"
+                    className="ipa-form-input"
+                    value={phonemeForm.nameVi}
+                    onChange={(e) => setPhonemeForm({ ...phonemeForm, nameVi: e.target.value })}
+                    placeholder="Ví dụ: Âm i dài, Âm a bẹt, Âm u ngắn..."
+                    required
+                  />
+                </div>
+
+                <div className="ipa-form-group">
+                  <label className="ipa-form-label">Tên thuật ngữ tiếng Anh (Phụ)</label>
                   <input
                     type="text"
                     className="ipa-form-input"
                     value={phonemeForm.name}
                     onChange={(e) => setPhonemeForm({ ...phonemeForm, name: e.target.value })}
-                    placeholder="Ví dụ: Long e, Short i, Glottal h..."
+                    placeholder="Ví dụ: Long e, Short i, Ash, Schwa..."
                   />
                 </div>
 
@@ -1116,19 +1396,72 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                       checked={phonemeForm.voiced}
                       onChange={(e) => setPhonemeForm({ ...phonemeForm, voiced: e.target.checked })}
                     />
-                    <span style={{ fontSize: '0.85rem' }}>Là phụ âm Hữu thanh (Voiced - Rung thanh quản)</span>
+                    <span className="ipa-checkbox-label-text">Là phụ âm Hữu thanh (Voiced - Rung thanh quản)</span>
                   </label>
                 )}
 
                 <div className="ipa-form-group">
-                  <label className="ipa-form-label">Đường dẫn Audio mẫu (Tùy chọn)</label>
-                  <input
-                    type="url"
-                    className="ipa-form-input"
-                    value={phonemeForm.audioUrl}
-                    onChange={(e) => setPhonemeForm({ ...phonemeForm, audioUrl: e.target.value })}
-                    placeholder="https://...mp3"
-                  />
+                  <label className="ipa-form-label">Link Audio phát âm riêng - Giọng Mỹ (US)</label>
+                  <div className="ipa-audio-input-wrap">
+                    <input
+                      type="text"
+                      className="ipa-form-input"
+                      value={phonemeForm.audioUsUrl}
+                      onChange={(e) => setPhonemeForm({ ...phonemeForm, audioUsUrl: e.target.value })}
+                      placeholder="/audio/ipa/us/p01.wav hoặc https://..."
+                    />
+                    <button
+                      type="button"
+                      className={`ipa-audio-preview-btn ${
+                        playingId === `preview-phoneme-us-${selectedPhoneme.id}` ? 'playing' : ''
+                      }`}
+                      disabled={!phonemeForm.audioUsUrl && !selectedPhoneme.symbol}
+                      onClick={() =>
+                        playSound(
+                          `preview-phoneme-us-${selectedPhoneme.id}`,
+                          phonemeForm.audioUsUrl,
+                          selectedPhoneme.symbol,
+                          'en-US'
+                        )
+                      }
+                      title="Nghe thử audio US"
+                    >
+                      <Volume2 size={13} />
+                      <span>Thử US</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="ipa-form-group">
+                  <label className="ipa-form-label">Link Audio phát âm riêng - Giọng Anh (UK)</label>
+                  <div className="ipa-audio-input-wrap">
+                    <input
+                      type="text"
+                      className="ipa-form-input"
+                      value={phonemeForm.audioUkUrl}
+                      onChange={(e) => setPhonemeForm({ ...phonemeForm, audioUkUrl: e.target.value })}
+                      placeholder="/audio/ipa/uk/p01.mp3 hoặc https://..."
+                    />
+                    <button
+                      type="button"
+                      className={`ipa-audio-preview-btn ${
+                        playingId === `preview-phoneme-uk-${selectedPhoneme.id}` ? 'playing' : ''
+                      }`}
+                      disabled={!phonemeForm.audioUkUrl && !selectedPhoneme.symbol}
+                      onClick={() =>
+                        playSound(
+                          `preview-phoneme-uk-${selectedPhoneme.id}`,
+                          phonemeForm.audioUkUrl,
+                          selectedPhoneme.symbol,
+                          'en-GB'
+                        )
+                      }
+                      title="Nghe thử audio UK"
+                    >
+                      <Volume2 size={13} />
+                      <span>Thử UK</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -1213,14 +1546,49 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                 </div>
 
                 <div className="ipa-form-group">
-                  <label className="ipa-form-label">Link Audio phát âm (Tùy chọn)</label>
-                  <input
-                    type="url"
-                    className="ipa-form-input"
-                    value={wordForm.audioUrl}
-                    onChange={(e) => setWordForm({ ...wordForm, audioUrl: e.target.value })}
-                    placeholder="https://...mp3"
-                  />
+                  <label className="ipa-form-label">Link Audio giọng Mỹ (US)</label>
+                  <div className="ipa-audio-input-wrap">
+                    <input
+                      type="text"
+                      className="ipa-form-input"
+                      value={wordForm.audioUsUrl}
+                      onChange={(e) => setWordForm({ ...wordForm, audioUsUrl: e.target.value })}
+                      placeholder="https://..._us_1.mp3"
+                    />
+                    <button
+                      type="button"
+                      className={`ipa-audio-preview-btn ${playingId === 'preview-word-us' ? 'playing' : ''}`}
+                      disabled={!wordForm.audioUsUrl && !wordForm.word}
+                      onClick={() => playSound('preview-word-us', wordForm.audioUsUrl, wordForm.word, 'en-US')}
+                      title="Nghe thử audio US"
+                    >
+                      <Volume2 size={13} />
+                      <span>Thử US</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="ipa-form-group">
+                  <label className="ipa-form-label">Link Audio giọng Anh (UK)</label>
+                  <div className="ipa-audio-input-wrap">
+                    <input
+                      type="text"
+                      className="ipa-form-input"
+                      value={wordForm.audioUkUrl}
+                      onChange={(e) => setWordForm({ ...wordForm, audioUkUrl: e.target.value })}
+                      placeholder="https://..._gb_1.mp3"
+                    />
+                    <button
+                      type="button"
+                      className={`ipa-audio-preview-btn ${playingId === 'preview-word-uk' ? 'playing' : ''}`}
+                      disabled={!wordForm.audioUkUrl && !wordForm.word}
+                      onClick={() => playSound('preview-word-uk', wordForm.audioUkUrl, wordForm.word, 'en-GB')}
+                      title="Nghe thử audio UK"
+                    >
+                      <Volume2 size={13} />
+                      <span>Thử UK</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -1269,7 +1637,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
               </div>
 
               <div className="ipa-modal-body">
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+                <div className="ipa-form-grid-2">
                   <div className="ipa-form-group">
                     <label className="ipa-form-label">Ký hiệu âm 1 (Symbol 1)</label>
                     <input
@@ -1294,7 +1662,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+                <div className="ipa-form-grid-2">
                   <div className="ipa-form-group">
                     <label className="ipa-form-label">Từ 1 (Word 1)</label>
                     <input
@@ -1319,7 +1687,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+                <div className="ipa-form-grid-2">
                   <div className="ipa-form-group">
                     <label className="ipa-form-label">Phiên âm 1 (IPA 1)</label>
                     <input
@@ -1341,6 +1709,98 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
                       placeholder="/ʃɪp/"
                       required
                     />
+                  </div>
+                </div>
+
+                {/* Audio Từ 1 (US & UK) */}
+                <div className="ipa-form-grid-2">
+                  <div className="ipa-form-group">
+                    <label className="ipa-form-label">Audio Từ 1 - Giọng Mỹ (US)</label>
+                    <div className="ipa-audio-input-wrap">
+                      <input
+                        type="text"
+                        className="ipa-form-input"
+                        value={pairForm.audio1UsUrl}
+                        onChange={(e) => setPairForm({ ...pairForm, audio1UsUrl: e.target.value })}
+                        placeholder="https://..._us_1.mp3"
+                      />
+                      <button
+                        type="button"
+                        className={`ipa-audio-preview-btn ${playingId === 'preview-pair-1-us' ? 'playing' : ''}`}
+                        disabled={!pairForm.audio1UsUrl && !pairForm.word1}
+                        onClick={() => playSound('preview-pair-1-us', pairForm.audio1UsUrl, pairForm.word1, 'en-US')}
+                        title="Nghe thử từ 1 US"
+                      >
+                        <Volume2 size={12} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="ipa-form-group">
+                    <label className="ipa-form-label">Audio Từ 1 - Giọng Anh (UK)</label>
+                    <div className="ipa-audio-input-wrap">
+                      <input
+                        type="text"
+                        className="ipa-form-input"
+                        value={pairForm.audio1UkUrl}
+                        onChange={(e) => setPairForm({ ...pairForm, audio1UkUrl: e.target.value })}
+                        placeholder="https://..._gb_1.mp3"
+                      />
+                      <button
+                        type="button"
+                        className={`ipa-audio-preview-btn ${playingId === 'preview-pair-1-uk' ? 'playing' : ''}`}
+                        disabled={!pairForm.audio1UkUrl && !pairForm.word1}
+                        onClick={() => playSound('preview-pair-1-uk', pairForm.audio1UkUrl, pairForm.word1, 'en-GB')}
+                        title="Nghe thử từ 1 UK"
+                      >
+                        <Volume2 size={12} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Audio Từ 2 (US & UK) */}
+                <div className="ipa-form-grid-2">
+                  <div className="ipa-form-group">
+                    <label className="ipa-form-label">Audio Từ 2 - Giọng Mỹ (US)</label>
+                    <div className="ipa-audio-input-wrap">
+                      <input
+                        type="text"
+                        className="ipa-form-input"
+                        value={pairForm.audio2UsUrl}
+                        onChange={(e) => setPairForm({ ...pairForm, audio2UsUrl: e.target.value })}
+                        placeholder="https://..._us_1.mp3"
+                      />
+                      <button
+                        type="button"
+                        className={`ipa-audio-preview-btn ${playingId === 'preview-pair-2-us' ? 'playing' : ''}`}
+                        disabled={!pairForm.audio2UsUrl && !pairForm.word2}
+                        onClick={() => playSound('preview-pair-2-us', pairForm.audio2UsUrl, pairForm.word2, 'en-US')}
+                        title="Nghe thử từ 2 US"
+                      >
+                        <Volume2 size={12} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="ipa-form-group">
+                    <label className="ipa-form-label">Audio Từ 2 - Giọng Anh (UK)</label>
+                    <div className="ipa-audio-input-wrap">
+                      <input
+                        type="text"
+                        className="ipa-form-input"
+                        value={pairForm.audio2UkUrl}
+                        onChange={(e) => setPairForm({ ...pairForm, audio2UkUrl: e.target.value })}
+                        placeholder="https://..._gb_1.mp3"
+                      />
+                      <button
+                        type="button"
+                        className={`ipa-audio-preview-btn ${playingId === 'preview-pair-2-uk' ? 'playing' : ''}`}
+                        disabled={!pairForm.audio2UkUrl && !pairForm.word2}
+                        onClick={() => playSound('preview-pair-2-uk', pairForm.audio2UkUrl, pairForm.word2, 'en-GB')}
+                        title="Nghe thử từ 2 UK"
+                      >
+                        <Volume2 size={12} />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
