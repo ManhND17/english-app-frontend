@@ -4,14 +4,18 @@ export const FILE_TYPE_LABELS: Record<TeachingMaterial['fileType'], string> = {
   PDF: 'PDF',
   DOCX: 'Word',
   PPTX: 'PowerPoint',
+  XLSX: 'Excel',
   MP4: 'Video',
   MP3: 'Audio',
   OTHER: 'Hình ảnh / khác',
 }
 
-/** Accepted upload types (must match TeachingMaterialService.ALLOWED_CONTENT_TYPES, 5 MB max). */
-export const MATERIAL_ACCEPT = '.pdf,.docx,.pptx,video/mp4,audio/mpeg,audio/mp3,image/jpeg,image/png,image/webp'
-export const MATERIAL_MAX_BYTES = 5 * 1024 * 1024
+/**
+ * Accepted upload types (must match TeachingMaterialService, 10 MB max). Extensions rather than MIME types: Windows
+ * without Office reports .pptx/.xlsx as a generic binary, which a MIME filter would hide.
+ */
+export const MATERIAL_ACCEPT = '.pdf,.docx,.pptx,.xlsx,.mp4,.mp3,.jpg,.jpeg,.png,.webp'
+export const MATERIAL_MAX_BYTES = 10 * 1024 * 1024
 
 export function formatFileSize(sizeKb?: number | null) {
   if (!sizeKb) return '—'
@@ -31,11 +35,33 @@ export function previewKind(fileType: TeachingMaterial['fileType']): 'pdf' | 'vi
   return 'none'
 }
 
+const EXTENSION_BY_MIME: Record<string, string> = {
+  'application/pdf': '.pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+  'video/mp4': '.mp4',
+  'audio/mpeg': '.mp3',
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+}
+
+/** Titles have no extension; without one Windows cannot tell which app opens the saved file. */
+function withExtension(filename: string, mimeType: string) {
+  const extension = EXTENSION_BY_MIME[mimeType.split(';')[0].trim()]
+  return extension && !filename.toLowerCase().endsWith(extension) ? `${filename}${extension}` : filename
+}
+
 export function saveBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = filename
+  link.download = withExtension(filename, blob.type)
+  // Some browsers ignore clicks on links that are not in the document.
+  document.body.appendChild(link)
   link.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 0)
+  link.remove()
+  // Revoking right away cancels large downloads (audio, video) in Firefox and Safari.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

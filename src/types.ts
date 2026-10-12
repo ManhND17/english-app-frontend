@@ -112,7 +112,7 @@ export type TeachingMaterial = {
   teacherId: number
   courseId: number
   title: string
-  fileType: 'PDF' | 'DOCX' | 'PPTX' | 'MP4' | 'MP3' | 'OTHER'
+  fileType: 'PDF' | 'DOCX' | 'PPTX' | 'XLSX' | 'MP4' | 'MP3' | 'OTHER'
   fileUrl: string
   fileSizeKb?: number
   isLivePresenting?: boolean

@@ -39,7 +39,7 @@ export default function MaterialFormModal({ courseId, material, onClose, onSaved
 
   const pick = (picked?: File | null) => {
     if (!picked) return
-    if (picked.size > MATERIAL_MAX_BYTES) { setErrors(current => ({ ...current, file: 'Tệp vượt quá 5 MB.' })); return }
+    if (picked.size > MATERIAL_MAX_BYTES) { setErrors(current => ({ ...current, file: 'Tệp vượt quá 10 MB.' })); return }
     setFile(picked)
     setErrors(current => ({ ...current, file: undefined }))
     if (!title.trim()) setTitle(titleFromFile(picked.name).slice(0, TITLE_MAX))
@@ -120,7 +120,7 @@ export default function MaterialFormModal({ courseId, material, onClose, onSaved
                 >
                   {isEdit ? <RefreshCw size={22} /> : <UploadCloud size={24} />}
                   <strong>{isEdit ? 'Chọn tệp mới để thay thế' : 'Kéo thả tệp vào đây hoặc bấm để chọn'}</strong>
-                  <small>PDF, DOCX, PPTX, MP3, MP4, JPG, PNG, WEBP · tối đa 5 MB</small>
+                  <small>PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), MP3, MP4, JPG, PNG, WEBP · tối đa 10 MB</small>
                 </div>
               )}
               <input ref={inputRef} className="as-hidden-input" type="file" accept={MATERIAL_ACCEPT} onChange={event => { pick(event.target.files?.[0]); event.target.value = '' }} />

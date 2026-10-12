@@ -1,4 +1,4 @@
-import { FileAudio, FileImage, FileText, FileVideo, Presentation } from 'lucide-react'
+import { FileAudio, FileImage, FileSpreadsheet, FileText, FileVideo, Presentation } from 'lucide-react'
 import type { TeachingMaterial } from '../../types'
 
 export interface MaterialIconProps {
@@ -6,7 +6,7 @@ export interface MaterialIconProps {
   large?: boolean
 }
 
-const ICONS = { PDF: FileText, DOCX: FileText, PPTX: Presentation, MP4: FileVideo, MP3: FileAudio, OTHER: FileImage }
+const ICONS = { PDF: FileText, DOCX: FileText, PPTX: Presentation, XLSX: FileSpreadsheet, MP4: FileVideo, MP3: FileAudio, OTHER: FileImage }
 
 export default function MaterialIcon({ fileType, large = false }: MaterialIconProps) {
   const Icon = ICONS[fileType] ?? FileText
