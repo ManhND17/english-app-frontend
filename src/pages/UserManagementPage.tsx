@@ -6,6 +6,9 @@ import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
 import NoticeBanner from '../components/common/NoticeBanner'
 import { adminService } from '../services/adminService'
 import type { Role, UserCreateParams, UserProfile, UserUpdateParams } from '../types'
+import { optimizedImageUrl } from '../utils/image'
+import ScrollArea from '../components/common/ScrollArea'
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
 export interface UserManagementPageProps {
   canManage?: boolean
@@ -154,6 +157,8 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
   useEffect(() => {
     loadUsers()
   }, [loadUsers])
+
+  useDebouncedSearch(keywordInput, value => { setPage(0); setKeyword(value) })
 
   function handleSearchSubmit(e: FormEvent) {
     e.preventDefault()
@@ -325,7 +330,7 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
       </div>
 
       {/* Table */}
-      <div className="users-table-wrapper">
+      <ScrollArea direction="horizontal" className="users-table-wrapper">
         <table className="users-table">
           <thead>
             <tr>
@@ -357,7 +362,7 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
                     <div className="user-identity-cell">
                       <div className="user-avatar-placeholder">
                         {user.avatarUrl ? (
-                          <img src={user.avatarUrl} alt={user.fullName} className="user-avatar-image" />
+                          <img src={optimizedImageUrl(user.avatarUrl, 'thumb')} alt={user.fullName} className="user-avatar-image" loading="lazy" decoding="async" />
                         ) : (
                           user.fullName.charAt(0).toUpperCase()
                         )}
@@ -440,7 +445,7 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
 
       {/* Pagination */}
       <Pagination

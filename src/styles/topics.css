@@ -80,7 +80,7 @@
 
 .tm-search-wrap input {
   width: 100%;
-  height: 42px;
+  height: var(--control-height);
   box-sizing: border-box;
   padding: 0 14px 0 40px;
   border: 1px solid #d1d5db;
@@ -98,7 +98,7 @@
 }
 
 .tm-select {
-  height: 42px;
+  height: var(--control-height);
   padding: 0 12px;
   border: 1px solid #d1d5db;
   border-radius: 8px;
@@ -116,8 +116,8 @@
 
 .tm-btn-ghost {
   display: inline-grid;
-  width: 42px;
-  height: 42px;
+  width: var(--control-height);
+  height: var(--control-height);
   place-items: center;
   border: 1px solid #d1d5db;
   border-radius: 12px;

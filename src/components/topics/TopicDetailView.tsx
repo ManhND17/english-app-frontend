@@ -1,9 +1,10 @@
 import { FormEvent, useRef } from 'react'
-import { ArrowLeft, Check, Image as ImageIcon, Info, RefreshCw, Upload } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, Hash, Image as ImageIcon, Info, RefreshCw, Upload } from 'lucide-react'
 import KpiCard from '../common/KpiCard'
 import Button from '../common/Button'
 import TopicVocabularyList from './TopicVocabularyList'
 import type { Topic, TopicPayload } from '../../types'
+import { optimizedImageUrl } from '../../utils/image'
 
 export interface TopicDetailViewProps {
   topic: Topic | null
@@ -95,11 +96,13 @@ export default function TopicDetailView({
       {topic && (
         <div className="tm-kpi-grid">
           <KpiCard
+            icon={<Hash size={18} />}
             label="Mã chủ đề"
             value={`#${topic.id}`}
             sub="Mã định danh hệ thống"
           />
           <KpiCard
+            icon={<BookOpen size={18} />}
             label="Tổng số từ vựng"
             value={topic.vocabularyCount}
             sub="Từ vựng sẵn sàng học"
@@ -208,7 +211,7 @@ export default function TopicDetailView({
               <div className="tm-large-image-viewer">
                 <div className="tm-image-frame">
                   {hasIcon ? (
-                    <img className="tm-large-img" src={form.iconUrl} alt="Ảnh chủ đề" />
+                    <img className="tm-large-img" src={optimizedImageUrl(form.iconUrl, 'card')} alt="Ảnh chủ đề" decoding="async" />
                   ) : form.nameEn.trim() ? (
                     <div className="tm-large-fallback">
                       <span className="tm-large-fallback-char">{form.nameEn.trim().charAt(0).toUpperCase()}</span>

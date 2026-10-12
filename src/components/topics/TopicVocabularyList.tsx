@@ -2,7 +2,10 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { Search, Volume2, VolumeX, BookOpen, RefreshCw, AlertCircle } from 'lucide-react'
 import { vocabularyService } from '../../services/vocabularyService'
 import type { Vocabulary } from '../../types'
+import { optimizedImageUrl } from '../../utils/image'
 import Pagination from '../common/Pagination'
+import ScrollArea from '../common/ScrollArea'
+import { useDebouncedSearch } from '../../hooks/useDebouncedSearch'
 
 export interface TopicVocabularyListProps {
   topicId?: number
@@ -24,14 +27,7 @@ export default function TopicVocabularyList({ topicId, topicName,}: TopicVocabul
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
-  // Debounce tìm kiếm từ vựng 350ms
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search.trim())
-      setPage(0)
-    }, 350)
-    return () => clearTimeout(timer)
-  }, [search])
+  useDebouncedSearch(search, value => { setDebouncedSearch(value); setPage(0) })
 
   // Cleanup audio khi unmount
   useEffect(() => {
@@ -185,7 +181,7 @@ export default function TopicVocabularyList({ topicId, topicName,}: TopicVocabul
           </p>
         </div>
       ) : (
-        <div className="tm-vocab-table-container">
+        <ScrollArea direction="horizontal" className="tm-vocab-table-container">
           <table className="tm-table">
             <thead>
               <tr>
@@ -211,10 +207,13 @@ export default function TopicVocabularyList({ topicId, topicName,}: TopicVocabul
                       <div className="tm-vocab-word-cell">
                         {vocab.imageUrl && (
                           <img
-                            src={vocab.imageUrl}
+                            src={optimizedImageUrl(vocab.imageUrl, 'thumb')}
                             alt={vocab.word}
                             className="tm-vocab-thumb"
+                            width={38}
+                            height={38}
                             loading="lazy"
+                            decoding="async"
                           />
                         )}
                         <div className="tm-vocab-word-info">
@@ -265,7 +264,7 @@ export default function TopicVocabularyList({ topicId, topicName,}: TopicVocabul
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       )}
 
       {totalElements > 0 && (

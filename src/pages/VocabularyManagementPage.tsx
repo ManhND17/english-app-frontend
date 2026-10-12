@@ -8,6 +8,9 @@ import NoticeBanner from '../components/common/NoticeBanner'
 import { vocabularyService } from '../services/vocabularyService'
 import { topicService } from '../services/topicService'
 import type { CefrLevel, Topic, Vocabulary, VocabularyPayload, VocabularyStatus } from '../types'
+import { optimizedImageUrl } from '../utils/image'
+import ScrollArea from '../components/common/ScrollArea'
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
 export interface VocabularyManagementPageProps {
   canManage?: boolean
@@ -91,7 +94,7 @@ function VocabThumbnail({ imageUrl, word, onClick }: VocabThumbnailProps) {
       title="Bấm để phóng to xem ảnh"
     >
       <img
-        src={imageUrl}
+        src={optimizedImageUrl(imageUrl, 'thumb')}
         alt={word}
         className="vocab-thumb-img"
         loading="lazy"
@@ -215,6 +218,8 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
   useEffect(() => {
     loadVocabularies()
   }, [loadVocabularies])
+
+  useDebouncedSearch(searchInput, value => { setPage(0); setWordSearch(value) })
 
   function handleSearchSubmit(e: FormEvent) {
     e.preventDefault()
@@ -491,7 +496,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
       </div>
 
       {/* Table */}
-      <div className="vocab-table-wrapper">
+      <ScrollArea direction="horizontal" className="vocab-table-wrapper">
         <table className="vocab-table">
           <thead>
             <tr>
@@ -634,7 +639,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
 
       {/* Pagination */}
       <Pagination
@@ -749,7 +754,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
                       <div className="ai-result-grid">
                         <div className="ai-result-image-box">
                           {aiGeneratedResult.imageUrl ? (
-                            <img src={aiGeneratedResult.imageUrl} alt={aiGeneratedResult.word} className="ai-result-image" />
+                            <img src={optimizedImageUrl(aiGeneratedResult.imageUrl, 'card')} alt={aiGeneratedResult.word} className="ai-result-image" decoding="async" />
                           ) : (
                             <ImageIcon size={32} />
                           )}
@@ -918,7 +923,8 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
                             <>
                               <img
                                 key={form.imageUrl}
-                                src={form.imageUrl}
+                                src={optimizedImageUrl(form.imageUrl, 'thumb')}
+                                decoding="async"
                                 alt="Xem trước ảnh"
                                 className="vocab-preview-img"
                                 onError={() => setImageLoadError(true)}

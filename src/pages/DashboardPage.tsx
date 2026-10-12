@@ -1,13 +1,22 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, ShieldCheck, Tags, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, ShieldCheck, Tags, TrendingUp, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import KpiCard from '../components/common/KpiCard'
+import BrandLogo from '../components/layout/BrandLogo'
 import TopicManagementPage from './TopicManagementPage'
 import ProfilePage from './ProfilePage'
 import UserManagementPage from './UserManagementPage'
 import VocabularyManagementPage from './VocabularyManagementPage'
 import CourseManagementPage from './CourseManagementPage'
 import IpaManagementPage from './IpaManagementPage'
+import CourseDetailPage from './CourseDetailPage'
+import TeacherOverviewPage from './TeacherOverviewPage'
+import NotificationCenterPage from './NotificationCenterPage'
+import NotificationBell from '../components/layout/NotificationBell'
+import StudentManagementPage from './StudentManagementPage'
+import ResourceManagementPage from './ResourceManagementPage'
+import AssignmentManagementPage from './AssignmentManagementPage'
+import SubmissionGradingPage from './SubmissionGradingPage'
 import { adminService } from '../services/adminService'
 
 type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -24,14 +33,27 @@ interface NavGroup {
   items: NavItem[]
 }
 
+const COLLAPSED_GROUPS_KEY = 'english-app.sidebar.collapsedGroups'
+
+function readCollapsedGroups(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(COLLAPSED_GROUPS_KEY) || '[]')
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   const storedRole = localStorage.getItem('english-app.role')
   const role: Role = storedRole === 'ADMIN' || storedRole === 'TEACHER' ? storedRole : 'STUDENT'
   const name = localStorage.getItem('english-app.fullName') || (role === 'ADMIN' ? 'Quản trị viên' : 'Giáo viên')
 
-  // Mặc định thu gọn sidebar icon-only như thiết kế chuẩn
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
+  // Hiện đầy đủ sidebar khi người dùng vừa vào dashboard.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  const brandSubtitle = role === 'ADMIN' ? 'Admin Console' : 'Teacher Studio'
+  const [collapsedGroups, setCollapsedGroups] = useState<string[]>(readCollapsedGroups)
   const location = useLocation()
   const navigate = useNavigate()
   const accountRef = useRef<HTMLDivElement>(null)
@@ -48,8 +70,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       title: 'ĐÀO TẠO & KHÓA HỌC',
       items: [
         { key: 'courses', label: 'Quản lý khóa học', icon: <GraduationCap size={15} />, apiPath: '/api/v1/admin/courses' },
-        { key: 'syllabus', label: 'Giáo trình & Lộ trình', icon: <BookOpen size={15} />, apiPath: '/api/v1/courses/{id}/syllabus' },
-        { key: 'materials', label: 'Tài liệu giảng dạy', icon: <FileText size={15} />, apiPath: '/api/v1/courses/{id}/materials' },
+        { key: 'students', label: 'Quản lý học viên', icon: <Users size={15} />, apiPath: '/api/v1/teacher/courses/{id}/students' },
+        { key: 'resources', label: 'Quản lý tài liệu & lộ trình', icon: <FileText size={15} />, apiPath: '/api/v1/courses/{id}/materials' },
       ],
     },
     {
@@ -85,8 +107,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       items: [
         { key: 'my_courses', label: 'Khóa học phụ trách', icon: <GraduationCap size={15} />, apiPath: '/api/v1/teacher/courses' },
         { key: 'students', label: 'Danh sách học viên', icon: <Users size={15} />, apiPath: '/api/v1/teacher/courses/{id}/students' },
-        { key: 'materials', label: 'Tài liệu & Bài giảng', icon: <FileText size={15} />, apiPath: '/api/v1/courses/{id}/materials' },
-        { key: 'syllabus', label: 'Giáo trình lớp học', icon: <BookOpen size={15} />, apiPath: '/api/v1/courses/{id}/syllabus' },
+        { key: 'resources', label: 'Tài liệu & lộ trình', icon: <FileText size={15} />, apiPath: '/api/v1/courses/{id}/materials' },
       ],
     },
     {
@@ -106,6 +127,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       title: 'HỌC LIỆU THAM KHẢO',
       items: [
         { key: 'topics', label: 'Kho chủ đề từ vựng', icon: <Tags size={15} />, apiPath: '/api/v1/topic' },
+        { key: 'vocabularies', label: 'Kho từ vựng & AI Gen', icon: <BookMarked size={15} />, apiPath: '/api/v1/vocabulary' },
         { key: 'questions', label: 'Ngân hàng câu hỏi', icon: <CircleHelp size={15} />, apiPath: '/api/v1/admin/questions' },
         { key: 'ipa', label: 'Chuẩn âm IPA', icon: <Volume2 size={15} />, apiPath: '/api/v1/ipa/phonemes' },
       ],
@@ -114,12 +136,20 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
   const navGroups = role === 'ADMIN' ? adminNavGroups : teacherNavGroups
   const allItems = navGroups.flatMap(group => group.items)
+  // /courses/:id is the read-only course detail page; create/edit happen in a popup on the list.
+  const courseRouteMatch = location.pathname.match(/^\/courses\/(\d+)\/?$/)
+  const courseRoute = courseRouteMatch ? { id: Number(courseRouteMatch[1]) } : null
   const requestedPage = location.pathname.replace(/^\/+|\/+$/g, '') || 'dashboard'
-  const active = allItems.some(item => item.key === requestedPage) || requestedPage === 'profile'
+  const active = courseRoute ? (role === 'TEACHER' ? 'my_courses' : 'courses') : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile' || requestedPage === 'notifications'
     ? requestedPage
-    : 'dashboard'
+    : 'dashboard')
   const setActive = (page: string) => navigate(`/${page}`)
-  const currentItem = allItems.find(item => item.key === active) || (active === 'profile' ? { key: 'profile', label: 'Hồ sơ cá nhân & Bảo mật', icon: <User size={15} /> } : allItems[0])
+  const toggleGroup = (title: string) => setCollapsedGroups(current => {
+    const next = current.includes(title) ? current.filter(item => item !== title) : [...current, title]
+    try { localStorage.setItem(COLLAPSED_GROUPS_KEY, JSON.stringify(next)) } catch { /* storage unavailable: keep in-memory state */ }
+    return next
+  })
+  const currentItem = allItems.find(item => item.key === active) || (active === 'profile' ? { key: 'profile', label: 'Hồ sơ cá nhân & Bảo mật', icon: <User size={15} /> } : active === 'notifications' ? { key: 'notifications', label: 'Thông báo', icon: <Bell size={15} /> } : allItems[0])
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
@@ -136,24 +166,43 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       {/* Sidebar */}
       <aside className={`admin-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`}>
         <div className="admin-sidebar-header">
-          <span className="admin-brand-title">
-            {role === 'ADMIN' ? 'English App Admin' : 'English App Teacher'}
-          </span>
+          {sidebarCollapsed ? (
+            <button type="button" className="admin-brand-toggle" onClick={() => setSidebarCollapsed(false)} aria-label="Mở rộng sidebar" title="Mở rộng sidebar">
+              <BrandLogo compact subtitle={brandSubtitle} />
+            </button>
+          ) : (
+            <BrandLogo subtitle={brandSubtitle} />
+          )}
           <button
             className="sidebar-collapse-btn"
             onClick={() => setSidebarCollapsed(prev => !prev)}
             aria-label={sidebarCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
             title={sidebarCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
           >
-            {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+            {sidebarCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
           </button>
         </div>
 
-        <nav className="admin-sidebar-nav">
-          {navGroups.map(group => (
-            <div key={group.title} className="nav-group">
-              <div className="nav-group-title">{group.title}</div>
-              {group.items.map(item => (
+        <nav className="admin-sidebar-nav scroll-area scroll-area--vertical scroll-area--dark">
+          {navGroups.map(group => {
+            const groupId = `nav-group-${group.title}`
+            // Icon-only sidebar has no group titles, so every item stays visible there.
+            const groupCollapsed = !sidebarCollapsed && collapsedGroups.includes(group.title)
+            const visibleItems = groupCollapsed ? group.items.filter(item => item.key === active) : group.items
+            return (
+            <div key={group.title} className={`nav-group ${groupCollapsed ? 'is-collapsed' : ''}`}>
+              <button
+                type="button"
+                className="nav-group-title"
+                aria-expanded={!groupCollapsed}
+                aria-controls={groupId}
+                onClick={() => toggleGroup(group.title)}
+              >
+                <span>{group.title}</span>
+                <ChevronDown size={14} className="nav-group-chevron" aria-hidden="true" />
+              </button>
+              <div id={groupId} className="nav-group-items">
+              {visibleItems.map(item => (
                 <button
                   key={item.key}
                   className={`nav-item-btn ${active === item.key ? 'active' : ''}`}
@@ -164,8 +213,10 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
                   <span>{item.label}</span>
                 </button>
               ))}
+              </div>
             </div>
-          ))}
+            )
+          })}
         </nav>
       </aside>
 
@@ -177,10 +228,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
           <div className="topbar-actions">
             {/* Component chuyển đổi vai trò dùng chung, không CSS inline */}
-            <button className="topbar-notify-btn" type="button">
-              <Bell size={16} />
-              <span>Thông báo</span>
-            </button>
+            <NotificationBell />
 
             <div className="topbar-account-box" ref={accountRef}>
               <button
@@ -219,20 +267,32 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
         {/* Thân trang Dashboard */}
         <div className="admin-body">
-          {active === 'dashboard' ? (
-            <HomeContent role={role} onNavigate={setActive} />
+          {courseRoute ? (
+            <CourseDetailPage key={location.pathname} courseId={courseRoute.id} />
+          ) : active === 'dashboard' ? (
+            role === 'TEACHER' ? <TeacherOverviewPage /> : <HomeContent role={role} onNavigate={setActive} />
           ) : active === 'topics' ? (
             <TopicManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'vocabularies' ? (
-            <VocabularyManagementPage canManage={role === 'ADMIN'} />
+            <VocabularyManagementPage canManage={role === 'ADMIN' || role === 'TEACHER'} />
           ) : active === 'users' ? (
             <UserManagementPage canManage={role === 'ADMIN'} />
+          ) : active === 'notifications' ? (
+            <NotificationCenterPage />
           ) : active === 'profile' ? (
             <ProfilePage />
           ) : active === 'ipa' ? (
             <IpaManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'courses' || active === 'my_courses' ? (
             <CourseManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
+          ) : active === 'students' ? (
+            <StudentManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
+          ) : active === 'resources' ? (
+            <ResourceManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
+          ) : active === 'assignments' && role === 'TEACHER' ? (
+            <AssignmentManagementPage />
+          ) : active === 'submissions' && role === 'TEACHER' ? (
+            <SubmissionGradingPage />
           ) : (
             <div className="admin-empty">
               <div className="admin-empty-icon">{currentItem.icon}</div>
@@ -265,21 +325,25 @@ const HomeContent = memo(function HomeContent({ role, onNavigate }: { role: Role
       {/* Row 1: 4 Thẻ KPI sử dụng Component KpiCard dùng chung */}
       <div className="kpi-grid">
         <KpiCard
+          icon={<GraduationCap size={18} />}
           label={isAdmin ? 'Khóa học đang hoạt động' : 'Khóa học phụ trách'}
           value={isAdmin ? '24' : '5'}
           sub={isAdmin ? '18 khóa đang mở đăng ký' : '3 lớp đang trong lịch dạy'}
         />
         <KpiCard
+          icon={<Users size={18} />}
           label={isAdmin ? 'Tổng người dùng hệ thống' : 'Tổng học viên phụ trách'}
           value={isAdmin ? (userCount !== null ? String(userCount) : '1,280') : '142'}
           sub={isAdmin ? 'Được quản lý trong hệ thống' : 'Sĩ số các lớp hiện tại'}
         />
         <KpiCard
+          icon={isAdmin ? <CircleHelp size={18} /> : <FileCheck size={18} />}
           label={isAdmin ? 'Ngân hàng câu hỏi & IPA' : 'Bài tập cần chấm điểm'}
           value={isAdmin ? '850' : '8'}
           sub={isAdmin ? 'Bao gồm CEFR A1 — C2' : 'Cần chấm và nhận xét trong 24h'}
         />
         <KpiCard
+          icon={<TrendingUp size={18} />}
           label={isAdmin ? 'Tỷ lệ hoàn thành khóa' : 'Tỷ lệ nộp bài đúng hạn'}
           value={isAdmin ? '92.5%' : '88.6%'}
           sub={isAdmin ? 'Đạt chuẩn đầu ra kỳ đánh giá' : '+5% so với tuần trước'}
@@ -360,7 +424,7 @@ const HomeContent = memo(function HomeContent({ role, onNavigate }: { role: Role
           <div className="stat-subcard">
             <div className="stat-subcard-header">
               <span className="stat-subcard-title">
-                {isAdmin ? 'Hệ thống AI & Dữ liệu' : 'Giáo trình & Tài liệu'}
+                {isAdmin ? 'Hệ thống AI & Dữ liệu' : 'Lộ trình & Tài liệu'}
               </span>
               <span className="stat-subcard-percent">100%</span>
             </div>

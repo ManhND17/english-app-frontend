@@ -1,91 +1,125 @@
-.feedback-message {
-    position: fixed;
-    z-index: 1000;
-    top: 22px;
-    right: 24px;
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    width: min(450px, calc(100vw - 32px));
-    border-radius: 13px;
-    padding: 18px 19px;
-    box-shadow: 0 14px 34px #18332f26;
-    font-size: 15px;
-    line-height: 1.5;
-    font-family: var(--font-sans);
-    animation: feedback-in .25s ease-out
+/* ==========================================================================
+   Feedback: global toast stack (components/common/ToastViewport.tsx)
+   and static in-page alerts (<MessageComponent inline />)
+   ========================================================================== */
+
+/* Toasts copy the Digiworld (dgw-fe) design: tinted card, 4px left accent, filled round icon. */
+.toast-wrap {
+  position: fixed;
+  z-index: 2000; /* above modals (1000) and drawers */
+  top: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 440px;
+  pointer-events: none;
 }
 
-.feedback-message svg {
-    flex: 0 0 auto;
-    width: 20px;
-    height: 20px;
-    margin-top: 1px
+.toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  color: #0f172a;
+  background: #ffffff;
+  border-left: 4px solid #0284c7;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.feedback-message>span {
-    flex: 1
+.toast.success { color: #166534; background-color: #f0fdf4; border-left-color: #10b981; }
+.toast.error { color: #991b1b; background-color: #fef2f2; border-left-color: #ef4444; }
+.toast.info { color: #075985; background-color: #f0f9ff; border-left-color: #0284c7; }
+.toast.warning { color: #92400e; background-color: #fffbeb; border-left-color: #f59e0b; }
+
+.toast-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: #ffffff;
+  border-radius: 50%;
 }
 
-.feedback-close {
-    border: 0;
-    background: transparent;
-    padding: 0;
-    color: currentColor;
-    opacity: .65;
-    cursor: pointer;
-    display: grid;
-    place-items: center
+.toast.success .toast-icon { background-color: #10b981; }
+.toast.error .toast-icon { background-color: #ef4444; }
+.toast.info .toast-icon { background-color: #0284c7; }
+.toast.warning .toast-icon { background-color: #f59e0b; }
+
+.toast-message {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.feedback-close svg {
-    width: 19px;
-    height: 19px
+.toast-close {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0 0 8px;
+  color: inherit;
+  background: transparent;
+  border: none;
+  opacity: 0.6;
+  cursor: pointer;
 }
 
-.feedback-close:hover {
-    opacity: 1
+.toast-close:hover { opacity: 1; }
+
+/* Invisible countdown: its animationend removes the toast; hover pauses it. */
+.toast-timer {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  animation: toastCountdown var(--toast-duration, 3500ms) linear forwards;
 }
 
-.feedback-error {
-    color: #a84444;
-    background: #fff0f0;
-    border: 1px solid #f4d2d2
+.toast:hover .toast-timer,
+.toast:focus-within .toast-timer { animation-play-state: paused; }
+
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateY(-16px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.feedback-success {
-    color: #217653;
-    background: #e9f8ef;
-    border: 1px solid #c9ecd8
+@keyframes toastCountdown {
+  from { opacity: 0; }
+  to { opacity: 0; }
 }
 
-.feedback-warning {
-    color: #956a27;
-    background: #fff7e8;
-    border: 1px solid #f2dfb8
+/* Static alert shown inside a page, e.g. "not found" states */
+.inline-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 13.5px;
+  line-height: 1.45;
 }
 
-.feedback-info {
-    color: #356b86;
-    background: #edf7fc;
-    border: 1px solid #d0e9f5
+.inline-alert svg { flex-shrink: 0; }
+.inline-alert--success { color: #166534; background: var(--ok-50); border-color: #bbf7d0; }
+.inline-alert--error { color: #b91c1c; background: var(--danger-50); border-color: #fecaca; }
+.inline-alert--warning { color: #92400e; background: var(--warning-50); border-color: #fde68a; }
+.inline-alert--info { color: #1e40af; background: var(--info-50); border-color: #bfdbfe; }
+
+@media (max-width: 760px) {
+  .toast-wrap { top: 12px; right: 12px; left: 12px; max-width: none; }
 }
 
-@keyframes feedback-in {
-    from {
-        opacity: 0;
-        transform: translateY(-8px)
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0)
-    }
-}
-
-@media(max-width:760px) {
-    .feedback-message {
-        top: 14px;
-        right: 16px
-    }
+@media (prefers-reduced-motion: reduce) {
+  /* Keep the countdown (it drives auto-dismiss) but drop the entrance motion. */
+  .toast { animation: none; }
 }
