@@ -8,6 +8,7 @@ import ProfilePage from './ProfilePage'
 import UserManagementPage from './UserManagementPage'
 import VocabularyManagementPage from './VocabularyManagementPage'
 import CourseManagementPage from './CourseManagementPage'
+import IpaManagementPage from './IpaManagementPage'
 import CourseDetailPage from './CourseDetailPage'
 import TeacherOverviewPage from './TeacherOverviewPage'
 import NotificationCenterPage from './NotificationCenterPage'
@@ -280,6 +281,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <NotificationCenterPage />
           ) : active === 'profile' ? (
             <ProfilePage />
+          ) : active === 'ipa' ? (
+            <IpaManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'courses' || active === 'my_courses' ? (
             <CourseManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'students' ? (
