@@ -424,11 +424,21 @@ export const ipaService = {
   },
 
   // Kích hoạt Azure TTS sinh audio mẫu hàng loạt
-  autoGenerateMedia: (payload: AutoGenerateIpaMediaPayload = {}) =>
-    api<AutoGenerateIpaMediaResponse>(
-      `/admin/ipa/media/auto-generate?overwriteAll=${Boolean(payload.overwriteExisting)}`,
-      {
-        method: 'POST',
-      }
-    ),
+  autoGenerateMedia: (payload: AutoGenerateIpaMediaPayload = {}) => {
+    const params = new URLSearchParams()
+    if (payload.overwriteExisting !== undefined) {
+      params.set('overwriteAll', String(Boolean(payload.overwriteExisting)))
+    }
+    if (payload.voice) {
+      params.set('voice', payload.voice)
+    }
+    const query = params.toString() ? `?${params.toString()}` : ''
+    return api<AutoGenerateIpaMediaResponse>(`/admin/ipa/media/auto-generate${query}`, {
+      method: 'POST',
+      body:
+        payload.phonemeIds && payload.phonemeIds.length > 0
+          ? JSON.stringify({ phonemeIds: payload.phonemeIds })
+          : undefined,
+    })
+  },
 }

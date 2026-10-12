@@ -3,6 +3,7 @@ import { AlertCircle, BookOpen, CheckCircle, ChevronRight, Edit3, HelpCircle, La
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
 import NoticeBanner from '../components/common/NoticeBanner'
+import { toast } from '../lib/toast'
 import { ipaService } from '../services/ipaService'
 import type {
   AutoGenerateIpaMediaPayload,
@@ -113,6 +114,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
   }>({ title: '', category: 'Đuôi từ (Suffixes)', contentVi: '' })
   const [savingRule, setSavingRule] = useState(false)
   const [deletingRule, setDeletingRule] = useState<PhonemeRule | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   // 1. Tải toàn bộ dữ liệu ban đầu
   const loadData = useCallback(async () => {
@@ -138,24 +140,17 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
     loadData()
   }, [loadData])
 
-  const handleResetDefault = useCallback(() => {
+  const handleResetDefault = useCallback(async () => {
     if (
       window.confirm(
-        'Bạn có muốn đồng bộ và tải lại bảng 44 âm IPA về bộ dữ liệu chuẩn quốc tế của hệ thống không?'
+        'Bạn có muốn đồng bộ và tải lại bảng 44 âm IPA từ máy chủ cơ sở dữ liệu không?'
       )
     ) {
-      const fresh = ipaService.resetToStandardData()
-      setBoardData(fresh)
-      if (selectedPhoneme) {
-        const found =
-          fresh.monophthongs.find((p) => p.id === selectedPhoneme.id) ||
-          fresh.diphthongs.find((p) => p.id === selectedPhoneme.id) ||
-          fresh.consonants.find((p) => p.id === selectedPhoneme.id)
-        if (found) setSelectedPhoneme(found)
-      }
-      setNotice('Đã đồng bộ thành công dữ liệu bảng 44 âm IPA theo chuẩn quốc tế!')
+      await loadData()
+      toast.success('Đã làm mới và đồng bộ dữ liệu bảng 44 âm IPA từ máy chủ!')
+      setNotice('Đã đồng bộ thành công dữ liệu bảng 44 âm IPA từ máy chủ!')
     }
-  }, [selectedPhoneme])
+  }, [loadData])
 
   // 2. Trình phát âm thanh (Audio URL + Web Speech API fallback)
   const playSound = useCallback(
@@ -263,6 +258,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
         audioUrl: phonemeForm.audioUsUrl || phonemeForm.audioUkUrl || '',
       }
       const updated = await ipaService.updatePhoneme(selectedPhoneme.id, payload)
+      toast.success(`Đã cập nhật thông tin âm /${selectedPhoneme.symbol}/ thành công!`)
       setNotice(`Đã cập nhật thông tin âm /${selectedPhoneme.symbol}/ thành công!`)
 
       // Cập nhật state cục bộ
@@ -278,6 +274,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
       setSelectedPhoneme((prev) => (prev ? { ...prev, ...payload, ...updated } : null))
       setIsEditPhonemeOpen(false)
     } catch (err: any) {
+      toast.error(err?.message || 'Lỗi khi cập nhật thông tin âm IPA. Vui lòng thử lại.')
       setError(err?.message || 'Lỗi khi cập nhật thông tin âm IPA. Vui lòng thử lại.')
     } finally {
       setSavingPhoneme(false)
@@ -314,21 +311,23 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
         audioUrl: wordForm.audioUsUrl || wordForm.audioUkUrl || '',
       }
 
+      let updatedExamples: PhonemeWordExample[]
       if (editingWord) {
         await ipaService.updateExampleWord(selectedPhoneme.id, editingWord.id, payload)
+        toast.success(`Đã cập nhật từ ví dụ "${wordForm.word}"!`)
         setNotice(`Đã cập nhật từ ví dụ "${wordForm.word}"!`)
+        updatedExamples = (selectedPhoneme.examples || []).map((ex) =>
+          ex.id === editingWord.id ? { ...ex, ...payload } : ex
+        )
       } else {
-        await ipaService.addExampleWord(selectedPhoneme.id, payload as Omit<PhonemeWordExample, 'id'>)
+        const created = await ipaService.addExampleWord(
+          selectedPhoneme.id,
+          payload as Omit<PhonemeWordExample, 'id'>
+        )
+        toast.success(`Đã thêm từ ví dụ "${wordForm.word}" cho âm /${selectedPhoneme.symbol}/!`)
         setNotice(`Đã thêm từ ví dụ "${wordForm.word}" cho âm /${selectedPhoneme.symbol}/!`)
+        updatedExamples = [...(selectedPhoneme.examples || []), created]
       }
-
-      // Cập nhật lại list
-      const updatedExamples = editingWord
-        ? (selectedPhoneme.examples || []).map((ex) => (ex.id === editingWord.id ? { ...ex, ...payload } : ex))
-        : [
-            ...(selectedPhoneme.examples || []),
-            { id: Date.now(), phonemeId: selectedPhoneme.id, ...payload } as PhonemeWordExample,
-          ]
 
       const updateList = (arr: Phoneme[]) =>
         arr.map((item) => (item.id === selectedPhoneme.id ? { ...item, examples: updatedExamples } : item))
@@ -342,6 +341,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
       setSelectedPhoneme((prev) => (prev ? { ...prev, examples: updatedExamples } : null))
       setIsWordModalOpen(false)
     } catch (err: any) {
+      toast.error(err?.message || 'Lỗi khi lưu từ ví dụ lên máy chủ.')
       setError(err?.message || 'Lỗi khi lưu từ ví dụ lên máy chủ. Vui lòng thử lại.')
     } finally {
       setSavingWord(false)
@@ -350,8 +350,10 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
 
   const handleDeleteWord = async () => {
     if (!selectedPhoneme || !deletingWord) return
+    setIsDeleting(true)
     try {
       await ipaService.deleteExampleWord(selectedPhoneme.id, deletingWord.id)
+      toast.success(`Đã xóa từ ví dụ "${deletingWord.word}"!`)
       setNotice(`Đã xóa từ ví dụ "${deletingWord.word}"!`)
 
       const updatedExamples = (selectedPhoneme.examples || []).filter((ex) => ex.id !== deletingWord.id)
@@ -368,7 +370,10 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
       setSelectedPhoneme((prev) => (prev ? { ...prev, examples: updatedExamples } : null))
       setDeletingWord(null)
     } catch (err: any) {
+      toast.error(err?.message || 'Lỗi khi xóa từ ví dụ trên máy chủ.')
       setError(err?.message || 'Lỗi khi xóa từ ví dụ trên máy chủ.')
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -421,15 +426,18 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
       }
       if (editingPair) {
         const updated = await ipaService.updateMinimalPair(editingPair.id, payload)
+        toast.success(`Đã cập nhật cặp âm "${pairForm.word1} - ${pairForm.word2}" thành công!`)
         setNotice(`Đã cập nhật cặp âm "${pairForm.word1} - ${pairForm.word2}" thành công!`)
         setMinimalPairs((prev) => prev.map((p) => (p.id === editingPair.id ? { ...p, ...payload, ...updated } : p)))
       } else {
         const created = await ipaService.createMinimalPair(payload as Omit<MinimalPair, 'id'>)
+        toast.success(`Đã thêm cặp âm mới "${pairForm.word1} - ${pairForm.word2}" thành công!`)
         setNotice(`Đã thêm cặp âm mới "${pairForm.word1} - ${pairForm.word2}" thành công!`)
         setMinimalPairs((prev) => [created, ...prev])
       }
       setIsPairModalOpen(false)
     } catch (err: any) {
+      toast.error(err?.message || 'Lỗi khi lưu cặp âm tối thiểu lên máy chủ.')
       setError(err?.message || 'Lỗi khi lưu cặp âm tối thiểu lên máy chủ.')
     } finally {
       setSavingPair(false)
@@ -438,13 +446,18 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
 
   const handleDeletePair = async () => {
     if (!deletingPair) return
+    setIsDeleting(true)
     try {
       await ipaService.deleteMinimalPair(deletingPair.id)
+      toast.success(`Đã xóa cặp âm "${deletingPair.word1} - ${deletingPair.word2}" thành công!`)
       setNotice(`Đã xóa cặp âm "${deletingPair.word1} - ${deletingPair.word2}" thành công!`)
       setMinimalPairs((prev) => prev.filter((p) => p.id !== deletingPair.id))
       setDeletingPair(null)
     } catch (err: any) {
+      toast.error(err?.message || 'Lỗi khi xóa cặp âm trên máy chủ.')
       setError(err?.message || 'Lỗi khi xóa cặp âm trên máy chủ.')
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -472,15 +485,18 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
     try {
       if (editingRule) {
         const updated = await ipaService.updateRule(editingRule.id, ruleForm)
+        toast.success(`Đã cập nhật quy tắc "${ruleForm.title}" thành công!`)
         setNotice(`Đã cập nhật quy tắc "${ruleForm.title}" thành công!`)
         setRules((prev) => prev.map((r) => (r.id === editingRule.id ? { ...r, ...ruleForm, ...updated } : r)))
       } else {
         const created = await ipaService.createRule(ruleForm)
+        toast.success(`Đã tạo quy tắc mới "${ruleForm.title}" thành công!`)
         setNotice(`Đã tạo quy tắc mới "${ruleForm.title}" thành công!`)
         setRules((prev) => [created, ...prev])
       }
       setIsRuleModalOpen(false)
     } catch (err: any) {
+      toast.error(err?.message || 'Lỗi khi lưu quy tắc ngữ âm lên máy chủ.')
       setError(err?.message || 'Lỗi khi lưu quy tắc ngữ âm lên máy chủ.')
     } finally {
       setSavingRule(false)
@@ -489,13 +505,18 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
 
   const handleDeleteRule = async () => {
     if (!deletingRule) return
+    setIsDeleting(true)
     try {
       await ipaService.deleteRule(deletingRule.id)
+      toast.success(`Đã xóa quy tắc "${deletingRule.title}" thành công!`)
       setNotice(`Đã xóa quy tắc "${deletingRule.title}" thành công!`)
       setRules((prev) => prev.filter((r) => r.id !== deletingRule.id))
       setDeletingRule(null)
     } catch (err: any) {
+      toast.error(err?.message || 'Lỗi khi xóa quy tắc trên máy chủ.')
       setError(err?.message || 'Lỗi khi xóa quy tắc trên máy chủ.')
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -509,10 +530,13 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
         overwriteExisting: ttsOverwrite,
       }
       const res = await ipaService.autoGenerateMedia(payload)
-      setNotice(res.message || `Đã kích hoạt Azure TTS tạo thành công ${res.successCount || 44} file âm thanh mẫu!`)
+      const msg = res.message || `Đã kích hoạt Azure TTS tạo thành công ${res.successCount || 44} file âm thanh mẫu!`
+      toast.success(msg)
+      setNotice(msg)
       setIsTtsModalOpen(false)
       loadData()
     } catch {
+      toast.error('Lỗi kết nối Azure TTS Service. Vui lòng kiểm tra cấu hình Azure API Key trên Backend.')
       setError('Lỗi kết nối Azure TTS Service. Vui lòng kiểm tra cấu hình Azure API Key trên Backend.')
     } finally {
       setIsGeneratingTts(false)
@@ -1928,27 +1952,27 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
         isOpen={Boolean(deletingWord)}
         title="Xóa từ ví dụ"
         itemName={deletingWord ? deletingWord.word : ''}
-        isDeleting={false}
+        isDeleting={isDeleting}
         onConfirm={handleDeleteWord}
-        onCancel={() => setDeletingWord(null)}
+        onCancel={() => !isDeleting && setDeletingWord(null)}
       />
 
       <ConfirmDeleteModal
         isOpen={Boolean(deletingPair)}
         title="Xóa cặp âm đối lập"
         itemName={deletingPair ? `${deletingPair.word1} vs ${deletingPair.word2}` : ''}
-        isDeleting={false}
+        isDeleting={isDeleting}
         onConfirm={handleDeletePair}
-        onCancel={() => setDeletingPair(null)}
+        onCancel={() => !isDeleting && setDeletingPair(null)}
       />
 
       <ConfirmDeleteModal
         isOpen={Boolean(deletingRule)}
         title="Xóa quy tắc ngữ âm"
         itemName={deletingRule ? deletingRule.title : ''}
-        isDeleting={false}
+        isDeleting={isDeleting}
         onConfirm={handleDeleteRule}
-        onCancel={() => setDeletingRule(null)}
+        onCancel={() => !isDeleting && setDeletingRule(null)}
       />
     </div>
   )
