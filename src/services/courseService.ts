@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { Course, CoursePayload, CourseStudentDetail, CourseStudentStatus, PageResponse, UserSummary } from '../types'
+import type { Course, CoursePayload, CourseStudentDetail, CourseStudentStatus, PageResponse, ProgressRange, TeacherStudentProgress, UserSummary } from '../types'
 
 export interface CourseListParams {
   page?: number
@@ -107,4 +107,7 @@ export const courseService = {
     api<void>(`/teacher/courses/${courseId}/students/${studentId}`, {
       method: 'DELETE',
     }),
+  /** Learner-wide progress (roadmap, streak, CEFR, skills, daily history) of a student in one of the teacher's courses. */
+  getStudentProgress: (studentId: number, range: ProgressRange = '30d') =>
+    api<TeacherStudentProgress>(`/teacher/students/${studentId}/progress?range=${range}`),
 }

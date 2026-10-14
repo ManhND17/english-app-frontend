@@ -28,6 +28,8 @@ const COLUMN_COUNT = 6
 export default function StudentManagementPage({ role }: StudentManagementPageProps) {
   // Both the course's teacher and admins manage enrollments (enforced again by the backend).
   const canManage = true
+  // Only admins add students to a course.
+  const canEnroll = role === 'ADMIN'
   const location = useLocation()
   // Deep link from the course drawer: /students?courseId=12
   const requestedCourseId = Number(new URLSearchParams(location.search).get('courseId')) || undefined
@@ -168,7 +170,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
             <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới danh sách học viên" disabled={loading || !courseId} onClick={() => void fetchStudents()}>
               <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
             </Button>
-            {canManage && (
+            {canEnroll && (
               <Button variant="primary" icon={<UserPlus size={16} />} disabled={loadingCourses || courses.length === 0} onClick={() => setAdding(true)}>
                 Thêm học viên
               </Button>
@@ -197,7 +199,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
               )) : noCourses ? (
                 <tr><td colSpan={COLUMN_COUNT}><div className="sm-empty"><GraduationCap size={32} /><strong>Chưa có khóa học nào</strong><span>Cần có khóa học trước khi quản lý học viên.</span></div></td></tr>
               ) : students.length === 0 ? (
-                <tr><td colSpan={COLUMN_COUNT}><div className="sm-empty"><Users size={32} /><strong>{search || statusFilter !== 'ALL' ? 'Không có học viên phù hợp' : 'Khóa học chưa có học viên'}</strong><span>{search || statusFilter !== 'ALL' ? 'Thử đổi từ khóa hoặc bộ lọc trạng thái.' : 'Bấm "Thêm học viên" để ghi danh học viên vào khóa.'}</span></div></td></tr>
+                <tr><td colSpan={COLUMN_COUNT}><div className="sm-empty"><Users size={32} /><strong>{search || statusFilter !== 'ALL' ? 'Không có học viên phù hợp' : 'Khóa học chưa có học viên'}</strong><span>{search || statusFilter !== 'ALL' ? 'Thử đổi từ khóa hoặc bộ lọc trạng thái.' : canEnroll ? 'Bấm "Thêm học viên" để ghi danh học viên vào khóa.' : 'Quản trị viên sẽ thêm học viên vào khóa.'}</span></div></td></tr>
               ) : students.map(item => (
                 <StudentTableRow key={item.id} item={item} canManage={canManage} onView={setViewing} onEdit={setEditing} onDelete={setDeleting} />
               ))}

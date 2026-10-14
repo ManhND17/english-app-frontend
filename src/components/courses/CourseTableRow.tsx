@@ -2,7 +2,7 @@ import { Eye, Lock, Pencil, Trash2, Unlock } from 'lucide-react'
 import Button from '../common/Button'
 import type { Course } from '../../types'
 import { formatDate } from '../../utils/format'
-import { courseInitials, coursePhase, teacherInitials } from './courseDisplay'
+import { courseInitials, coursePhase, coursePlanLabel, teacherInitials } from './courseDisplay'
 
 export interface CourseTableRowProps {
   course: Course
@@ -27,7 +27,10 @@ export default function CourseTableRow({ course, canManage, onView, onEdit, onTo
           </span>
         </button>
       </td>
-      <td>{course.cefrTarget ? <span className="cm-level">{course.cefrTarget}</span> : <span className="cm-level cm-level--none">—</span>}</td>
+      <td>
+        {course.cefrTarget ? <span className="cm-level">{course.cefrTarget}</span> : <span className="cm-level cm-level--none">—</span>}
+        {' '}<span className="cm-level" title="Loại lớp">{coursePlanLabel(course.requiredPlan)}</span>
+      </td>
       <td>
         {course.teacher ? (
           <span className="cm-teacher">
