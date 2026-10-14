@@ -407,3 +407,69 @@ export type AppNotification = {
   refUrl?: string | null
   createdAt: string
 }
+
+/** GET /teacher/students/{studentId}/progress — learner-wide numbers, no assignments or grades. */
+export type ProgressRange = '7d' | '30d' | '90d'
+
+export interface LearnerSkill {
+  skill: 'VOCABULARY' | 'SPEAKING' | 'PRONUNCIATION' | 'READING' | 'LISTENING' | 'GRAMMAR' | string
+  cefrLevel?: string | null
+  source: 'PLACEMENT' | 'PRACTICE' | string
+  mastery?: number | null
+  trend?: 'UP' | 'DOWN' | 'STABLE' | string | null
+  lastPracticedAt?: string | null
+}
+
+export interface StudentProgressDay {
+  date: string
+  studied: boolean
+  totalMinutes: number
+  activityCount: number
+  overallMastery?: number | null
+}
+
+export interface RoadmapModuleProgress {
+  moduleKey: string
+  type: string
+  title: string
+  status?: string
+  doneCount?: number | null
+  totalCount?: number | null
+}
+
+export interface TeacherStudentProgress {
+  student: UserSummary
+  stats?: {
+    totalXp?: number
+    currentStreak?: number
+    longestStreak?: number | null
+    totalStudyMinutes?: number | null
+    lastActivityDate?: string | null
+  } | null
+  profile?: {
+    cefr?: string | null
+    cefrSource?: string | null
+    overallMastery?: number | null
+    skills: LearnerSkill[]
+  } | null
+  summary?: {
+    today?: { totalMinutes: number; activityCount: number } | null
+    streak?: { current: number; studiedToday: boolean } | null
+    focusSkills: string[]
+    changes?: { comparedWith?: string | null; skills: { skill: string; from: number; to: number; delta: number }[] } | null
+  } | null
+  history: { range: ProgressRange; days: StudentProgressDay[] }
+  roadmap?: {
+    completed: boolean
+    currentCefrLevel?: string | null
+    targetCefrLevel?: string | null
+    totalWeeks: number
+    completedWeeks: number
+    currentWeek?: number | null
+    totalModules: number
+    completedModules: number
+    percentCompleted: number
+    currentModuleKey?: string | null
+    milestones?: { weekNumber: number; title?: string; modules?: RoadmapModuleProgress[] }[]
+  } | null
+}

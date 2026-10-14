@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { CalendarDays, ClipboardCheck, Clock, Flame, GraduationCap, Mail, Pencil, Star, UserMinus, X, Zap } from 'lucide-react'
 import Button from '../common/Button'
 import StudentStatusBadge from './StudentStatusBadge'
+import StudentLearningOverview from './StudentLearningOverview'
 import type { CourseStudentDetail } from '../../types'
 import { formatDate, formatNumber } from '../../utils/format'
 import { assignmentProgress, formatAverageScore, isStudentActive, studentInitials, studentName, studentUserId } from './studentDisplay'
@@ -82,6 +83,8 @@ export default function StudentDetailDrawer({ student, courseName, canManage, on
               ))}
             </div>
           </section>
+
+          <StudentLearningOverview studentId={studentUserId(student)} />
         </div>
 
         {canManage && (
