@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { Save, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Crown, Gem, Save, Users, X } from 'lucide-react'
 import Button from '../common/Button'
 import { CEFR_LEVELS, COURSE_PLANS, courseDurationWeeks } from './courseDisplay'
 import { courseService } from '../../services/courseService'
@@ -18,6 +18,8 @@ type FormErrors = Partial<Record<'name' | 'teacherId' | 'endDate', string>>
 
 const NAME_MAX = 150
 const DESCRIPTION_MAX = 1000
+const PLAN_ICONS: Record<PlanName, JSX.Element> = { BASIC: <Users size={16} />, PREMIUM: <Gem size={16} />, PRO_MAX: <Crown size={16} /> }
+const planRank = (plan?: PlanName) => COURSE_PLANS.findIndex(item => item.value === (plan ?? 'BASIC'))
 
 function toForm(course: Course | null): CoursePayload {
   return {
@@ -39,6 +41,8 @@ export default function CourseFormModal({ course, teachers, onClose, onSaved }: 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const weeks = courseDurationWeeks(form.startDate, form.endDate)
+  /** Raising the tier of an existing class locks its students without the plan out (and removes them at night). */
+  const planRaised = isEdit && planRank(form.requiredPlan) > planRank(course.requiredPlan)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape' && !saving) onClose() }
@@ -128,18 +132,25 @@ export default function CourseFormModal({ course, teachers, onClose, onSaved }: 
 
             <div className="cf-field cf-span-2">
               <span className="cf-label" id="cf-plan-label">Loại lớp</span>
-              <div className="cf-segmented" role="radiogroup" aria-labelledby="cf-plan-label">
+              <div className="cf-plans" role="radiogroup" aria-labelledby="cf-plan-label">
                 {COURSE_PLANS.map(item => {
                   const selected = form.requiredPlan === item.value
                   return (
-                    <label key={item.value} className={`cf-segment${selected ? ' cf-segment--selected' : ''}`} title={item.hint}>
+                    <label key={item.value} className={`cf-plan${selected ? ' cf-plan--selected' : ''}`}>
                       <input type="radio" name="requiredPlan" value={item.value} checked={selected} disabled={saving} onChange={() => set('requiredPlan', item.value as PlanName)} />
-                      {item.label}
+                      <span className="cf-plan-icon" aria-hidden="true">{PLAN_ICONS[item.value]}</span>
+                      <span className="cf-plan-text"><strong>{item.label}</strong><small>{item.hint}</small></span>
+                      <CheckCircle2 size={16} className="cf-plan-check" aria-hidden="true" />
                     </label>
                   )
                 })}
               </div>
-              <span className="cf-inline-note">{COURSE_PLANS.find(item => item.value === form.requiredPlan)?.hint} được thêm vào lớp này.</span>
+              {planRaised && (
+                <p className="cf-plan-warning" role="status">
+                  <AlertTriangle size={15} aria-hidden="true" />
+                  <span>Học viên không có gói {COURSE_PLANS[planRank(form.requiredPlan)].label} trở lên sẽ bị khóa nội dung lớp ngay khi lưu và được đưa ra khỏi lớp vào 00:00.</span>
+                </p>
+              )}
             </div>
 
             <div className="cf-field">

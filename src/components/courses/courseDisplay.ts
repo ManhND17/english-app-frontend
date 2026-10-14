@@ -14,8 +14,8 @@ export const CEFR_LEVELS: Array<{ value: CefrLevel; label: string }> = [
 /** Course types: the lowest plan a student needs to be added to the course. */
 export const COURSE_PLANS: Array<{ value: PlanName; label: string; hint: string }> = [
   { value: 'BASIC', label: 'Basic', hint: 'Mọi học viên' },
-  { value: 'PREMIUM', label: 'Premium', hint: 'Học viên Premium và Pro Max' },
-  { value: 'PRO_MAX', label: 'Pro Max', hint: 'Chỉ học viên Pro Max' },
+  { value: 'PREMIUM', label: 'Premium', hint: 'Gói Premium trở lên' },
+  { value: 'PRO_MAX', label: 'Pro Max', hint: 'Chỉ gói Pro Max' },
 ]
 
 export function coursePlanLabel(plan?: PlanName): string {
