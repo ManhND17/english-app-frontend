@@ -1,9 +1,9 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Save, X } from 'lucide-react'
 import Button from '../common/Button'
-import { CEFR_LEVELS, courseDurationWeeks } from './courseDisplay'
+import { CEFR_LEVELS, COURSE_PLANS, courseDurationWeeks } from './courseDisplay'
 import { courseService } from '../../services/courseService'
-import type { CefrLevel, Course, CoursePayload, UserSummary } from '../../types'
+import type { CefrLevel, Course, CoursePayload, PlanName, UserSummary } from '../../types'
 import DatePicker from '../common/DatePicker'
 
 export interface CourseFormModalProps {
@@ -25,6 +25,7 @@ function toForm(course: Course | null): CoursePayload {
     teacherId: course?.teacher?.id ?? '',
     description: course?.description ?? '',
     cefrTarget: course?.cefrTarget ?? '',
+    requiredPlan: course?.requiredPlan ?? 'BASIC',
     startDate: course?.startDate ?? '',
     endDate: course?.endDate ?? '',
     isActive: course?.isActive ?? true,
@@ -70,6 +71,7 @@ export default function CourseFormModal({ course, teachers, onClose, onSaved }: 
       teacherId: Number(form.teacherId),
       description: form.description?.trim() || undefined,
       cefrTarget: form.cefrTarget || undefined,
+      requiredPlan: form.requiredPlan,
       startDate: form.startDate || undefined,
       endDate: form.endDate || undefined,
       isActive: form.isActive,
@@ -122,6 +124,22 @@ export default function CourseFormModal({ course, teachers, onClose, onSaved }: 
                   )
                 })}
               </div>
+            </div>
+
+            <div className="cf-field cf-span-2">
+              <span className="cf-label" id="cf-plan-label">Loại lớp</span>
+              <div className="cf-segmented" role="radiogroup" aria-labelledby="cf-plan-label">
+                {COURSE_PLANS.map(item => {
+                  const selected = form.requiredPlan === item.value
+                  return (
+                    <label key={item.value} className={`cf-segment${selected ? ' cf-segment--selected' : ''}`} title={item.hint}>
+                      <input type="radio" name="requiredPlan" value={item.value} checked={selected} disabled={saving} onChange={() => set('requiredPlan', item.value as PlanName)} />
+                      {item.label}
+                    </label>
+                  )
+                })}
+              </div>
+              <span className="cf-inline-note">{COURSE_PLANS.find(item => item.value === form.requiredPlan)?.hint} được thêm vào lớp này.</span>
             </div>
 
             <div className="cf-field">

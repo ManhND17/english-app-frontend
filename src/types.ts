@@ -52,12 +52,16 @@ export interface UserUpdateParams {
 
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 
+/** Subscription tiers, lowest first; a course is open to its required plan and every higher one. */
+export type PlanName = 'BASIC' | 'PREMIUM' | 'PRO_MAX'
+
 export interface Course {
   id: number
   name: string
   teacher?: Pick<UserSummary, 'id' | 'fullName' | 'email' | 'avatarUrl'>
   description?: string
   cefrTarget?: CefrLevel
+  requiredPlan?: PlanName
   startDate?: string
   endDate?: string
   isActive: boolean
@@ -72,6 +76,7 @@ export interface CoursePayload {
   teacherId: number | ''
   description?: string
   cefrTarget?: CefrLevel | ''
+  requiredPlan: PlanName
   startDate?: string
   endDate?: string
   isActive: boolean
