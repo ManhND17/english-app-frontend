@@ -40,6 +40,8 @@ export default function AssignmentFormModal({ courseId, assignment, topics, scen
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const targetLocked = (assignment?.submissionStats?.submittedCount ?? 0) > 0
+  const topic = form.moduleType === 'VOCABULARY' ? topics.find(item => item.id === form.refId) : undefined
+  const sameTopic = isEdit && assignment.moduleType === 'VOCABULARY' && assignment.refId === form.refId
   const deadlineInPast = form.deadlineAt !== '' && new Date(form.deadlineAt).getTime() < Date.now()
 
   useEffect(() => {
@@ -107,6 +109,17 @@ export default function AssignmentFormModal({ courseId, assignment, topics, scen
               onModuleTypeChange={moduleType => update({ moduleType })}
               onRefIdChange={refId => { update({ refId }); setErrors(current => ({ ...current, refId: undefined })) }}
             />
+
+            {form.moduleType === 'VOCABULARY' && form.refId !== '' && (
+              <div className="cf-field cf-span-2">
+                <span className="as-target-hint">
+                  {sameTopic && assignment.wordCount
+                    ? `Bài tập gồm ${assignment.wordCount} từ, chốt lúc giao bài. Từ admin thêm vào chủ đề sau đó không tính vào bài.`
+                    : `Khi giao, bài tập chốt các từ đang xuất bản và chơi được của chủ đề${topic ? ` (chủ đề có ${topic.vocabularyCount} từ)` : ''}. Chủ đề cần ít nhất 4 từ chơi được.`}
+                  {isEdit && !sameTopic && ' Đổi chủ đề sẽ chốt lại danh sách từ và tính tiến độ của học viên lại từ đầu.'}
+                </span>
+              </div>
+            )}
 
             <div className="cf-field cf-span-2">
               <label htmlFor="as-deadline-input">Hạn nộp</label>

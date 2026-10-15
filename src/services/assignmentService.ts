@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { Assignment, AssignmentPayload, AssignmentSubmission, AssignmentSubmissionDetail, AssignmentSubmissionStatus, AudioUploadResponse, GradeSubmissionPayload, PageResponse } from '../types'
+import type { Assignment, AssignmentPayload, AssignmentSubmission, AssignmentSubmissionDetail, AssignmentSubmissionStatus, AudioUploadResponse, GradeSubmissionPayload, PageResponse, VocabularyAssignmentProgress } from '../types'
 
 export interface AssignmentListParams {
   page?: number
@@ -33,6 +33,9 @@ export const assignmentService = {
     if (params.status) query.set('status', params.status)
     return api<PageResponse<AssignmentSubmission>>(`${base(courseId)}/${assignmentId}/submissions?${query}`)
   },
+  /** VOCABULARY: words done by every active student, those who have not submitted first */
+  getVocabularyProgress: (courseId: number, assignmentId: number) =>
+    api<VocabularyAssignmentProgress>(`${base(courseId)}/${assignmentId}/vocabulary-progress`),
   getSubmission: (courseId: number, assignmentId: number, submissionId: number) =>
     api<AssignmentSubmissionDetail>(`${base(courseId)}/${assignmentId}/submissions/${submissionId}`),
   grade: (courseId: number, assignmentId: number, submissionId: number, payload: GradeSubmissionPayload) =>
