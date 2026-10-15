@@ -179,6 +179,9 @@ export type Vocabulary = {
   dialogue?: unknown[]
   status?: VocabularyStatus | string
   createdAt?: string
+  /** Whether the mini-game can play the word; missingForGames lists what it lacks. */
+  playable?: boolean
+  missingForGames?: string[]
 }
 
 export type VocabularyPayload = {
@@ -334,6 +337,8 @@ export type Assignment = {
   createdAt?: string
   updatedAt?: string
   submissionStats?: AssignmentSubmissionStats | null
+  /** VOCABULARY: number of words fixed when the assignment was given */
+  wordCount?: number | null
 }
 
 export type AssignmentPayload = {
@@ -361,9 +366,45 @@ export type AssignmentSubmission = {
   updatedAt?: string
 }
 
+export type MinigameGameType = 'MATCHING_FLASH' | 'LISTEN_CHOOSE' | 'WORD_SCRAMBLE' | 'FILL_CONTEXT'
+
+/** One word of a vocabulary submission: its latest round after the assignment was given. */
+export type VocabularySnapshotWord = {
+  vocabularyId: number
+  word: string
+  roundId: number
+  score?: number | null
+  attempts: number
+  wrongGameTypes: MinigameGameType[]
+  completedAt?: string | null
+}
+
+/** Result of a vocabulary assignment, frozen when the student submitted. */
+export type VocabularySnapshot = {
+  version: number
+  assignedAt: string
+  submittedAt: string
+  wordCount: number
+  averageScore: number
+  totalDurationSeconds: number
+  words: VocabularySnapshotWord[]
+}
+
+export type VocabularyStudentProgress = {
+  studentId: number
+  fullName: string
+  done: number
+  replayNeeded: number
+  submissionStatus?: AssignmentSubmissionStatus | null
+  lastPlayedAt?: string | null
+}
+
+export type VocabularyAssignmentProgress = { assignmentId: number; total: number; students: VocabularyStudentProgress[] }
+
 export type SubmissionResult = {
   moduleType: ModuleType
-  resultId: number
+  /** null for a vocabulary submission, whose result is the snapshot */
+  resultId?: number | null
   completedAt?: string | null
   overallScore?: number | null
   fluencyScore?: number | null
@@ -372,12 +413,12 @@ export type SubmissionResult = {
   intonationScore?: number | null
   stressCorrect?: boolean | null
   studentAudioUrl?: string | null
-  /** VOCABULARY: a mini-game round of the assigned topic */
+  /** VOCABULARY submitted before word lists: one mini-game round of the assigned topic */
   correctCount?: number | null
   totalQuestions?: number | null
-  gameType?: string | null
   durationSeconds?: number | null
   xpEarned?: number | null
+  vocabularySnapshot?: VocabularySnapshot | null
 }
 
 export type AssignmentSubmissionDetail = { submission: AssignmentSubmission; result?: SubmissionResult | null }

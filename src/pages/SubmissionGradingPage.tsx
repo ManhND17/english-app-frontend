@@ -12,7 +12,7 @@ import GradeSubmissionModal from '../components/assignments/GradeSubmissionModal
 import SubmissionStatusBadge from '../components/assignments/SubmissionStatusBadge'
 import { assignmentService } from '../services/assignmentService'
 import { courseService } from '../services/courseService'
-import type { Assignment, AssignmentSubmission, AssignmentSubmissionStatus, Course } from '../types'
+import type { Assignment, AssignmentSubmission, AssignmentSubmissionStatus, Course, VocabularyAssignmentProgress } from '../types'
 import { formatScore, moduleTypeLabels, submissionStatusLabels } from '../utils/assignment'
 import { formatDateTime } from '../utils/format'
 import ScrollArea from '../components/common/ScrollArea'
@@ -38,6 +38,7 @@ export default function SubmissionGradingPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [grading, setGrading] = useState<number | null>(null)
+  const [wordProgress, setWordProgress] = useState<VocabularyAssignmentProgress | null>(null)
 
   useEffect(() => {
     courseService.listForTeacher({ size: 100 })
@@ -90,6 +91,21 @@ export default function SubmissionGradingPage() {
 
   const assignment = assignments.find(item => item.id === assignmentId)
   const stats = assignment?.submissionStats
+  const vocabularyAssignment = assignment?.moduleType === 'VOCABULARY'
+
+  const loadWordProgress = useCallback(async () => {
+    if (!courseId || !assignmentId || !vocabularyAssignment) { setWordProgress(null); return }
+    try {
+      setWordProgress(await assignmentService.getVocabularyProgress(courseId, assignmentId))
+    } catch (err) {
+      setWordProgress(null)
+      setError(err instanceof Error ? err.message : 'Không thể tải tiến độ học viên.')
+    }
+  }, [assignmentId, courseId, vocabularyAssignment])
+
+  useEffect(() => { void loadWordProgress() }, [loadWordProgress])
+
+  const notSubmitted = wordProgress?.students.filter(student => !student.submissionStatus) ?? []
 
   const onGraded = (graded: AssignmentSubmission) => {
     const name = graded.studentInfo?.fullName || `học viên #${graded.studentId}`
@@ -97,6 +113,7 @@ export default function SubmissionGradingPage() {
     setNotice(`Đã lưu điểm ${formatScore(graded.score)} cho ${name}. Học viên sẽ nhận được thông báo.`)
     void loadSubmissions()
     void loadAssignments()
+    void loadWordProgress()
   }
 
   const busy = loading || loadingAssignments
@@ -109,7 +126,7 @@ export default function SubmissionGradingPage() {
   const assignmentOptions = useMemo<SelectMenuOption<number>[]>(() => assignments.map(item => ({
     value: item.id,
     label: item.title,
-    hint: `${moduleTypeLabels[item.moduleType]} · ${item.deadlineAt ? `Hạn ${formatDateTime(item.deadlineAt)}` : 'Không giới hạn'}`,
+    hint: `${moduleTypeLabels[item.moduleType]}${item.wordCount ? ` · ${item.wordCount} từ` : ''} · ${item.deadlineAt ? `Hạn ${formatDateTime(item.deadlineAt)}` : 'Không giới hạn'}`,
     badge: item.submissionStats && item.submissionStats.submittedCount > item.submissionStats.gradedCount ? `${item.submissionStats.submittedCount - item.submissionStats.gradedCount} chờ` : undefined,
   })), [assignments])
 
@@ -146,7 +163,7 @@ export default function SubmissionGradingPage() {
           </div>
           <div className="sm-list-actions">
             {assignment && <span className="as-deadline-label">Hạn nộp <DeadlineBadge deadlineAt={assignment.deadlineAt} /></span>}
-            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới" disabled={!assignmentId || busy} onClick={() => { void loadSubmissions(); void loadAssignments() }}>
+            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới" disabled={!assignmentId || busy} onClick={() => { void loadSubmissions(); void loadAssignments(); void loadWordProgress() }}>
               <RefreshCw size={15} className={busy ? 'cm-spin' : ''} />
             </Button>
           </div>
@@ -210,6 +227,56 @@ export default function SubmissionGradingPage() {
 
         {assignmentId !== '' && totalElements > 0 && <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="bài nộp" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />}
       </section>
+
+      {wordProgress && (
+        <section className="sm-card sm-list-card as-pending-card">
+          <div className="as-pending-head">
+            <h3>Chưa nộp ({notSubmitted.length})</h3>
+            <span>Tiến độ trên {wordProgress.total} từ của bài tập · chỉ tính lượt chơi sau khi giao bài</span>
+          </div>
+          <ScrollArea direction="horizontal" className="sm-table-wrap">
+            <table className="sm-table sm-student-table as-table">
+              <thead>
+                <tr>
+                  <th>Học viên</th>
+                  <th>Số từ đã xong</th>
+                  <th>Cần chơi lại</th>
+                  <th>Chơi gần nhất</th>
+                </tr>
+              </thead>
+              <tbody>
+                {notSubmitted.length === 0 ? (
+                  <tr><td colSpan={4}><div className="sm-empty"><CheckCircle2 size={32} /><strong>Tất cả học viên đã nộp bài</strong><span>Không còn học viên nào đang làm dở bài tập này.</span></div></td></tr>
+                ) : notSubmitted.map(student => {
+                  const percent = wordProgress.total > 0 ? Math.round(student.done / wordProgress.total * 100) : 0
+                  return (
+                    <tr key={student.studentId} className="sm-row">
+                      <td>
+                        <div className="sm-student-cell as-student-static">
+                          <span className="sm-avatar" aria-hidden="true">{initials(student.fullName)}</span>
+                          <span className="sm-student-meta"><strong>{student.fullName}</strong></span>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="sm-progress" title={`${student.done}/${wordProgress.total} từ`}>
+                          <div className="sm-progress-track"><i style={{ width: `${percent}%` }} /></div>
+                          <span>{student.done}/{wordProgress.total}</span>
+                        </div>
+                      </td>
+                      <td>
+                        {student.replayNeeded > 0
+                          ? <span className="as-replay-tag" title="Từ đã chơi trước khi giao bài, phải chơi lại mới được tính">{student.replayNeeded} từ</span>
+                          : <span className="cm-muted">—</span>}
+                      </td>
+                      <td className="sm-student-date">{student.lastPlayedAt ? formatDateTime(student.lastPlayedAt) : <span className="cm-muted">Chưa chơi</span>}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </ScrollArea>
+        </section>
+      )}
 
       {grading !== null && assignment && courseId !== '' && (
         <GradeSubmissionModal courseId={courseId} assignment={assignment} submissionId={grading} onClose={() => setGrading(null)} onGraded={onGraded} />

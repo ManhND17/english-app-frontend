@@ -12,6 +12,16 @@ import { optimizedImageUrl } from '../utils/image'
 import ScrollArea from '../components/common/ScrollArea'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
+const MISSING_FOR_GAMES_LABELS: Record<string, string> = {
+  DEFINITION_VI: 'nghĩa tiếng Việt',
+  AUDIO: 'audio phát âm',
+  EXAMPLE_SENTENCE: 'câu ví dụ chứa từ',
+}
+
+function missingForGamesText(v: Vocabulary) {
+  return (v.missingForGames ?? []).map(key => MISSING_FOR_GAMES_LABELS[key] ?? key).join(', ')
+}
+
 export interface VocabularyManagementPageProps {
   canManage?: boolean
 }
@@ -340,13 +350,13 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
         collocationJson: form.collocationJson || '[]',
         dialogueJson: form.dialogueJson || '[]',
       }
-      if (editingVocab) {
-        await vocabularyService.update(editingVocab.id, payload)
-        setNotice(`Đã cập nhật từ vựng "${form.word}"`)
-      } else {
-        await vocabularyService.create(payload)
-        setNotice(`Đã thêm mới từ vựng "${form.word}"`)
-      }
+      const saved = editingVocab
+        ? await vocabularyService.update(editingVocab.id, payload)
+        : await vocabularyService.create(payload)
+      const unplayable = saved.playable === false && saved.status === 'PUBLISHED'
+        ? ` — lưu ý: từ chưa chơi được trong mini-game (thiếu ${missingForGamesText(saved)})`
+        : ''
+      setNotice(`${editingVocab ? 'Đã cập nhật' : 'Đã thêm mới'} từ vựng "${form.word}"${unplayable}`)
       setIsFormModalOpen(false)
       loadVocabularies()
     } catch (err) {
@@ -603,13 +613,21 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
                   </td>
 
                   <td className="vocab-col-status">
-                    {v.status === 'PUBLISHED' || v.status === 'ACTIVE' ? (
-                      <span className="badge-vocab-published">Đã xuất bản</span>
-                    ) : v.status === 'PENDING_REVIEW' ? (
-                      <span className="badge-vocab-pending">Chờ duyệt</span>
-                    ) : (
-                      <span className="badge-vocab-draft">Bản nháp</span>
-                    )}
+                    <div className="vocab-status-cell">
+                      {v.status === 'PUBLISHED' || v.status === 'ACTIVE' ? (
+                        <span className="badge-vocab-published">Đã xuất bản</span>
+                      ) : v.status === 'PENDING_REVIEW' ? (
+                        <span className="badge-vocab-pending">Chờ duyệt</span>
+                      ) : (
+                        <span className="badge-vocab-draft">Bản nháp</span>
+                      )}
+                      {v.playable === false && (
+                        <span className="badge-vocab-unplayable" title={`Mini-game chưa chơi được từ này. Thiếu: ${missingForGamesText(v)}`}>
+                          <AlertCircle size={11} />
+                          Thiếu dữ liệu chơi
+                        </span>
+                      )}
+                    </div>
                   </td>
 
                   {canManage && (
@@ -824,6 +842,15 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
 
             <form onSubmit={handleSaveForm}>
               <div className="tm-modal-body">
+                {editingVocab?.playable === false && (
+                  <div className="vocab-playable-warning" role="status">
+                    <AlertCircle size={16} />
+                    <span>
+                      Mini-game chưa chơi được từ này: thiếu <strong>{missingForGamesText(editingVocab)}</strong>.
+                      Bổ sung rồi lưu lại để học viên chơi được và giáo viên giao được trong bài tập.
+                    </span>
+                  </div>
+                )}
                 <div className="modal-form-grid">
                   <div className="modal-form-group">
                     <label className="modal-form-label">Từ vựng tiếng Anh *</label>
