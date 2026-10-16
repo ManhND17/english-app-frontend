@@ -17,6 +17,7 @@ import StudentManagementPage from './StudentManagementPage'
 import ResourceManagementPage from './ResourceManagementPage'
 import AssignmentManagementPage from './AssignmentManagementPage'
 import SubmissionGradingPage from './SubmissionGradingPage'
+import PlacementQuestionManagementPage from './PlacementQuestionManagementPage'
 import { adminService } from '../services/adminService'
 
 type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -293,6 +294,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <AssignmentManagementPage />
           ) : active === 'submissions' && role === 'TEACHER' ? (
             <SubmissionGradingPage />
+          ) : active === 'questions' ? (
+            <PlacementQuestionManagementPage canManage={role === 'ADMIN'} onNavigate={setActive} />
           ) : (
             <div className="admin-empty">
               <div className="admin-empty-icon">{currentItem.icon}</div>
