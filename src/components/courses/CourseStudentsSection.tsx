@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Search, Users } from 'lucide-react'
 import Pagination from '../common/Pagination'
 import StudentStatusBadge from '../students/StudentStatusBadge'
-import { assignmentProgress, formatAverageScore, isStudentActive, studentInitials, studentName } from '../students/studentDisplay'
+import { assignmentProgress, formatAverageScore, isStudentActive, studentInitials, studentName, studentUserId } from '../students/studentDisplay'
 import { courseService } from '../../services/courseService'
 import type { CourseStudentDetail, CourseStudentStatus } from '../../types'
 import { formatDate } from '../../utils/format'
@@ -19,6 +20,7 @@ const COLUMN_COUNT = 5
 
 /** Read-only enrollment list shown on the course detail page. */
 export default function CourseStudentsSection({ courseId }: CourseStudentsSectionProps) {
+  const navigate = useNavigate()
   const [students, setStudents] = useState<CourseStudentDetail[]>([])
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
@@ -98,10 +100,10 @@ export default function CourseStudentsSection({ courseId }: CourseStudentsSectio
               return (
                 <tr key={item.id} className={`sm-row${active ? '' : ' sm-row--inactive'}`}>
                   <td>
-                    <span className="sm-student-cell cm-student-static">
+                    <button type="button" className="sm-student-cell" title="Xem hồ sơ học viên" onClick={() => navigate(`/students/${courseId}/${studentUserId(item)}`)}>
                       <span className="sm-avatar" aria-hidden="true">{studentInitials(item)}</span>
                       <span className="sm-student-meta"><strong>{studentName(item)}</strong><span>{item.studentInfo?.email || '—'}</span></span>
-                    </span>
+                    </button>
                   </td>
                   <td className="sm-student-date">{formatDate(item.joinedAt)}</td>
                   <td>

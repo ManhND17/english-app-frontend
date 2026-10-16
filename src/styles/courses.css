@@ -962,7 +962,6 @@
 
 /* Enrollment list on the course detail page */
 .cm-students-title { display: inline-flex; align-items: center; gap: 10px; }
-.cm-student-static { cursor: default; }
 .cm-students-section .sm-toolbar-filters { margin-left: auto; }
 .cm-date-list { display: grid; gap: 6px; margin: 0; }
 .cm-date-list > div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }

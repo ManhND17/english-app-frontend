@@ -57,6 +57,7 @@
 .cf-plan-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cf-plan-text strong { color: var(--text); font-size: 13.5px; font-weight: 700; }
 .cf-plan-text small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.cf-plan-price { color: var(--brand-600); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .cf-plan-check { position: absolute; top: 8px; right: 8px; color: var(--brand); opacity: 0; transition: opacity .15s ease; }
 .cf-plan--selected,
 .cf-plan--selected:hover { background: var(--brand-50); border-color: var(--brand); }
