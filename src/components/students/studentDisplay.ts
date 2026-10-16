@@ -21,12 +21,12 @@ export function isStudentActive(item: CourseStudentDetail) {
 }
 
 export function assignmentProgress(item: CourseStudentDetail) {
-  const done = item.studentProgress?.completedAssignments ?? 0
-  const total = item.studentProgress?.totalAssignments ?? 0
+  const done = item.completedAssignments ?? 0
+  const total = item.totalAssignments ?? 0
   return { done, total, percent: total > 0 ? Math.round(done / total * 100) : 0 }
 }
 
 export function formatAverageScore(item: CourseStudentDetail) {
-  const score = item.studentProgress?.averageScore
+  const score = item.averageScore
   return score === null || score === undefined ? '—' : Number(score).toFixed(1)
 }

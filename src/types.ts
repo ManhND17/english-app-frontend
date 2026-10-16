@@ -52,12 +52,24 @@ export interface UserUpdateParams {
 
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 
+/** Subscription tiers, lowest first; a course is open to its required plan and every higher one. */
+export type PlanName = 'BASIC' | 'PREMIUM' | 'PRO_MAX'
+
+export type SubscriptionPlan = {
+  id: number
+  name: PlanName
+  price: number
+  durationDays: number
+  description?: string | null
+}
+
 export interface Course {
   id: number
   name: string
   teacher?: Pick<UserSummary, 'id' | 'fullName' | 'email' | 'avatarUrl'>
   description?: string
   cefrTarget?: CefrLevel
+  requiredPlan?: PlanName
   startDate?: string
   endDate?: string
   isActive: boolean
@@ -72,6 +84,7 @@ export interface CoursePayload {
   teacherId: number | ''
   description?: string
   cefrTarget?: CefrLevel | ''
+  requiredPlan: PlanName
   startDate?: string
   endDate?: string
   isActive: boolean
@@ -83,6 +96,9 @@ export interface UserSummary {
   email: string
   role?: string
   avatarUrl?: string
+  phone?: string | null
+  isActive?: boolean | null
+  createdAt?: string | null
 }
 
 export type CourseStudentStatus = 'ACTIVE' | 'INACTIVE'
@@ -93,10 +109,11 @@ export interface CourseStudentDetail {
   status: CourseStudentStatus | string
   joinedAt?: string
   studentInfo?: UserSummary
+  /** Assignments of this course the student submitted, out of all, and the average of the graded ones. */
+  completedAssignments?: number
+  totalAssignments?: number
+  averageScore?: number | null
   studentProgress?: {
-    completedAssignments?: number
-    totalAssignments?: number
-    averageScore?: number
     totalXp?: number
     currentStreak?: number
     longestStreak?: number | null
@@ -174,6 +191,9 @@ export type Vocabulary = {
   dialogue?: unknown[]
   status?: VocabularyStatus | string
   createdAt?: string
+  /** Whether the mini-game can play the word; missingForGames lists what it lacks. */
+  playable?: boolean
+  missingForGames?: string[]
 }
 
 export type VocabularyPayload = {
@@ -329,6 +349,17 @@ export type Assignment = {
   createdAt?: string
   updatedAt?: string
   submissionStats?: AssignmentSubmissionStats | null
+  /** VOCABULARY: number of words fixed when the assignment was given */
+  wordCount?: number | null
+  /** The given student's submission, on student lists; score only once graded */
+  mySubmission?: {
+    id: number
+    status: AssignmentSubmissionStatus
+    score?: number | null
+    submittedAt?: string | null
+    commentedAt?: string | null
+    hasTeacherComment?: boolean
+  } | null
 }
 
 export type AssignmentPayload = {
@@ -356,9 +387,45 @@ export type AssignmentSubmission = {
   updatedAt?: string
 }
 
+export type MinigameGameType = 'MATCHING_FLASH' | 'LISTEN_CHOOSE' | 'WORD_SCRAMBLE' | 'FILL_CONTEXT'
+
+/** One word of a vocabulary submission: its latest round after the assignment was given. */
+export type VocabularySnapshotWord = {
+  vocabularyId: number
+  word: string
+  roundId: number
+  score?: number | null
+  attempts: number
+  wrongGameTypes: MinigameGameType[]
+  completedAt?: string | null
+}
+
+/** Result of a vocabulary assignment, frozen when the student submitted. */
+export type VocabularySnapshot = {
+  version: number
+  assignedAt: string
+  submittedAt: string
+  wordCount: number
+  averageScore: number
+  totalDurationSeconds: number
+  words: VocabularySnapshotWord[]
+}
+
+export type VocabularyStudentProgress = {
+  studentId: number
+  fullName: string
+  done: number
+  replayNeeded: number
+  submissionStatus?: AssignmentSubmissionStatus | null
+  lastPlayedAt?: string | null
+}
+
+export type VocabularyAssignmentProgress = { assignmentId: number; total: number; students: VocabularyStudentProgress[] }
+
 export type SubmissionResult = {
   moduleType: ModuleType
-  resultId: number
+  /** null for a vocabulary submission, whose result is the snapshot */
+  resultId?: number | null
   completedAt?: string | null
   overallScore?: number | null
   fluencyScore?: number | null
@@ -367,12 +434,12 @@ export type SubmissionResult = {
   intonationScore?: number | null
   stressCorrect?: boolean | null
   studentAudioUrl?: string | null
-  /** VOCABULARY: a mini-game round of the assigned topic */
+  /** VOCABULARY submitted before word lists: one mini-game round of the assigned topic */
   correctCount?: number | null
   totalQuestions?: number | null
-  gameType?: string | null
   durationSeconds?: number | null
   xpEarned?: number | null
+  vocabularySnapshot?: VocabularySnapshot | null
 }
 
 export type AssignmentSubmissionDetail = { submission: AssignmentSubmission; result?: SubmissionResult | null }
@@ -492,3 +559,68 @@ export interface PronunciationContent {
   instruction?: string
 }
 
+/** GET /teacher/students/{studentId}/progress — learner-wide numbers, no assignments or grades. */
+export type ProgressRange = '7d' | '30d' | '90d'
+
+export interface LearnerSkill {
+  skill: 'VOCABULARY' | 'SPEAKING' | 'PRONUNCIATION' | 'READING' | 'LISTENING' | 'GRAMMAR' | string
+  cefrLevel?: string | null
+  source: 'PLACEMENT' | 'PRACTICE' | string
+  mastery?: number | null
+  trend?: 'UP' | 'DOWN' | 'STABLE' | string | null
+  lastPracticedAt?: string | null
+}
+
+export interface StudentProgressDay {
+  date: string
+  studied: boolean
+  totalMinutes: number
+  activityCount: number
+  overallMastery?: number | null
+}
+
+export interface RoadmapModuleProgress {
+  moduleKey: string
+  type: string
+  title: string
+  status?: string
+  doneCount?: number | null
+  totalCount?: number | null
+}
+
+export interface TeacherStudentProgress {
+  student: UserSummary
+  stats?: {
+    totalXp?: number
+    currentStreak?: number
+    longestStreak?: number | null
+    totalStudyMinutes?: number | null
+    lastActivityDate?: string | null
+  } | null
+  profile?: {
+    cefr?: string | null
+    cefrSource?: string | null
+    overallMastery?: number | null
+    skills: LearnerSkill[]
+  } | null
+  summary?: {
+    today?: { totalMinutes: number; activityCount: number } | null
+    streak?: { current: number; studiedToday: boolean } | null
+    focusSkills: string[]
+    changes?: { comparedWith?: string | null; skills: { skill: string; from: number; to: number; delta: number }[] } | null
+  } | null
+  history: { range: ProgressRange; days: StudentProgressDay[] }
+  roadmap?: {
+    completed: boolean
+    currentCefrLevel?: string | null
+    targetCefrLevel?: string | null
+    totalWeeks: number
+    completedWeeks: number
+    currentWeek?: number | null
+    totalModules: number
+    completedModules: number
+    percentCompleted: number
+    currentModuleKey?: string | null
+    milestones?: { weekNumber: number; title?: string; modules?: RoadmapModuleProgress[] }[]
+  } | null
+}

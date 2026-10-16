@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import MessageComponent from '../components/MessageComponent'
 import CourseStudentsSection from '../components/courses/CourseStudentsSection'
-import { CEFR_LEVELS, courseInitials, coursePhase } from '../components/courses/courseDisplay'
+import { CEFR_LEVELS, courseInitials, coursePhase, coursePlanLabel } from '../components/courses/courseDisplay'
 import { courseService } from '../services/courseService'
 import type { Course } from '../types'
 import { formatDate } from '../utils/format'
@@ -60,6 +60,7 @@ export default function CourseDetailPage({ courseId }: CourseDetailPageProps) {
           <span className="cm-drawer-tags">
             <span className="cm-hero-code">#CRS-{course.id}</span>
             {course.cefrTarget && <span className="cm-level">CEFR {course.cefrTarget}</span>}
+            <span className="cm-level" title="Loại lớp">Lớp {coursePlanLabel(course.requiredPlan)}</span>
             <span className={`sm-status ${course.isActive ? 'sm-status--active' : 'sm-status--inactive'}`}><i aria-hidden="true" />{course.isActive ? 'Đang mở' : 'Tạm ngưng'}</span>
           </span>
           {course.description && (

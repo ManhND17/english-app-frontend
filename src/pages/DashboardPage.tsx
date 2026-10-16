@@ -18,6 +18,7 @@ import ResourceManagementPage from './ResourceManagementPage'
 import AssignmentManagementPage from './AssignmentManagementPage'
 import SubmissionGradingPage from './SubmissionGradingPage'
 import PlacementQuestionManagementPage from './PlacementQuestionManagementPage'
+import StudentDetailPage from './StudentDetailPage'
 import { adminService } from '../services/adminService'
 
 type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -140,8 +141,11 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   // /courses/:id is the read-only course detail page; create/edit happen in a popup on the list.
   const courseRouteMatch = location.pathname.match(/^\/courses\/(\d+)\/?$/)
   const courseRoute = courseRouteMatch ? { id: Number(courseRouteMatch[1]) } : null
+  // /students/:courseId/:studentId is a student's detail page inside the course.
+  const studentRouteMatch = location.pathname.match(/^\/students\/(\d+)\/(\d+)\/?$/)
+  const studentRoute = studentRouteMatch ? { courseId: Number(studentRouteMatch[1]), studentId: Number(studentRouteMatch[2]) } : null
   const requestedPage = location.pathname.replace(/^\/+|\/+$/g, '') || 'dashboard'
-  const active = courseRoute ? (role === 'TEACHER' ? 'my_courses' : 'courses') : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile' || requestedPage === 'notifications'
+  const active = studentRoute ? 'students' : courseRoute ? (role === 'TEACHER' ? 'my_courses' : 'courses') : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile' || requestedPage === 'notifications'
     ? requestedPage
     : 'dashboard')
   const setActive = (page: string) => navigate(`/${page}`)
@@ -225,7 +229,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       <section className="admin-main">
         {/* Topbar Header */}
         <header className="admin-topbar">
-          <h1 className="topbar-page-title">{currentItem.label}</h1>
+          <h1 className="topbar-page-title">{studentRoute ? 'Hồ sơ học viên' : currentItem.label}</h1>
 
           <div className="topbar-actions">
             {/* Component chuyển đổi vai trò dùng chung, không CSS inline */}
@@ -268,7 +272,9 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
         {/* Thân trang Dashboard */}
         <div className="admin-body">
-          {courseRoute ? (
+          {studentRoute ? (
+            <StudentDetailPage key={location.pathname} courseId={studentRoute.courseId} studentId={studentRoute.studentId} role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
+          ) : courseRoute ? (
             <CourseDetailPage key={location.pathname} courseId={courseRoute.id} />
           ) : active === 'dashboard' ? (
             role === 'TEACHER' ? <TeacherOverviewPage /> : <HomeContent role={role} onNavigate={setActive} />

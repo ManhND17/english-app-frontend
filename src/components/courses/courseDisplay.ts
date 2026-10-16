@@ -1,4 +1,5 @@
-import type { CefrLevel, Course } from '../../types'
+import type { CefrLevel, Course, PlanName, SubscriptionPlan } from '../../types'
+import { formatNumber } from '../../utils/format'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -10,6 +11,24 @@ export const CEFR_LEVELS: Array<{ value: CefrLevel; label: string }> = [
   { value: 'C1', label: 'Cao cấp' },
   { value: 'C2', label: 'Thành thạo' },
 ]
+
+/** Course types: the lowest plan a student needs to be added to the course. */
+export const COURSE_PLANS: Array<{ value: PlanName; label: string; hint: string }> = [
+  { value: 'BASIC', label: 'Basic', hint: 'Mọi học viên' },
+  { value: 'PREMIUM', label: 'Premium', hint: 'Gói Premium trở lên' },
+  { value: 'PRO_MAX', label: 'Pro Max', hint: 'Chỉ gói Pro Max' },
+]
+
+/** "Miễn phí", or the price per period of the plan: "99.000 ₫ / tháng". */
+export function formatPlanPrice(plan: SubscriptionPlan): string {
+  if (!plan.price) return 'Miễn phí'
+  const period = plan.durationDays === 30 ? 'tháng' : plan.durationDays === 365 ? 'năm' : `${plan.durationDays} ngày`
+  return `${formatNumber(plan.price)} ₫ / ${period}`
+}
+
+export function coursePlanLabel(plan?: PlanName): string {
+  return COURSE_PLANS.find(item => item.value === (plan ?? 'BASIC'))?.label ?? 'Basic'
+}
 
 /** Whole weeks between two ISO dates (inclusive of the start day); null when either is missing or invalid. */
 export function courseDurationWeeks(startDate?: string, endDate?: string) {
