@@ -21,7 +21,6 @@
   gap: 12px;
 }
 
-
 @media (max-width: 760px) {
   .sm-learning-kpis { padding: 16px; }
   .sm-learning-kpis-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -417,21 +416,7 @@
 .sm-status--active { background: var(--ok-50); color: var(--ok); }
 .sm-status--inactive { background: #f1f5f9; color: #64748b; }
 
-/* ── Detail drawer (above sidebar/topbar, below confirm dialog z 200 and modals z 1000) ── */
-.sm-drawer-backdrop { position: fixed; z-index: 150; inset: 0; display: flex; justify-content: flex-end; background: rgba(15, 23, 42, .32); animation: sm-fade .18s ease; }
-.sm-drawer { display: flex; flex-direction: column; width: min(440px, 100%); height: 100%; background: var(--surface); box-shadow: -18px 0 40px rgba(15, 23, 42, .16); animation: sm-slide .24s cubic-bezier(.2, .8, .2, 1); }
-.sm-drawer-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
-.sm-drawer-eyebrow { color: var(--brand-600); font-size: 11px; font-weight: 700; letter-spacing: .1em; }
-.sm-drawer-close { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: #64748b; cursor: pointer; }
-.sm-drawer-close:hover { background: #f1f5f9; color: var(--text); }
-.sm-drawer-body { display: flex; flex: 1; flex-direction: column; gap: 20px; padding: 20px; overflow-y: auto; }
-.sm-drawer-footer { display: flex; justify-content: space-between; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--border); background: #faf9f7; }
-
-.sm-profile { display: flex; align-items: center; gap: 16px; }
-.sm-profile-info { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
-.sm-profile-info h2 { margin: 0; color: var(--text); font-size: 18px; font-weight: 700; line-height: 1.3; }
-.sm-profile-id { color: var(--muted); font-size: 12.5px; }
-
+/* ── Student detail: info list, sections and stat tiles (student page, course page) ── */
 .sm-info-list { display: grid; margin: 0; border: 1px solid var(--border); border-radius: var(--radius); }
 .sm-info-list > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; }
 .sm-info-list > div + div { border-top: 1px solid #f1f0ee; }
@@ -487,19 +472,12 @@
 .sm-status-option-text strong { color: var(--text); font-size: 14px; }
 .sm-status-option-text small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 
-@keyframes sm-fade { from { opacity: 0; } }
-@keyframes sm-slide { from { transform: translateX(24px); opacity: .6; } }
-
 @media (max-width: 720px) {
   .sm-list-actions { width: 100%; justify-content: flex-end; }
   .sm-stat-grid { grid-template-columns: 1fr; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sm-drawer-backdrop, .sm-drawer { animation: none; }
-}
-
-/* Learning overview in the student drawer (GET /teacher/students/{id}/progress) */
+/* Learning progress cards (GET /teacher/students/{id}/progress) */
 .sm-muted { margin: 0; color: var(--muted); font-size: 13px; }
 .sm-muted strong { color: var(--text); }
 .sm-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: var(--brand-50); color: var(--brand-600); font-size: 12px; font-weight: 700; white-space: nowrap; }
@@ -530,3 +508,86 @@
 .sm-chart-tooltip { position: absolute; bottom: calc(100% + 6px); display: grid; gap: 2px; padding: 6px 9px; border-radius: 8px; background: #0f172a; color: #fff; font-size: 12px; white-space: nowrap; transform: translateX(-50%); pointer-events: none; z-index: 1; }
 .sm-chart-tooltip span { color: #cbd5e1; }
 .sm-chart-axis { display: flex; justify-content: space-between; margin-top: 4px; color: var(--muted); font-size: 11.5px; }
+
+/* ── Student detail page (/students/:courseId/:studentId) ── */
+.sd-hero { align-items: center; }
+.sd-avatar { flex-basis: 72px; width: 72px; height: 72px; font-size: 24px; }
+.sd-avatar-img { flex: 0 0 72px; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+.sd-contact { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
+.sd-contact li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.sd-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; align-self: flex-start; }
+.sd-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.sd-grid { grid-template-columns: minmax(0, 1fr) 360px; }
+.sd-card { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+.cc-form-card.sd-card--flush { gap: 0; padding: 0; overflow: hidden; }
+.sd-card .sm-info-list { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.sd-card .sm-info-list dt { flex-shrink: 0; white-space: nowrap; }
+.sd-card .sm-info-list dd { flex: 1 1 auto; min-width: 0; }
+.sd-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sd-card-head--padded { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.sd-head-value { color: var(--text); font-size: 13px; }
+.sd-head-meta { color: var(--muted); font-size: 12.5px; }
+.sd-missing { color: var(--danger); font-weight: 600; }
+.sd-assignment-cell { display: flex; flex-direction: column; gap: 2px; min-width: 180px; max-width: 320px; }
+.sd-assignment-cell strong { overflow: hidden; color: var(--text); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sd-assignment-cell span { color: var(--muted); font-size: 12.5px; }
+.sd-badge--todo { color: #64748b; background: #f1f5f9; }
+.sd-badge--overdue { color: var(--danger); background: var(--danger-50); }
+.sd-chart-plot { height: 140px; }
+.sd-subsection { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.sd-subtitle { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: #334155; font-size: 13px; font-weight: 700; }
+.sd-weeks { display: grid; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
+.sd-week { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.sd-week-dot { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #f1f5f9; color: #64748b; font-size: 11px; font-weight: 700; }
+.sd-week-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-week-count { font-size: 12px; font-variant-numeric: tabular-nums; }
+.sd-week--done .sd-week-dot { background: var(--brand); color: #fff; }
+.sd-week--current { color: var(--text); font-weight: 600; }
+.sd-week--current .sd-week-dot { background: var(--brand-50); color: var(--brand-600); box-shadow: inset 0 0 0 1.5px var(--brand); }
+
+/* One type scale for the whole page (font family comes from --font-sans everywhere):
+   22/800 student name · 15/700 card titles · 14 main item text · 13 body text · 12 captions, badges, chips
+   · 11.5 uppercase labels (KPI labels, table headers). Numbers in cards use 800. */
+.sd-page .cm-hero-code,
+.sd-page .sd-assignment-cell span,
+.sd-page .sd-head-meta,
+.sd-page .sm-progress span,
+.sd-page .sm-chart-summary,
+.sd-page .sm-chart-axis,
+.sd-page .sm-chart-tooltip,
+.sd-page .sm-stat-label,
+.sd-page .sm-stat small,
+.sd-page .sm-skill-source,
+.sd-page .sd-week-count,
+.sd-page .as-badge,
+.sd-page .sm-status,
+.sd-page .sm-chip,
+.sd-page .cm-level { font-size: 12px; }
+.sd-page .sd-contact,
+.sd-page .sd-head-value,
+.sd-page .sd-subtitle,
+.sd-page .sm-info-list dt,
+.sd-page .sm-info-list dd,
+.sd-page .sm-muted,
+.sd-page .cm-muted,
+.sd-page .sm-skill-name,
+.sd-page .sm-change-list li,
+.sd-page .sd-week,
+.sd-page .as-deadline,
+.sd-page .sm-student-date { font-size: 13px; }
+.sd-page .sd-assignment-cell strong,
+.sd-page .as-score-cell { font-size: 14px; }
+.sd-page .sd-head-value,
+.sd-page .sd-subtitle { font-weight: 700; }
+.sd-page .sm-stat strong { font-size: 18px; font-weight: 800; }
+
+@media (max-width: 1100px) {
+  .sd-grid { grid-template-columns: 1fr; }
+  .sd-hero { flex-wrap: wrap; }
+  .sd-hero .cm-hero-info { flex-basis: calc(100% - 90px); }
+  .sd-hero-actions { width: 100%; padding-left: 90px; }
+}
+
+@media (max-width: 720px) {
+  .sd-hero-actions { padding-left: 0; }
+}

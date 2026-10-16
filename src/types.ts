@@ -55,6 +55,14 @@ export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 /** Subscription tiers, lowest first; a course is open to its required plan and every higher one. */
 export type PlanName = 'BASIC' | 'PREMIUM' | 'PRO_MAX'
 
+export type SubscriptionPlan = {
+  id: number
+  name: PlanName
+  price: number
+  durationDays: number
+  description?: string | null
+}
+
 export interface Course {
   id: number
   name: string
@@ -88,6 +96,9 @@ export interface UserSummary {
   email: string
   role?: string
   avatarUrl?: string
+  phone?: string | null
+  isActive?: boolean | null
+  createdAt?: string | null
 }
 
 export type CourseStudentStatus = 'ACTIVE' | 'INACTIVE'
@@ -98,10 +109,11 @@ export interface CourseStudentDetail {
   status: CourseStudentStatus | string
   joinedAt?: string
   studentInfo?: UserSummary
+  /** Assignments of this course the student submitted, out of all, and the average of the graded ones. */
+  completedAssignments?: number
+  totalAssignments?: number
+  averageScore?: number | null
   studentProgress?: {
-    completedAssignments?: number
-    totalAssignments?: number
-    averageScore?: number
     totalXp?: number
     currentStreak?: number
     longestStreak?: number | null
@@ -339,6 +351,15 @@ export type Assignment = {
   submissionStats?: AssignmentSubmissionStats | null
   /** VOCABULARY: number of words fixed when the assignment was given */
   wordCount?: number | null
+  /** The given student's submission, on student lists; score only once graded */
+  mySubmission?: {
+    id: number
+    status: AssignmentSubmissionStatus
+    score?: number | null
+    submittedAt?: string | null
+    commentedAt?: string | null
+    hasTeacherComment?: boolean
+  } | null
 }
 
 export type AssignmentPayload = {

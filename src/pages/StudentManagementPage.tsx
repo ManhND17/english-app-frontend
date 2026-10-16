@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { GraduationCap, PauseCircle, RefreshCw, Search, Star, UserCheck, UserPlus, Users } from 'lucide-react'
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -9,7 +9,6 @@ import MessageComponent from '../components/MessageComponent'
 import Pagination from '../components/common/Pagination'
 import AddStudentModal from '../components/students/AddStudentModal'
 import EditStudentStatusModal from '../components/students/EditStudentStatusModal'
-import StudentDetailDrawer from '../components/students/StudentDetailDrawer'
 import StudentTableRow from '../components/students/StudentTableRow'
 import { isStudentActive, studentName, studentUserId } from '../components/students/studentDisplay'
 import { courseService } from '../services/courseService'
@@ -31,6 +30,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
   // Only admins add students to a course.
   const canEnroll = role === 'ADMIN'
   const location = useLocation()
+  const navigate = useNavigate()
   // Deep link from the course drawer: /students?courseId=12
   const requestedCourseId = Number(new URLSearchParams(location.search).get('courseId')) || undefined
 
@@ -51,7 +51,6 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
 
-  const [viewing, setViewing] = useState<CourseStudentDetail | null>(null)
   const [editing, setEditing] = useState<CourseStudentDetail | null>(null)
   const [deleting, setDeleting] = useState<CourseStudentDetail | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -102,7 +101,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
 
   const stats = useMemo(() => {
     const activeCount = students.filter(isStudentActive).length
-    const scores = students.map(item => item.studentProgress?.averageScore).filter((score): score is number => score != null)
+    const scores = students.map(item => item.averageScore).filter((score): score is number => score != null)
     return {
       activeCount,
       inactiveCount: students.length - activeCount,
@@ -116,7 +115,6 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
     try {
       await courseService.removeStudent(deleting.courseId || Number(courseId), studentUserId(deleting))
       setNotice(`Đã loại ${studentName(deleting)} khỏi khóa học.`)
-      if (viewing?.id === deleting.id) setViewing(null)
       setDeleting(null)
       if (students.length === 1 && page > 0) setPage(page - 1)
       else await fetchStudents()
@@ -131,12 +129,13 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
   const onStatusSaved = (student: CourseStudentDetail, status: CourseStudentStatus) => {
     const updated = { ...student, status }
     setStudents(current => current.map(item => (item.id === student.id ? updated : item)))
-    if (viewing?.id === student.id) setViewing(updated)
     setEditing(null)
     setNotice(`Đã chuyển ${studentName(student)} sang trạng thái "${status === 'ACTIVE' ? 'Đang học' : 'Tạm ngưng'}".`)
     // A status filter may now exclude this row; reload so the list and totals stay correct.
     if (statusFilter !== 'ALL') void fetchStudents()
   }
+
+  const openStudent = (student: CourseStudentDetail) => navigate(`/students/${student.courseId || courseId}/${studentUserId(student)}`)
 
   const noCourses = !loadingCourses && courses.length === 0
 
@@ -155,7 +154,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
       <section className="sm-card sm-list-card">
         <div className="sm-list-toolbar">
           <div className="sm-toolbar-filters">
-            <CourseSelect courses={courses} value={courseId} disabled={loadingCourses} onChange={value => { setCourseId(value); setPage(0); setViewing(null) }} />
+            <CourseSelect courses={courses} value={courseId} disabled={loadingCourses} onChange={value => { setCourseId(value); setPage(0) }} />
             <label className="sm-search-wrap">
               <Search size={15} />
               <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Tìm tên hoặc email học viên..." aria-label="Tìm kiếm học viên" />
@@ -201,7 +200,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
               ) : students.length === 0 ? (
                 <tr><td colSpan={COLUMN_COUNT}><div className="sm-empty"><Users size={32} /><strong>{search || statusFilter !== 'ALL' ? 'Không có học viên phù hợp' : 'Khóa học chưa có học viên'}</strong><span>{search || statusFilter !== 'ALL' ? 'Thử đổi từ khóa hoặc bộ lọc trạng thái.' : canEnroll ? 'Bấm "Thêm học viên" để ghi danh học viên vào khóa.' : 'Quản trị viên sẽ thêm học viên vào khóa.'}</span></div></td></tr>
               ) : students.map(item => (
-                <StudentTableRow key={item.id} item={item} canManage={canManage} onView={setViewing} onEdit={setEditing} onDelete={setDeleting} />
+                <StudentTableRow key={item.id} item={item} canManage={canManage} onView={openStudent} onEdit={setEditing} onDelete={setDeleting} />
               ))}
             </tbody>
           </table>
@@ -211,10 +210,6 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
           <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="học viên" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
         )}
       </section>
-
-      {viewing && (
-        <StudentDetailDrawer student={viewing} courseName={currentCourse?.name} canManage={canManage} onClose={() => setViewing(null)} onEdit={setEditing} onDelete={setDeleting} />
-      )}
 
       {adding && (
         <AddStudentModal
