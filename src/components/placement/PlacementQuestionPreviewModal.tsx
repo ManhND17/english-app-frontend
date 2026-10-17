@@ -121,7 +121,6 @@ export const PlacementQuestionPreviewModal: React.FC<PlacementQuestionPreviewMod
 
         <div className="pq-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div className="pq-preview-card">
-            {/* Header bar: CEFR, Skill, Timer */}
             <div className="pq-preview-timer">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <span className={getLevelBadgeClass(question.cefrLevel)}>
@@ -147,7 +146,6 @@ export const PlacementQuestionPreviewModal: React.FC<PlacementQuestionPreviewMod
               </div>
             </div>
 
-            {/* Reading Passage */}
             {isReading && content.passage && (
               <div
                 style={{
@@ -167,7 +165,6 @@ export const PlacementQuestionPreviewModal: React.FC<PlacementQuestionPreviewMod
               </div>
             )}
 
-            {/* Listening Audio Player */}
             {isListening && (
               <div
                 style={{
@@ -204,7 +201,6 @@ export const PlacementQuestionPreviewModal: React.FC<PlacementQuestionPreviewMod
               </div>
             )}
 
-            {/* Pronunciation Card */}
             {isPronunciation ? (
               <div
                 style={{
@@ -253,13 +249,11 @@ export const PlacementQuestionPreviewModal: React.FC<PlacementQuestionPreviewMod
                 </div>
               </div>
             ) : (
-              /* Question text */
               <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text)', lineHeight: '1.5' }}>
                 {content.question || 'Nội dung câu hỏi'}
               </div>
             )}
 
-            {/* Options list for Multiple Choice / Reading / Listening */}
             {Array.isArray(content.options) && content.options.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                 {content.options.map((opt: string, idx: number) => {
@@ -332,7 +326,6 @@ export const PlacementQuestionPreviewModal: React.FC<PlacementQuestionPreviewMod
               </div>
             )}
 
-            {/* Fill blank preview */}
             {isFillBlank && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -368,7 +361,6 @@ export const PlacementQuestionPreviewModal: React.FC<PlacementQuestionPreviewMod
               </div>
             )}
 
-            {/* Explanation box */}
             {showExplanation && (
               <div
                 style={{

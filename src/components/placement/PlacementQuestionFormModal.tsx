@@ -42,7 +42,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
   onClose,
   onSave,
 }) => {
-  // Form fields
   const [formLevel, setFormLevel] = useState<CefrLevel>('A1')
   const [formSkill, setFormSkill] = useState<QuestionSkill>('VOCABULARY')
   const [formType, setFormType] = useState<PlacementQuestionType>('MULTIPLE_CHOICE')
@@ -50,7 +49,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
   const [formDifficulty, setFormDifficulty] = useState<string>('0.5')
   const [formIsActive, setFormIsActive] = useState<boolean>(true)
 
-  // Specific content fields
   const [formQuestion, setFormQuestion] = useState('')
   const [formOptions, setFormOptions] = useState<string[]>(['', '', '', ''])
   const [formCorrectAnswer, setFormCorrectAnswer] = useState('')
@@ -63,7 +61,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
   const [formAssessmentFocus, setFormAssessmentFocus] = useState('')
   const [formInstruction, setFormInstruction] = useState('')
 
-  // Raw JSON mode toggle
   const [useRawJsonMode, setUseRawJsonMode] = useState(false)
   const [rawJsonContent, setRawJsonContent] = useState('')
 
@@ -101,7 +98,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
       setRawJsonContent(editingQuestion.contentJson || '')
       setUseRawJsonMode(false)
     } else {
-      // Default reset for creation
       setFormLevel('A1')
       setFormSkill('VOCABULARY')
       setFormType('MULTIPLE_CHOICE')
@@ -267,7 +263,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
 
         <form onSubmit={handleSubmit}>
           <div className="pq-modal-body">
-            {/* Mode Selector */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '-0.5rem' }}>
               <button
                 type="button"
@@ -303,7 +298,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
               </button>
             </div>
 
-            {/* Classification Row */}
             <div className="pq-form-grid">
               <div className="pq-form-field">
                 <label className="pq-form-label">
@@ -367,7 +361,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
               </div>
             </div>
 
-            {/* Content Builder or Raw JSON */}
             {useRawJsonMode ? (
               <div className="pq-form-field">
                 <label className="pq-form-label">
@@ -396,7 +389,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
               </div>
             ) : (
               <>
-                {/* READING PASSAGE */}
                 {formType === 'READING_COMPREHENSION' && (
                   <div className="pq-form-field">
                     <label className="pq-form-label">
@@ -413,7 +405,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
                   </div>
                 )}
 
-                {/* LISTENING TRANSCRIPT & AUDIO */}
                 {formType === 'LISTENING' && (
                   <>
                     <div className="pq-form-field">
@@ -444,7 +435,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
                   </>
                 )}
 
-                {/* PRONUNCIATION FIELDS */}
                 {formType === 'PRONUNCIATION' ? (
                   <div className="pq-form-grid">
                     <div className="pq-form-field">
@@ -504,7 +494,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
                     </div>
                   </div>
                 ) : (
-                  /* QUESTION TEXT FOR OTHER TYPES */
                   <div className="pq-form-field">
                     <label className="pq-form-label">
                       Nội dung câu hỏi <span className="req">*</span>
@@ -520,7 +509,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
                   </div>
                 )}
 
-                {/* OPTIONS BUILDER FOR MULTIPLE CHOICE / READING / LISTENING */}
                 {(formType === 'MULTIPLE_CHOICE' ||
                   formType === 'READING_COMPREHENSION' ||
                   formType === 'LISTENING') && (
@@ -575,7 +563,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
                   </div>
                 )}
 
-                {/* FILL BLANK CORRECT ANSWER */}
                 {formType === 'FILL_BLANK' && (
                   <div className="pq-form-field">
                     <label className="pq-form-label">
@@ -592,7 +579,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
                   </div>
                 )}
 
-                {/* EXPLANATION */}
                 {formType !== 'PRONUNCIATION' && (
                   <div className="pq-form-field">
                     <label className="pq-form-label">Giải thích chi tiết (Tùy chọn)</label>
@@ -607,7 +593,6 @@ export const PlacementQuestionFormModal: React.FC<PlacementQuestionFormModalProp
               </>
             )}
 
-            {/* Additional Settings */}
             <div className="pq-form-grid" style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--border)' }}>
               <div className="pq-form-field">
                 <label className="pq-form-label">Thời gian trả lời (giây)</label>

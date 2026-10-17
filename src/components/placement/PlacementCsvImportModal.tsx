@@ -95,7 +95,6 @@ export const PlacementCsvImportModal: React.FC<PlacementCsvImportModalProps> = (
 
   if (!isOpen) return null
 
-  // ─── Download Template CSV ──────────────────────────────────────────────────
   const handleDownloadTemplate = () => {
     const headers = [
       'cefrLevel',
@@ -212,7 +211,6 @@ export const PlacementCsvImportModal: React.FC<PlacementCsvImportModalProps> = (
     URL.revokeObjectURL(url)
   }
 
-  // ─── Handle File Upload & Parse ─────────────────────────────────────────────
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -232,7 +230,6 @@ export const PlacementCsvImportModal: React.FC<PlacementCsvImportModalProps> = (
       }
 
       const parsed: ParsedRow[] = []
-      // Skip header line
       for (let i = 1; i < lines.length; i++) {
         const line = lines[i]
         const cols = parseCsvLine(line)
@@ -253,7 +250,6 @@ export const PlacementCsvImportModal: React.FC<PlacementCsvImportModalProps> = (
         const ipaTranscription = (cols[12] || '').trim()
         const assessmentFocus = (cols[13] || '').trim()
 
-        // Validate
         let isValid = true
         let errorMessage = ''
 
@@ -307,7 +303,6 @@ export const PlacementCsvImportModal: React.FC<PlacementCsvImportModalProps> = (
           }
         }
 
-        // Build payload if valid
         let payload: AdminQuestionRequestPayload | undefined
         if (isValid) {
           let contentObj: Record<string, any> = {}
@@ -354,7 +349,7 @@ export const PlacementCsvImportModal: React.FC<PlacementCsvImportModalProps> = (
             correctAnswer,
             timeoutSeconds: Number(timeoutSeconds) || 30,
             difficultyIndex: difficultyIndex ? Number(difficultyIndex) : 0.5,
-            // LISTENING questions MUST start inactive so audio can be generated first
+            // Listening questions default to inactive until audio is generated
             isActive: questionType === 'LISTENING' ? false : true,
           }
         }
@@ -386,7 +381,6 @@ export const PlacementCsvImportModal: React.FC<PlacementCsvImportModalProps> = (
     reader.readAsText(file, 'utf-8')
   }
 
-  // ─── Execute Batch Import ───────────────────────────────────────────────────
   const handleStartImport = async () => {
     const validRows = rows.filter((r) => r.isValid && r.payload)
     if (validRows.length === 0) {
@@ -461,7 +455,6 @@ export const PlacementCsvImportModal: React.FC<PlacementCsvImportModalProps> = (
         </div>
 
         <div className="pq-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          {/* Instructions and Download Template */}
           <div
             style={{
               background: '#f8fafc',
@@ -490,7 +483,6 @@ export const PlacementCsvImportModal: React.FC<PlacementCsvImportModalProps> = (
             </Button>
           </div>
 
-          {/* File Picker */}
           <div>
             <label
               style={{
@@ -523,7 +515,6 @@ export const PlacementCsvImportModal: React.FC<PlacementCsvImportModalProps> = (
             </label>
           </div>
 
-          {/* Summary or Progress */}
           {progress && (
             <div
               style={{
@@ -578,7 +569,6 @@ export const PlacementCsvImportModal: React.FC<PlacementCsvImportModalProps> = (
             </div>
           )}
 
-          {/* Parsed Rows Preview */}
           {rows.length > 0 && (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
