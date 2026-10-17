@@ -451,7 +451,149 @@ export type GradeSubmissionPayload = {
   teacherAudioCommentUrl?: string
 }
 
-export type SpeakingScenario = { id: number; titleVi: string; titleEn?: string; cefrLevel?: CefrLevel | null; topicId?: number | null; isActive?: boolean }
+export type SpeakerRole = 'STUDENT' | 'AI'
+
+export interface GrammarCorrection {
+  original: string
+  correction: string
+  explanation: string
+}
+
+export interface VocabularySuggestion {
+  original: string
+  suggestion: string
+  reason: string
+}
+
+export interface SpeakingTurnResponse {
+  id: number
+  turnIndex: number
+  speaker: SpeakerRole
+  status: string
+  evaluationStatus: string
+  errorCode?: string | null
+  transcriptText?: string | null
+  audioUrl?: string | null
+  audioMetrics?: any
+  audioStatus?: string | null
+  audioErrorCode?: string | null
+  audioAnalysisStatus?: string | null
+  durationSeconds?: number | null
+  grammarErrors?: GrammarCorrection[]
+  vocabularySuggestions?: VocabularySuggestion[]
+  createdAt?: string
+}
+
+export interface SpeakingReportSummary {
+  sessionId: number
+  scenarioId?: number | null
+  scenarioTitleVi?: string | null
+  scenarioTitleEn?: string | null
+  cefrLevel?: CefrLevel | null
+  startedAt?: string | null
+  endedAt?: string | null
+  hintUsedCount?: number | null
+  taskCompletionScore?: number | null
+  fluencyScore?: number | null
+  intonationScore?: number | null
+  xpEarned?: number | null
+}
+
+export interface SessionEvaluationResponse {
+  sessionId: number
+  status: string
+  fluencyScore?: number | null
+  taskCompletionScore?: number | null
+  intonationScore?: number | null
+  xpEarned?: number | null
+  hintUsedCount?: number | null
+  studentTurnLimit?: number | null
+  evaluation?: any
+  turns?: SpeakingTurnResponse[]
+}
+
+export interface SpeakingScenario {
+  id: number
+  titleVi: string
+  titleEn?: string
+  contextDescription?: string
+  aiRoleName?: string
+  aiRoleAvatarUrl?: string | null
+  aiSystemPrompt?: string
+  goalDescription?: string
+  hintPhrases?: string[] | null
+  hintPhrasesJson?: string | null
+  cefrLevel?: CefrLevel | null
+  topicId?: number | null
+  topicName?: string | null
+  isActive?: boolean
+  ownerId?: number | null
+  deletedAt?: string | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface SpeakingScenarioRequest {
+  titleVi: string
+  titleEn: string
+  contextDescription: string
+  aiRoleName: string
+  aiRoleAvatarUrl: string
+  aiSystemPrompt: string
+  goalDescription: string
+  hintPhrasesJson: string
+  cefrLevel: CefrLevel
+  topicId?: number | null
+  isActive?: boolean
+}
+
+export interface SpeakingScenarioFilterParams {
+  custom?: boolean
+  id?: number
+  title?: string
+  topicId?: number | ''
+  isActive?: boolean | ''
+  cefrLevel?: CefrLevel | ''
+  page?: number
+  size?: number
+  sort?: string
+}
+
+export interface ScenarioSuggestRequest {
+  description?: string
+  title?: string
+  situation?: string
+  aiRole?: string
+  aiBehavior?: string
+  goals?: string[]
+  cefrLevel?: CefrLevel
+  hints?: string[]
+}
+
+export interface CustomScenarioRequest {
+  title: string
+  situation: string
+  aiRole: string
+  aiBehavior?: string
+  goals: string[]
+  cefrLevel?: CefrLevel
+  hints?: string[]
+}
+
+export interface ScenarioSuggestResponse {
+  rejected: boolean
+  rejectReason?: string | null
+  suggestion?: CustomScenarioRequest | null
+  changes?: { field: string; note: string }[]
+}
+
+export interface SpeakingScenarioStats {
+  total: number
+  activeCount: number
+  inactiveCount: number
+  customCount: number
+  byLevel: Record<CefrLevel, number>
+}
 export type IpaPhoneme = { id: number; symbol: string; phonemeType?: string; nameVi?: string | null }
 export type IpaExampleWord = { id: number; word: string; ipaTranscription?: string | null; meaningVi?: string | null }
 export type IpaPhonemeDetail = IpaPhoneme & { exampleWords: IpaExampleWord[] }
