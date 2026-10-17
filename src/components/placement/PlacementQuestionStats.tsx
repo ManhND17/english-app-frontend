@@ -23,6 +23,8 @@ interface PlacementQuestionStatsProps {
   onOpenCreate: () => void
   onOpenImport: () => void
   onExportCsv: () => void
+  /** false = read-only (teacher): no audio generation, import or create. */
+  canManage?: boolean
 }
 
 export const PlacementQuestionStats: React.FC<PlacementQuestionStatsProps> = ({
@@ -34,6 +36,7 @@ export const PlacementQuestionStats: React.FC<PlacementQuestionStatsProps> = ({
   onOpenCreate,
   onOpenImport,
   onExportCsv,
+  canManage = true,
 }) => {
   const total = stats ? stats.totalActive + stats.totalInactive : 0
   const activePercentage = total > 0 && stats ? Math.round((stats.totalActive / total) * 100) : 0
@@ -53,7 +56,7 @@ export const PlacementQuestionStats: React.FC<PlacementQuestionStatsProps> = ({
             <span>Làm mới thống kê</span>
           </Button>
 
-          <Button
+          {canManage && <Button
             variant="secondary"
             onClick={onGenerateAudio}
             disabled={generatingAudio}
@@ -70,7 +73,7 @@ export const PlacementQuestionStats: React.FC<PlacementQuestionStatsProps> = ({
                 <span>Sinh Audio Listening (Azure TTS)</span>
               </>
             )}
-          </Button>
+          </Button>}
         </div>
 
         <div className="pq-actions-right">
@@ -83,6 +86,7 @@ export const PlacementQuestionStats: React.FC<PlacementQuestionStatsProps> = ({
             <span>Xuất CSV</span>
           </Button>
 
+          {canManage && <>
           <Button
             variant="secondary"
             onClick={onOpenImport}
@@ -100,6 +104,7 @@ export const PlacementQuestionStats: React.FC<PlacementQuestionStatsProps> = ({
             <Plus size={16} />
             <span>Thêm câu hỏi mới</span>
           </Button>
+          </>}
         </div>
       </div>
 

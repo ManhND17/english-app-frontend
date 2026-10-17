@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { ArrowDownRight, ArrowRight, ArrowUpRight, CalendarClock, Check, Flame, Map as MapIcon, Target, TrendingUp } from 'lucide-react'
-import type { ProgressRange, StudentProgressDay, TeacherStudentProgress } from '../../types'
+import { useState, type CSSProperties } from 'react'
+import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, CalendarClock, CalendarDays, Check, ChevronDown, Map as MapIcon, Mic, Target, Volume2 } from 'lucide-react'
+import type { ProgressRange, RoadmapModuleProgress, StudentProgressDay, TeacherStudentProgress } from '../../types'
 import { formatDate, formatNumber } from '../../utils/format'
 
 /** Cards of the student detail page built from GET /teacher/students/{id}/progress. */
@@ -85,112 +85,211 @@ export function StudyTimeCard({ data, range, onRangeChange }: { data: TeacherStu
   )
 }
 
-export function TodayCard({ data }: { data: TeacherStudentProgress }) {
-  const { summary } = data
+/**
+ * The student's level: CEFR and overall score (from the placement test, then updated by practice), the target of the
+ * roadmap, and one row per skill with its recent change; the skills to focus on are marked.
+ */
+export function LevelCard({ data }: { data: TeacherStudentProgress }) {
+  const { profile, summary, roadmap } = data
+  const changes = new Map((summary?.changes?.skills ?? []).map(change => [change.skill, change]))
+  const focus = new Set(summary?.focusSkills ?? [])
   return (
-    <section className="cc-form-card sd-card">
+    <section className="cc-form-card sd-card sd-level">
       <div className="sd-card-head">
-        <h2 className="cm-section-title"><Flame size={17} /> Hôm nay</h2>
-        {summary?.streak && (
-          <span className={`sm-chip${summary.streak.studiedToday ? ' sm-chip--ok' : ''}`}>
-            {summary.streak.studiedToday ? 'Đã học hôm nay' : 'Chưa học hôm nay'}
-          </span>
-        )}
+        <h2 className="cm-section-title"><Target size={17} /> Trình độ & kỹ năng</h2>
       </div>
-      {summary ? (
-        <div className="sm-stat-grid">
-          <div className="sm-stat"><span className="sm-stat-label">Chuỗi hiện tại</span><strong>{summary.streak?.current ?? 0} ngày</strong></div>
-          <div className="sm-stat"><span className="sm-stat-label">Học hôm nay</span><strong>{summary.today?.totalMinutes ?? 0} phút</strong><small>{summary.today?.activityCount ?? 0} hoạt động</small></div>
+      {profile ? (
+        <div className="sd-level-row">
+          <div className="sd-level-summary">
+            <div className="sd-level-ring" style={{ '--p': Math.min(100, Number(profile.overallMastery ?? 0)) } as CSSProperties}
+              title="Điểm tổng của các kỹ năng">
+              <strong>{score(profile.overallMastery)}</strong>
+              <span>/100</span>
+            </div>
+            <dl className="sd-level-cefr">
+              <div><dt>Hiện tại</dt><dd>{profile.cefr ?? '—'}</dd></div>
+              {roadmap?.targetCefrLevel && <div><dt>Mục tiêu</dt><dd className="sd-level-cefr--target">{roadmap.targetCefrLevel}</dd></div>}
+            </dl>
+          </div>
+          <ul className="sd-level-skills">
+            {profile.skills.map(skill => {
+              const change = changes.get(skill.skill)
+              const isFocus = focus.has(skill.skill)
+              return (
+                <li key={skill.skill} className={isFocus ? 'sd-level-skill--focus' : undefined}
+                  title={`${skillLabel(skill.skill)}: ${skill.source === 'PLACEMENT' ? 'theo kiểm tra đầu vào' : 'theo luyện tập'}${skill.cefrLevel ? ` · ${skill.cefrLevel}` : ''}${isFocus ? ' · cần tập trung' : ''}`}>
+                  <span className="sd-level-skill-name">{skillLabel(skill.skill)}</span>
+                  <div className="sm-progress-track"><i style={{ width: `${Math.min(100, Number(skill.mastery ?? 0))}%` }} /></div>
+                  <strong>{score(skill.mastery)}</strong>
+                  <span className="sd-level-skill-change">
+                    {change ? (
+                      <span className={change.delta >= 0 ? 'sm-delta--up' : 'sm-delta--down'}>{change.delta >= 0 ? '+' : ''}{Number(change.delta).toFixed(1)}</span>
+                    ) : skill.source === 'PRACTICE' ? <TrendIcon trend={skill.trend} /> : null}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
         </div>
-      ) : <p className="sm-muted">Học viên chưa làm bài kiểm tra đầu vào.</p>}
+      ) : <p className="sm-muted">Chưa có dữ liệu trình độ (học viên chưa làm bài kiểm tra đầu vào).</p>}
     </section>
   )
 }
 
-export function SkillsCard({ data }: { data: TeacherStudentProgress }) {
-  const { profile, summary } = data
-  const changes = summary?.changes?.skills ?? []
+const MODULE_TYPES: Record<string, { label: string; unit: string; icon: JSX.Element }> = {
+  VOCABULARY: { label: 'Từ vựng', unit: 'từ', icon: <BookOpen size={14} /> },
+  SPEAKING: { label: 'Luyện nói', unit: 'kịch bản', icon: <Mic size={14} /> },
+  IPA_PRONUNCIATION: { label: 'Phát âm', unit: 'âm', icon: <Volume2 size={14} /> },
+}
+const STATUS_LABELS: Record<string, string> = {
+  COMPLETED: 'Hoàn thành',
+  IN_PROGRESS: 'Đang học',
+  AVAILABLE: 'Chưa bắt đầu',
+  LOCKED: 'Chưa mở khóa',
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Local calendar date as yyyy-MM-dd, for formatDate (never toISOString, which shifts to UTC). */
+const isoDay = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
+const dayMonth = (date: Date) => `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`
+
+/** Planned dates of week n: 7 days from the roadmap start, e.g. "05/10 – 11/10/2026". */
+function weekRange(start: Date, weekNumber: number) {
+  const from = addDays(start, (weekNumber - 1) * 7)
+  const to = addDays(from, 6)
+  return `${dayMonth(from)} – ${dayMonth(to)}/${to.getFullYear()}`
+}
+
+/**
+ * The roadmap's planned calendar: week 1 starts the day it was generated, one week per milestone. The pace compares
+ * the week the student is on with the week the calendar is in.
+ */
+function roadmapPlan(startedAt: string | null | undefined, totalWeeks: number, currentWeek: number | null | undefined,
+                     completed: boolean) {
+  if (!startedAt) return { start: null, end: null, pace: { label: '', tone: '' } }
+  const [y, m, d] = startedAt.slice(0, 10).split('-').map(Number)
+  const start = new Date(y, m - 1, d)
+  const end = addDays(start, totalWeeks * 7 - 1)
+  if (completed || currentWeek == null) return { start, end, pace: { label: '', tone: '' } }
+  const today = new Date()
+  const calendarWeek = Math.floor((new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() - start.getTime()) / DAY_MS / 7) + 1
+  const behind = Math.min(calendarWeek, totalWeeks) - currentWeek
+  const pace = behind > 0 ? { label: `chậm ${behind} tuần`, tone: 'late' }
+    : behind < 0 ? { label: `vượt ${-behind} tuần`, tone: 'ahead' }
+    : { label: 'đúng tiến độ', tone: 'ok' }
+  return { start, end, pace }
+}
+
+/** "Tuần 1: Du lịch" -> "Du lịch"; the week number is shown separately. */
+const weekTitle = (title?: string) => (title ?? '').replace(/^\s*tuần\s*\d+\s*[:·\-–]\s*/i, '').trim()
+const percent = (value?: number | null) => Math.max(0, Math.min(100, Math.round(Number(value ?? 0))))
+
+function StatusChip({ status }: { status?: string }) {
+  const key = status ?? 'AVAILABLE'
+  return <span className={`sd-rm-status sd-rm-status--${key.toLowerCase()}`}>{STATUS_LABELS[key] ?? key}</span>
+}
+
+function ModuleRow({ module }: { module: RoadmapModuleProgress }) {
+  const type = MODULE_TYPES[module.type] ?? { label: module.type, unit: '', icon: <BookOpen size={14} /> }
+  const total = module.totalCount ?? 0
+  const done = module.doneCount ?? 0
+  const value = module.progressPercent ?? (total > 0 ? (done / total) * 100 : 0)
   return (
-    <section className="cc-form-card sd-card">
-      <div className="sd-card-head">
-        <h2 className="cm-section-title"><Target size={17} /> Trình độ & kỹ năng</h2>
-        {profile?.cefr && <span className="sm-chip">CEFR {profile.cefr}</span>}
+    <li className={`sd-rm-module sd-rm--${(module.status ?? 'AVAILABLE').toLowerCase()}`}>
+      <span className={`sd-rm-type sd-rm-type--${module.type.toLowerCase()}`} title={type.label}>{type.icon}</span>
+      <div className="sd-rm-module-main">
+        <div className="sd-rm-module-title">
+          <strong title={module.title}>{module.title}</strong>
+        </div>
+        <span className="sd-rm-module-meta">
+          {type.label}{module.cefrLevel ? ` · ${module.cefrLevel}` : ''}
+          {module.status === 'COMPLETED' && module.completedAt ? ` · xong ${formatDate(module.completedAt)}` : ''}
+        </span>
       </div>
-      {profile ? (
-        <>
-          <p className="sm-muted">Điểm tổng <strong>{score(profile.overallMastery)}</strong>/100</p>
-          <ul className="sm-skill-list">
-            {profile.skills.map(skill => (
-              <li key={skill.skill}>
-                <span className="sm-skill-name">{skillLabel(skill.skill)}
-                  {skill.source === 'PLACEMENT' && <small className="sm-skill-source">Theo placement</small>}
-                </span>
-                <div className="sm-progress">
-                  <div className="sm-progress-track"><i style={{ width: `${Math.min(100, Number(skill.mastery ?? 0))}%` }} /></div>
-                  <span>{score(skill.mastery)}</span>
-                </div>
-                {skill.source === 'PRACTICE' ? <TrendIcon trend={skill.trend} /> : <span className="sm-trend" />}
-              </li>
-            ))}
-          </ul>
-          {summary && summary.focusSkills.length > 0 && (
-            <p className="sm-muted">Cần tập trung: <strong>{summary.focusSkills.map(skillLabel).join(', ')}</strong></p>
-          )}
-          {changes.length > 0 && (
-            <div className="sd-subsection">
-              <h3 className="sd-subtitle"><TrendingUp size={15} /> Thay đổi so với {formatDate(summary?.changes?.comparedWith)}</h3>
-              <ul className="sm-change-list">
-                {changes.map(change => (
-                  <li key={change.skill}>
-                    <span>{skillLabel(change.skill)}</span>
-                    <span className="sm-muted">{score(change.from)} → {score(change.to)}</span>
-                    <strong className={change.delta >= 0 ? 'sm-delta--up' : 'sm-delta--down'}>
-                      {change.delta >= 0 ? '+' : ''}{Number(change.delta).toFixed(1)}
-                    </strong>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </>
-      ) : <p className="sm-muted">Chưa có dữ liệu trình độ (chưa làm bài kiểm tra đầu vào).</p>}
-    </section>
+      <div className="sd-rm-module-progress">
+        <div className="sm-progress">
+          <div className="sm-progress-track"><i style={{ width: `${percent(value)}%` }} /></div>
+          <span>{total > 0 ? `${done}/${total} ${type.unit}` : `${percent(value)}%`}</span>
+        </div>
+      </div>
+      <StatusChip status={module.status} />
+    </li>
   )
 }
 
 export function RoadmapCard({ data }: { data: TeacherStudentProgress }) {
   const { roadmap } = data
-  const currentModule = roadmap?.milestones?.flatMap(week => week.modules ?? [])
-    .find(module => module.moduleKey === roadmap.currentModuleKey)
+  // Every week starts folded; the teacher opens the ones to look into.
+  // Every week starts open; the teacher folds the ones not needed.
+  const [closedWeeks, setClosedWeeks] = useState<Record<number, boolean>>({})
+  const isOpen = (weekNumber: number) => !closedWeeks[weekNumber]
+  const toggle = (weekNumber: number) => setClosedWeeks(current => ({ ...current, [weekNumber]: !current[weekNumber] }))
+  const plan = roadmap ? roadmapPlan(data.roadmapStartedAt, roadmap.totalWeeks, roadmap.currentWeek, roadmap.completed) : null
+  const modules = roadmap?.milestones?.flatMap(week => week.modules ?? []) ?? []
+  const currentModule = modules.find(module => module.moduleKey === roadmap?.currentModuleKey)
+  const nextModule = modules.find(module => module.moduleKey === roadmap?.nextSuggestedModule)
   return (
     <section className="cc-form-card sd-card">
       <div className="sd-card-head">
-        <h2 className="cm-section-title"><MapIcon size={17} /> Lộ trình học</h2>
-        {roadmap && <strong className="sd-head-value">{roadmap.completedModules}/{roadmap.totalModules} module</strong>}
+        <h2 className="cm-section-title"><MapIcon size={17} /> Lộ trình học
+          {roadmap && <span className="sd-count">{roadmap.completedModules}/{roadmap.totalModules} hoàn thành</span>}</h2>
       </div>
       {roadmap ? (
         <>
           <div className="sm-progress sm-progress--lg">
-            <div className="sm-progress-track"><i style={{ width: `${Math.min(100, roadmap.percentCompleted)}%` }} /></div>
+            <div className="sm-progress-track"><i style={{ width: `${percent(roadmap.percentCompleted)}%` }} /></div>
             <span>{Math.round(roadmap.percentCompleted)}%</span>
           </div>
-          <dl className="sm-info-list sm-info-list--compact">
-            <div><dt>Trình độ</dt><dd>{roadmap.currentCefrLevel ?? '—'} → {roadmap.targetCefrLevel ?? '—'}</dd></div>
-            <div><dt>Tuần</dt><dd>{roadmap.completed ? 'Đã hoàn thành' : `Tuần ${roadmap.currentWeek ?? '—'}/${roadmap.totalWeeks}`}</dd></div>
-            {!roadmap.completed && <div><dt>Đang học</dt><dd title={currentModule?.title}>{currentModule?.title ?? '—'}</dd></div>}
+          <dl className="sd-rm-summary">
+            <div><dt><CalendarDays size={13} /> Bắt đầu</dt><dd>{plan?.start ? formatDate(isoDay(plan.start)) : '—'}</dd></div>
+            <div><dt><CalendarDays size={13} /> Kết thúc dự kiến</dt><dd>{plan?.end ? formatDate(isoDay(plan.end)) : '—'}</dd></div>
+            <div><dt>Tiến độ</dt><dd className={plan?.pace.tone ? `sd-rm-pace--${plan.pace.tone}` : undefined}>
+              {roadmap.completed ? 'Đã hoàn thành' : `Tuần ${roadmap.currentWeek ?? '—'}/${roadmap.totalWeeks}`}{plan?.pace.label ? ` · ${plan.pace.label}` : ''}
+            </dd></div>
+            <div><dt>Đang học</dt><dd title={currentModule?.title}>{roadmap.completed ? '—' : currentModule?.title ?? '—'}</dd></div>
+            <div><dt>Gợi ý tiếp theo</dt><dd title={nextModule?.title}>{nextModule?.title ?? '—'}</dd></div>
           </dl>
           {roadmap.milestones && roadmap.milestones.length > 0 && (
-            <ol className="sd-weeks">
+            <ol className="sd-rm-weeks">
               {roadmap.milestones.map(week => {
-                const modules = week.modules ?? []
-                const done = modules.filter(module => module.status === 'COMPLETED').length
-                const finished = modules.length > 0 && done === modules.length
-                const current = week.weekNumber === roadmap.currentWeek && !roadmap.completed
+                const weekModules = week.modules ?? []
+                const doneModules = weekModules.filter(module => module.status === 'COMPLETED').length
+                const status = week.status ?? (weekModules.length > 0 && doneModules === weekModules.length ? 'COMPLETED' : undefined)
+                const title = weekTitle(week.title)
+                const open = isOpen(week.weekNumber)
+                const listId = `sd-rm-week-${week.weekNumber}`
                 return (
-                  <li key={week.weekNumber} className={`sd-week${finished ? ' sd-week--done' : ''}${current ? ' sd-week--current' : ''}`}>
-                    <span className="sd-week-dot" aria-hidden="true">{finished ? <Check size={11} strokeWidth={3} /> : week.weekNumber}</span>
-                    <span className="sd-week-title">Tuần {week.weekNumber}{week.title ? ` · ${week.title}` : ''}</span>
-                    <span className="sd-week-count">{done}/{modules.length}</span>
+                  <li key={week.weekNumber} className={`sd-rm-week sd-rm--${(status ?? 'AVAILABLE').toLowerCase()}${open ? ' sd-rm-week--open' : ''}`}>
+                    <button type="button" className="sd-rm-week-head" aria-expanded={open} aria-controls={listId}
+                      title={open ? 'Thu gọn' : 'Xem các module'} onClick={() => toggle(week.weekNumber)}>
+                      <span className="sd-week-dot" aria-hidden="true">
+                        {status === 'COMPLETED' ? <Check size={11} strokeWidth={3} /> : week.weekNumber}
+                      </span>
+                      <div className="sd-rm-week-title">
+                        <div className="sd-rm-week-line">
+                          <strong title={title}>Tuần {week.weekNumber}{title ? `: ${title}` : ''}</strong>
+                          {plan?.start && (
+                            <span className="sd-rm-week-dates"><CalendarDays size={12} /> {weekRange(plan.start, week.weekNumber)}</span>
+                          )}
+                        </div>
+                        {week.description && <span>{week.description}</span>}
+                      </div>
+                      <span className="sd-rm-week-count">{doneModules}/{weekModules.length}</span>
+                      <StatusChip status={status} />
+                      <span className="sd-rm-chevron" aria-hidden="true"><ChevronDown size={18} /></span>
+                    </button>
+                    {weekModules.length > 0 && (
+                      <div id={listId} className="sd-rm-collapse" aria-hidden={!open}>
+                        <ul className="sd-rm-modules">
+                          {weekModules.map(module => (
+                            <ModuleRow key={module.moduleKey} module={module} />
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </li>
                 )
               })}

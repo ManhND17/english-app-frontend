@@ -1,5 +1,5 @@
 import { api, apiBlob } from '../lib/api'
-import type { PageResponse, SyllabusItem, SyllabusItemPayload, TeachingMaterial } from '../types'
+import type { PageResponse, SyllabusItem, SyllabusItemPayload, SyllabusSummary, TeachingMaterial } from '../types'
 
 export const classroomContentService = {
   listMaterials: (courseId: number) => api<TeachingMaterial[]>(`/courses/${courseId}/materials`),
@@ -31,6 +31,7 @@ export const classroomContentService = {
     if (params.weekNumber) query.set('weekNumber', String(params.weekNumber))
     return api<PageResponse<SyllabusItem>>(`/courses/${courseId}/syllabus?${query}`)
   },
+  syllabusSummary: (courseId: number) => api<SyllabusSummary>(`/courses/${courseId}/syllabus/summary`),
   createSyllabus: (courseId: number, payload: SyllabusItemPayload) =>
     api<SyllabusItem>(`/courses/${courseId}/syllabus`, { method: 'POST', body: JSON.stringify(payload) }),
   updateSyllabus: (courseId: number, itemId: number, payload: SyllabusItemPayload) =>

@@ -10,9 +10,9 @@ import Pagination from '../components/common/Pagination'
 import AddStudentModal from '../components/students/AddStudentModal'
 import EditStudentStatusModal from '../components/students/EditStudentStatusModal'
 import StudentTableRow from '../components/students/StudentTableRow'
-import { isStudentActive, studentName, studentUserId } from '../components/students/studentDisplay'
+import { studentName, studentUserId } from '../components/students/studentDisplay'
 import { courseService } from '../services/courseService'
-import type { Course, CourseStudentDetail, CourseStudentStatus } from '../types'
+import type { Course, CourseStudentDetail, CourseStudentStatus, CourseStudentSummary } from '../types'
 import ScrollArea from '../components/common/ScrollArea'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
@@ -99,15 +99,13 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
 
   const currentCourse = useMemo(() => courses.find(course => course.id === courseId), [courses, courseId])
 
-  const stats = useMemo(() => {
-    const activeCount = students.filter(isStudentActive).length
-    const scores = students.map(item => item.averageScore).filter((score): score is number => score != null)
-    return {
-      activeCount,
-      inactiveCount: students.length - activeCount,
-      averageScore: scores.length > 0 ? (scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1) : '—',
-    }
-  }, [students])
+  // KPI cards count the whole course: unlike the list, they ignore the search and the status filter.
+  const [summary, setSummary] = useState<CourseStudentSummary | null>(null)
+  const loadSummary = useCallback(() => {
+    if (!courseId) { setSummary(null); return }
+    courseService.getStudentSummary(courseId).then(setSummary).catch(() => setSummary(null))
+  }, [courseId])
+  useEffect(() => { loadSummary() }, [loadSummary])
 
   const confirmDelete = async () => {
     if (!deleting) return
@@ -116,6 +114,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
       await courseService.removeStudent(deleting.courseId || Number(courseId), studentUserId(deleting))
       setNotice(`Đã loại ${studentName(deleting)} khỏi khóa học.`)
       setDeleting(null)
+      loadSummary()
       if (students.length === 1 && page > 0) setPage(page - 1)
       else await fetchStudents()
     } catch (err) {
@@ -130,6 +129,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
     const updated = { ...student, status }
     setStudents(current => current.map(item => (item.id === student.id ? updated : item)))
     setEditing(null)
+    loadSummary()
     setNotice(`Đã chuyển ${studentName(student)} sang trạng thái "${status === 'ACTIVE' ? 'Đang học' : 'Tạm ngưng'}".`)
     // A status filter may now exclude this row; reload so the list and totals stay correct.
     if (statusFilter !== 'ALL') void fetchStudents()
@@ -145,10 +145,11 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
       <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
       <div className="sm-kpi-grid">
-        <KpiCard icon={<Users size={18} />} label="Tổng học viên" value={String(totalElements)} sub={currentCourse ? currentCourse.name : 'Chưa chọn khóa học'} />
-        <KpiCard icon={<UserCheck size={18} />} label="Đang học" value={String(stats.activeCount)} sub="Trong danh sách đang hiển thị" />
-        <KpiCard icon={<PauseCircle size={18} />} label="Tạm ngưng" value={String(stats.inactiveCount)} sub="Trong danh sách đang hiển thị" />
-        <KpiCard icon={<Star size={18} />} label="Điểm trung bình" value={stats.averageScore} sub="Từ bài tập đã chấm" />
+        <KpiCard icon={<Users size={18} />} label="Tổng học viên" value={summary ? String(summary.total) : '—'} sub={currentCourse ? currentCourse.name : 'Chưa chọn khóa học'} />
+        <KpiCard icon={<UserCheck size={18} />} label="Đang học" value={summary ? String(summary.active) : '—'} sub="Trong khóa học" />
+        <KpiCard icon={<PauseCircle size={18} />} label="Tạm ngưng" value={summary ? String(summary.inactive) : '—'} sub="Trong khóa học" />
+        <KpiCard icon={<Star size={18} />} label="Điểm trung bình" value={summary?.averageScore != null ? summary.averageScore.toFixed(1) : '—'}
+          sub={summary?.gradedStudents ? `Từ ${summary.gradedStudents} học viên có bài đã chấm` : 'Chưa có bài được chấm'} />
       </div>
 
       <section className="sm-card sm-list-card">
@@ -219,7 +220,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
           onAdded={(targetCourseId, student) => {
             setAdding(false)
             setNotice(`Đã thêm ${student.fullName} vào khóa học.`)
-            if (targetCourseId === courseId) void fetchStudents()
+            if (targetCourseId === courseId) { void fetchStudents(); loadSummary() }
             else { setCourseId(targetCourseId); setPage(0) }
           }}
         />

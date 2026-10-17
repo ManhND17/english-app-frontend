@@ -103,8 +103,41 @@
   max-width: 300px;
 }
 
+/* "Bài tập" takes whatever width the other columns leave (more when the sidebar is collapsed), never less
+   than 220px; long titles end with "…" (full text in the tooltip). width 100% + max-width 0 makes the
+   column absorb the free space, while the 220px minimum of its content keeps it from shrinking further. */
+.as-assignments-table th:first-child,
+.as-assignments-table td:first-child {
+  width: 100%;
+  max-width: 0;
+}
+
+/* The other columns keep their natural width instead of wrapping to give it up */
+.as-assignments-table th,
+.as-assignments-table td:not(:first-child) {
+  white-space: nowrap;
+}
+
+.as-assignments-table td:first-child .sm-student-cell {
+  width: 100%;
+  min-width: 220px;
+}
+
+.as-assignments-table .cm-course-meta {
+  flex: 1;
+  max-width: none;
+}
+
+.as-assignments-table .sm-student-meta strong,
+.as-assignments-table .sm-student-meta span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .as-target-cell {
-  max-width: 240px;
+  max-width: 200px;
 }
 
 .as-target-cell>span:last-child {
@@ -179,8 +212,8 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-  min-width: 170px;
-  max-width: 220px;
+  min-width: 140px;
+  max-width: 200px;
 }
 
 .as-progress-head {
@@ -241,6 +274,12 @@
   min-width: 190px;
   max-width: 220px;
 }
+
+/* Grading page: each filter keeps a fixed width, so a long course or assignment name is cut with "…"
+   instead of stretching the toolbar */
+.as-grading-filters > .course-select { width: 300px; min-width: 0; max-width: none; }
+.as-grading-filters .as-assignment-select .course-select { width: 340px; min-width: 0; max-width: none; }
+.as-grading-filters .as-status-select .course-select { width: 200px; min-width: 0; max-width: none; }
 
 .as-kpi-grid {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -603,15 +642,34 @@
 }
 
 .as-pending-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   color: var(--text);
   font-size: 15px;
   font-weight: 700;
 }
 
-.as-pending-head span {
-  color: var(--muted);
-  font-size: 12.5px;
+/* Number of students who have not submitted: red so it stands out, grey once everyone has */
+.as-missing-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.as-missing-count--none {
+  background: #f1f5f9;
+  color: #64748b;
 }
 
 .as-student-static {
@@ -719,7 +777,11 @@
   }
 
   .as-assignment-select .course-select,
-  .as-status-select .course-select {
+  .as-status-select .course-select,
+  .as-grading-filters > .course-select,
+  .as-grading-filters .as-assignment-select .course-select,
+  .as-grading-filters .as-status-select .course-select {
+    width: 100%;
     min-width: 0;
     max-width: none;
   }

@@ -139,7 +139,7 @@ export default function SelectMenu<T extends string | number>({
         <span className={`course-select-value${selected ? '' : ' course-select-value--placeholder'}`}>
           {selected ? selected.label : placeholder}
         </span>
-        {selected?.badge && <span className="course-select-cefr">{selected.badge}</span>}
+        {selected?.badge && <span className="select-menu-badge">{selected.badge}</span>}
         <ChevronDown size={16} className="course-select-chevron" aria-hidden="true" />
       </button>
 
@@ -175,7 +175,7 @@ export default function SelectMenu<T extends string | number>({
                     <strong>{option.label}</strong>
                     {option.hint && <small>{option.hint}</small>}
                   </span>
-                  {option.badge && <span className="course-select-cefr">{option.badge}</span>}
+                  {option.badge && <span className="select-menu-badge">{option.badge}</span>}
                   <Check size={15} className="course-select-check" aria-hidden="true" />
                 </li>
               )

@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, ShieldCheck, Tags, TrendingUp, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, TrendingUp, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import KpiCard from '../components/common/KpiCard'
 import BrandLogo from '../components/layout/BrandLogo'
 import TopicManagementPage from './TopicManagementPage'
@@ -81,7 +81,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       title: 'HỌC LIỆU & AI',
       items: [
         { key: 'topics', label: 'Chủ đề từ vựng (Topic)', icon: <Tags size={15} />, apiPath: '/api/v1/topic' },
-        { key: 'vocabularies', label: 'Kho từ vựng & AI Gen', icon: <BookMarked size={15} />, apiPath: '/api/v1/admin/vocabularies' },
+        { key: 'vocabularies', label: 'Kho từ vựng', icon: <BookMarked size={15} />, apiPath: '/api/v1/admin/vocabularies' },
         { key: 'questions', label: 'Ngân hàng câu hỏi', icon: <CircleHelp size={15} />, apiPath: '/api/v1/admin/questions' },
         { key: 'ipa', label: 'Bảng âm phát âm IPA', icon: <Volume2 size={15} />, apiPath: '/api/v1/admin/ipa' },
         { key: 'speaking', label: 'Kịch bản luyện nói AI', icon: <MessageSquare size={15} />, apiPath: '/api/v1/speaking-scenarios' },
@@ -92,7 +92,6 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       items: [
         { key: 'users', label: 'Quản lý người dùng', icon: <Users size={15} />, apiPath: '/api/v1/admin/users' },
         { key: 'subscriptions', label: 'Gói cước & Đăng ký', icon: <CreditCard size={15} />, apiPath: '/api/v1/subscription-plans' },
-        { key: 'roles', label: 'Nhóm vai trò & Quyền', icon: <ShieldCheck size={15} /> },
       ],
     },
   ]
@@ -127,11 +126,10 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       ],
     },
     {
-      title: 'HỌC LIỆU THAM KHẢO',
+      title: 'KHO HỌC LIỆU HỆ THỐNG',
       items: [
         { key: 'topics', label: 'Kho chủ đề từ vựng', icon: <Tags size={15} />, apiPath: '/api/v1/topic' },
-        { key: 'vocabularies', label: 'Kho từ vựng & AI Gen', icon: <BookMarked size={15} />, apiPath: '/api/v1/vocabulary' },
-        { key: 'questions', label: 'Ngân hàng câu hỏi', icon: <CircleHelp size={15} />, apiPath: '/api/v1/admin/questions' },
+        { key: 'vocabularies', label: 'Kho từ vựng', icon: <BookMarked size={15} />, apiPath: '/api/v1/vocabulary' },
         { key: 'ipa', label: 'Chuẩn âm IPA', icon: <Volume2 size={15} />, apiPath: '/api/v1/ipa/phonemes' },
       ],
     },
@@ -155,7 +153,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
     try { localStorage.setItem(COLLAPSED_GROUPS_KEY, JSON.stringify(next)) } catch { /* storage unavailable: keep in-memory state */ }
     return next
   })
-  const currentItem = allItems.find(item => item.key === active) || (active === 'profile' ? { key: 'profile', label: 'Hồ sơ cá nhân & Bảo mật', icon: <User size={15} /> } : active === 'notifications' ? { key: 'notifications', label: 'Thông báo', icon: <Bell size={15} /> } : allItems[0])
+  const currentItem = allItems.find(item => item.key === active) || (active === 'profile' ? { key: 'profile', label: 'Thông tin cá nhân', icon: <User size={15} /> } : active === 'notifications' ? { key: 'notifications', label: 'Thông báo', icon: <Bell size={15} /> } : allItems[0])
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {

@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { Assignment, Course, CoursePayload, CourseStudentDetail, CourseStudentStatus, PageResponse, ProgressRange, TeacherStudentProgress, UserSummary } from '../types'
+import type { Assignment, Course, CoursePayload, CourseStudentDetail, CourseStudentStatus, CourseStudentSummary, PageResponse, ProgressRange, StudentActivity, TeacherStudentProgress, UserSummary } from '../types'
 
 export interface CourseListParams {
   page?: number
@@ -82,6 +82,8 @@ export const courseService = {
     return api<PageResponse<CourseStudentDetail>>(`/teacher/courses/${courseId}/students?${query}`)
   },
 
+  getStudentSummary: (courseId: number) => api<CourseStudentSummary>(`/teacher/courses/${courseId}/students/summary`),
+
   searchStudentCandidates: (courseId: number, params: { keyword?: string; page?: number; size?: number } = {}) => {
     const query = new URLSearchParams({ page: String(params.page ?? 0), size: String(params.size ?? 10) })
     if (params.keyword) query.set('keyword', params.keyword)
@@ -114,6 +116,10 @@ export const courseService = {
   /** Every assignment of the course with this student's submission (`mySubmission`). */
   getStudentAssignments: (courseId: number, studentId: number) =>
     api<PageResponse<Assignment>>(`/teacher/courses/${courseId}/students/${studentId}/assignments?size=100`),
+
+  /** The student's activities on `date` (yyyy-MM-dd), newest first. */
+  getStudentActivities: (studentId: number, date: string) =>
+    api<StudentActivity>(`/teacher/students/${studentId}/activities?date=${date}`),
 
   getStudentProgress: (studentId: number, range: ProgressRange = '30d') =>
     api<TeacherStudentProgress>(`/teacher/students/${studentId}/progress?range=${range}`),
