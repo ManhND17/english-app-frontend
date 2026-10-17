@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, CalendarDays, GraduationCap, Hash, Target, User } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import Button from '../components/common/Button'
+import { CalendarDays, GraduationCap, Hash, Target, User } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 import MessageComponent from '../components/MessageComponent'
 import CourseStudentsSection from '../components/courses/CourseStudentsSection'
 import { CEFR_LEVELS, courseInitials, coursePhase, coursePlanLabel } from '../components/courses/courseDisplay'
@@ -17,7 +16,6 @@ const DESCRIPTION_PREVIEW_CHARS = 160
 
 export default function CourseDetailPage({ courseId }: CourseDetailPageProps) {
   const location = useLocation()
-  const navigate = useNavigate()
   const passed = (location.state as { course?: Course } | null)?.course
   const [course, setCourse] = useState<Course | null>(passed?.id === courseId ? passed : null)
   const [loading, setLoading] = useState(!course)
@@ -34,25 +32,14 @@ export default function CourseDetailPage({ courseId }: CourseDetailPageProps) {
     return () => { cancelled = true }
   }, [courseId])
 
-  const header = (
-    <header className="cf-header">
-      <h1>Chi tiết khóa học</h1>
-      <div className="cf-header-actions">
-        <Button variant="outline" icon={<ArrowLeft size={16} />} onClick={() => navigate('/courses')}>Quay lại</Button>
-      </div>
-    </header>
-  )
-
-  if (loading && !course) return <div className="cf-page cf-page--wide">{header}<div className="cc-loading">Đang tải khóa học…</div></div>
-  if (!course) return <div className="cf-page cf-page--wide">{header}<MessageComponent inline type="error" message={loadError || 'Không tìm thấy khóa học.'} /></div>
+  if (loading && !course) return <div className="cf-page cf-page--wide"><div className="cc-loading">Đang tải khóa học…</div></div>
+  if (!course) return <div className="cf-page cf-page--wide"><MessageComponent inline type="error" message={loadError || 'Không tìm thấy khóa học.'} /></div>
 
   const phase = coursePhase(course)
   const level = CEFR_LEVELS.find(item => item.value === course.cefrTarget)
 
   return (
     <div className="cf-page cf-page--wide">
-      {header}
-
       <section className="cm-hero">
         <span className="cm-course-tile cm-course-tile--lg" aria-hidden="true">{courseInitials(course)}</span>
         <div className="cm-hero-info">
@@ -74,33 +61,23 @@ export default function CourseDetailPage({ courseId }: CourseDetailPageProps) {
         </div>
       </section>
 
-      <div className="cm-page-grid">
-        <section className="cc-form-card cm-section cm-page-main">
-          <h2 className="cm-section-title">Thông tin khóa học</h2>
-          <dl className="sm-info-list">
-            <div><dt><Hash size={15} /> Mã khóa học</dt><dd>#CRS-{course.id}</dd></div>
-            <div><dt><User size={15} /> Giáo viên phụ trách</dt><dd>{course.teacher ? `${course.teacher.fullName} · ${course.teacher.email}` : 'Chưa phân công'}</dd></div>
-            <div><dt><Target size={15} /> Trình độ mục tiêu</dt><dd>{level ? `${level.value} · ${level.label}` : 'Chưa đặt'}</dd></div>
-            <div><dt><CalendarDays size={15} /> Ngày bắt đầu</dt><dd>{formatDate(course.startDate)}</dd></div>
-            <div><dt><CalendarDays size={15} /> Ngày kết thúc</dt><dd>{formatDate(course.endDate)}</dd></div>
-          </dl>
-        </section>
-
-        <aside className="cc-form-card cm-section cm-page-side">
-          <div className="sm-drawer-section-head">
-            <h2 className="cm-section-title"><GraduationCap size={17} /> Tiến độ đào tạo</h2>
-          </div>
-          <strong className={`cm-phase cm-phase--${phase.phase}`}>{phase.label}</strong>
-          <div className="sm-progress sm-progress--lg">
-            <div className="sm-progress-track"><i style={{ width: `${phase.percent}%` }} /></div>
-            <span>{phase.percent}%</span>
-          </div>
-          <dl className="cm-date-list">
-            <div><dt>Bắt đầu</dt><dd>{formatDate(course.startDate)}</dd></div>
-            <div><dt>Kết thúc</dt><dd>{formatDate(course.endDate)}</dd></div>
-          </dl>
-        </aside>
-      </div>
+      <section className="cc-form-card cm-section">
+        <div className="sm-drawer-section-head">
+          <h2 className="cm-section-title"><GraduationCap size={17} /> Thông tin khóa học</h2>
+          <span className={`cm-phase cm-phase--${phase.phase}`}>{phase.label}</span>
+        </div>
+        <div className="sm-progress sm-progress--lg" aria-label="Tiến độ đào tạo">
+          <div className="sm-progress-track"><i style={{ width: `${phase.percent}%` }} /></div>
+          <span>{phase.percent}%</span>
+        </div>
+        <dl className="sm-info-list">
+          <div><dt><Hash size={15} /> Mã khóa học</dt><dd>#CRS-{course.id}</dd></div>
+          <div><dt><User size={15} /> Giáo viên phụ trách</dt><dd>{course.teacher ? `${course.teacher.fullName} · ${course.teacher.email}` : 'Chưa phân công'}</dd></div>
+          <div><dt><Target size={15} /> Trình độ mục tiêu</dt><dd>{level ? `${level.value} · ${level.label}` : 'Chưa đặt'}</dd></div>
+          <div><dt><CalendarDays size={15} /> Ngày bắt đầu</dt><dd>{formatDate(course.startDate)}</dd></div>
+          <div><dt><CalendarDays size={15} /> Ngày kết thúc</dt><dd>{formatDate(course.endDate)}</dd></div>
+        </dl>
+      </section>
 
       <CourseStudentsSection courseId={course.id} />
     </div>
