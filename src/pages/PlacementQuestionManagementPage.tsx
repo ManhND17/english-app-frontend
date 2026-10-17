@@ -385,6 +385,7 @@ export default function PlacementQuestionManagementPage({
         onOpenCreate={handleOpenCreate}
         onOpenImport={() => setIsImportOpen(true)}
         onExportCsv={handleExportCsv}
+        canManage={canManage}
       />
 
       {/* Interactive CEFR × Skill Matrix (6×5 Grid) */}
