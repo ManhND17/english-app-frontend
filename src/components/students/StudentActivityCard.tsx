@@ -145,7 +145,7 @@ export default function StudentActivityCard({ studentId }: { studentId: number }
             {items.length === 0 ? (
               <p className="sm-muted">{isToday ? 'Học viên chưa có hoạt động nào hôm nay.' : 'Không có hoạt động nào trong ngày này.'}</p>
             ) : (
-              <ol className="sd-activity-row scroll-area scroll-area--horizontal">
+              <ol className="sd-activity-row">
                 {items.map((item, index) => {
                   const type = ACTIVITY_TYPES[item.type] ?? { label: item.type, icon: <BookOpen size={14} /> }
                   const spent = duration(item.durationSeconds)

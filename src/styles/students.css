@@ -1516,19 +1516,18 @@
   cursor: default;
 }
 
+/* Done activities: cards of about 210px side by side, wrapping onto new rows (no sideways scroll) */
 .sd-activity-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 10px;
   margin: 0;
-  padding: 2px 0 6px;
-  overflow-x: auto;
+  padding: 0;
   list-style: none;
-  scroll-snap-type: x proximity;
 }
 
 .sd-activity {
   display: flex;
-  flex: 0 0 210px;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
@@ -1536,7 +1535,6 @@
   border: 1px solid #efeeec;
   border-radius: var(--radius);
   background: #fcfbfa;
-  scroll-snap-align: start;
 }
 
 .sd-activity-top {
