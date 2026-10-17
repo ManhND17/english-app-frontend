@@ -1,5 +1,5 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react'
-import { CalendarDays, Clock, ImageUp, Key, Lock, Mail, Phone, RefreshCw, Save, Shield, Trash2, UserCheck } from 'lucide-react'
+import { CalendarDays, Clock, Eye, EyeOff, ImageUp, Key, Lock, Mail, Phone, RefreshCw, Save, Shield, Trash2, UserCheck } from 'lucide-react'
 import Button from '../components/common/Button'
 import NoticeBanner from '../components/common/NoticeBanner'
 import { uploadService } from '../services/uploadService'
@@ -14,6 +14,27 @@ interface ProfilePageProps {
 }
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
+
+/** Password input with an eye button that shows / hides what was typed. */
+function PasswordInput({ id, value, onChange, placeholder, autoComplete }: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+  placeholder: string
+  autoComplete: string
+}) {
+  const [visible, setVisible] = useState(false)
+  return (
+    <div className="profile-password">
+      <input id={id} type={visible ? 'text' : 'password'} className="cf-input" value={value} onChange={event => onChange(event.target.value)}
+        placeholder={placeholder} autoComplete={autoComplete} required />
+      <button type="button" className="profile-password-toggle" aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+        title={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} onClick={() => setVisible(current => !current)}>
+        {visible ? <EyeOff size={17} /> : <Eye size={17} />}
+      </button>
+    </div>
+  )
+}
 
 export default function ProfilePage({ onProfileUpdated }: ProfilePageProps) {
   const [tab, setTab] = useState<'info' | 'password'>('info')
@@ -220,12 +241,10 @@ export default function ProfilePage({ onProfileUpdated }: ProfilePageProps) {
             <div className="cf-field">
               <label htmlFor="pf-email">Email đăng nhập</label>
               <input id="pf-email" type="email" className="cf-input" value={profile?.email || ''} disabled />
-              <span className="profile-form-hint">Email là tên đăng nhập, không tự đổi được.</span>
             </div>
             <div className="cf-field">
               <label htmlFor="pf-role">Vai trò</label>
               <input id="pf-role" type="text" className="cf-input" value={roleLabel} disabled />
-              <span className="profile-form-hint">Do quản trị viên phân quyền.</span>
             </div>
             <div className="cf-field">
               <label htmlFor="pf-name">Họ và tên <span className="cf-required">*</span></label>
@@ -271,19 +290,16 @@ export default function ProfilePage({ onProfileUpdated }: ProfilePageProps) {
           <form className="cf-form" onSubmit={handleChangePassword}>
             <div className="cf-field cf-span-2">
               <label htmlFor="pf-old">Mật khẩu hiện tại <span className="cf-required">*</span></label>
-              <input id="pf-old" type="password" className="cf-input" value={oldPassword} onChange={event => setOldPassword(event.target.value)}
-                placeholder="Mật khẩu bạn đang dùng" autoComplete="current-password" required />
+              <PasswordInput id="pf-old" value={oldPassword} onChange={setOldPassword} placeholder="Mật khẩu bạn đang dùng" autoComplete="current-password" />
             </div>
             <div className="cf-field">
               <label htmlFor="pf-new">Mật khẩu mới <span className="cf-required">*</span></label>
-              <input id="pf-new" type="password" className="cf-input" value={newPassword} onChange={event => setNewPassword(event.target.value)}
-                placeholder="Tối thiểu 8 ký tự" autoComplete="new-password" required />
-              <span className="profile-form-hint">Có chữ hoa, chữ thường, chữ số và ký tự đặc biệt (@#$%^&amp;+=!).</span>
+              <PasswordInput id="pf-new" value={newPassword} onChange={setNewPassword} placeholder="Tối thiểu 8 ký tự" autoComplete="new-password" />
+              <span className="profile-form-hint">Mật khẩu tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt (@#$%^&amp;+=!).</span>
             </div>
             <div className="cf-field">
               <label htmlFor="pf-confirm">Nhập lại mật khẩu mới <span className="cf-required">*</span></label>
-              <input id="pf-confirm" type="password" className="cf-input" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)}
-                placeholder="Nhập lại mật khẩu mới" autoComplete="new-password" required />
+              <PasswordInput id="pf-confirm" value={confirmPassword} onChange={setConfirmPassword} placeholder="Nhập lại mật khẩu mới" autoComplete="new-password" />
             </div>
             <div className="cf-span-2 profile-form-actions">
               <Button type="submit" variant="primary" loading={savingPassword} loadingText="Đang cập nhật..." icon={<Lock size={16} />}>Cập nhật mật khẩu</Button>
