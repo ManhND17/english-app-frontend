@@ -470,6 +470,95 @@ export type AppNotification = {
   createdAt: string
 }
 
+// ==========================================
+// Placement Test Question Bank Types (Admin)
+// ==========================================
+
+export type QuestionSkill = 'VOCABULARY' | 'GRAMMAR' | 'READING' | 'LISTENING' | 'PRONUNCIATION'
+
+export type PlacementQuestionType =
+  | 'MULTIPLE_CHOICE'
+  | 'FILL_BLANK'
+  | 'READING_COMPREHENSION'
+  | 'LISTENING'
+  | 'PRONUNCIATION'
+
+export interface AdminPlacementQuestion {
+  id: number
+  cefrLevel: CefrLevel
+  skill: QuestionSkill
+  questionType: PlacementQuestionType
+  contentJson: string
+  correctAnswer: string
+  timeoutSeconds: number
+  difficultyIndex?: number | null
+  placementAudioUrl?: string | null
+  isActive: boolean
+  createdAt: string
+  updatedAt?: string | null
+}
+
+export interface AdminQuestionRequestPayload {
+  cefrLevel: CefrLevel
+  skill: QuestionSkill
+  questionType: PlacementQuestionType
+  contentJson: string
+  correctAnswer: string
+  timeoutSeconds: number
+  difficultyIndex?: number | null
+  isActive?: boolean
+}
+
+export interface QuestionBankCellStat {
+  cefrLevel: CefrLevel
+  skill: QuestionSkill
+  activeCount: number
+  inactiveCount: number
+}
+
+export interface QuestionBankStats {
+  totalActive: number
+  totalInactive: number
+  byLevel: Record<string, number>
+  bySkill: Record<string, number>
+  breakdown: QuestionBankCellStat[]
+}
+
+export interface MultipleChoiceContent {
+  question: string
+  options: string[]
+  explanation?: string
+}
+
+export interface FillBlankContent {
+  question: string
+  options?: string[]
+  explanation?: string
+}
+
+export interface ReadingComprehensionContent {
+  passage: string
+  question: string
+  options: string[]
+  explanation?: string
+}
+
+export interface ListeningContent {
+  transcript: string
+  audioUrl?: string
+  question: string
+  options: string[]
+  explanation?: string
+}
+
+export interface PronunciationContent {
+  word: string
+  referenceText?: string
+  ipaTranscription: string
+  assessmentFocus: string
+  instruction?: string
+}
+
 /** GET /teacher/students/{studentId}/progress — learner-wide numbers, no assignments or grades. */
 export type ProgressRange = '7d' | '30d' | '90d'
 
