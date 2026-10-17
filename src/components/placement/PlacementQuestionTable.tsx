@@ -4,6 +4,7 @@ import {
   BookOpen,
   Check,
   Clock,
+  Download,
   Edit3,
   Eye,
   FileText,
@@ -13,9 +14,11 @@ import {
   Mic,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   SpellCheck,
   Trash2,
+  Upload,
   Volume2,
 } from 'lucide-react'
 import Button from '../common/Button'
@@ -37,6 +40,8 @@ interface PlacementQuestionTableProps {
   togglingId: number | null
   canManage?: boolean
   activeAudioUrl: string | null
+  statsLoading?: boolean
+  generatingAudio?: boolean
   onPageChange: (newPage: number) => void
   onLevelChange: (level: CefrLevel | '') => void
   onSkillChange: (skill: QuestionSkill | '') => void
@@ -49,6 +54,10 @@ interface PlacementQuestionTableProps {
   onEdit: (question: AdminPlacementQuestion) => void
   onDelete: (question: AdminPlacementQuestion) => void
   onOpenCreate: () => void
+  onRefresh?: () => void
+  onGenerateAudio?: () => void
+  onOpenImport?: () => void
+  onExportCsv?: () => void
 }
 
 const CEFR_LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
@@ -123,6 +132,23 @@ function getSkillIcon(skill: QuestionSkill) {
   }
 }
 
+function getQuestionTypeLabel(type: PlacementQuestionType): string {
+  switch (type) {
+    case 'MULTIPLE_CHOICE':
+      return 'Trắc nghiệm'
+    case 'FILL_BLANK':
+      return 'Điền từ'
+    case 'READING_COMPREHENSION':
+      return 'Đọc hiểu'
+    case 'LISTENING':
+      return 'Nghe hiểu'
+    case 'PRONUNCIATION':
+      return 'Phát âm'
+    default:
+      return type
+  }
+}
+
 export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
   questions,
   loading,
@@ -137,6 +163,8 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
   togglingId,
   canManage = true,
   activeAudioUrl,
+  statsLoading,
+  generatingAudio,
   onPageChange,
   onLevelChange,
   onSkillChange,
@@ -149,31 +177,35 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
   onEdit,
   onDelete,
   onOpenCreate,
+  onRefresh,
+  onGenerateAudio,
+  onOpenImport,
+  onExportCsv,
 }) => {
   const hasActiveFilters = Boolean(selectedLevel || selectedSkill || selectedStatus || keyword)
 
   return (
     <div className="pq-table-section">
-      {/* Filter & Search Toolbar */}
-      <div className="pq-toolbar">
-        <div className="pq-filter-group">
-          <div className="pq-search-box">
-            <Search size={16} className="pq-search-icon" />
+      <div className="sm-list-toolbar pq-toolbar">
+        <div className="sm-toolbar-filters pq-toolbar-filters">
+          <label className="sm-search-wrap pq-search-wrap">
+            <Search size={14} />
             <input
               type="text"
-              className="pq-search-input"
-              placeholder="Tìm kiếm theo câu hỏi, từ vựng, đáp án (Server search)..."
+              placeholder="Tìm câu hỏi, từ vựng..."
               value={keyword}
               onChange={(e) => onKeywordChange(e.target.value)}
+              aria-label="Tìm kiếm câu hỏi"
             />
-          </div>
+          </label>
 
           <select
-            className="pq-select"
+            className="cm-select pq-select pq-select--cefr"
             value={selectedLevel}
             onChange={(e) => onLevelChange(e.target.value as CefrLevel | '')}
+            aria-label="Lọc theo bậc CEFR"
           >
-            <option value="">Tất cả bậc CEFR</option>
+            <option value="">Bậc CEFR</option>
             {CEFR_LEVELS.map((lvl) => (
               <option key={lvl} value={lvl}>
                 Bậc {lvl}
@@ -182,52 +214,114 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
           </select>
 
           <select
-            className="pq-select"
+            className="cm-select pq-select pq-select--skill"
             value={selectedSkill}
             onChange={(e) => onSkillChange(e.target.value as QuestionSkill | '')}
+            aria-label="Lọc theo kỹ năng"
           >
-            <option value="">Tất cả kỹ năng</option>
+            <option value="">Kỹ năng</option>
             {SKILLS.map((sk) => (
               <option key={sk.key} value={sk.key}>
-                {sk.label} ({sk.key})
+                {sk.label}
               </option>
             ))}
           </select>
 
           <select
-            className="pq-select"
+            className="cm-select pq-select pq-select--status"
             value={selectedStatus}
             onChange={(e) => onStatusChange(e.target.value as '' | 'true' | 'false')}
+            aria-label="Lọc theo trạng thái"
           >
-            <option value="">Tất cả trạng thái</option>
-            <option value="true">Đang kích hoạt (Active)</option>
-            <option value="false">Tạm dừng (Inactive)</option>
+            <option value="">Trạng thái</option>
+            <option value="true">Đang kích hoạt</option>
+            <option value="false">Tạm dừng</option>
           </select>
 
           {hasActiveFilters && (
-            <Button variant="secondary" onClick={onResetFilters}>
-              Đặt lại bộ lọc
-            </Button>
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="pq-reset-btn"
+              title="Đặt lại toàn bộ bộ lọc"
+            >
+              <RotateCcw size={12} />
+              <span>Đặt lại</span>
+            </button>
           )}
         </div>
 
-        <div className="pq-results-meta">
-          <span>Tìm thấy <strong>{totalElements}</strong> câu hỏi</span>
+        <div className="sm-list-actions pq-toolbar-actions">
+          {onRefresh && (
+            <Button
+              variant="outline"
+              size="icon"
+              title="Làm mới danh sách"
+              aria-label="Làm mới"
+              disabled={loading || statsLoading}
+              onClick={onRefresh}
+            >
+              <RefreshCw size={14} className={loading ? 'cm-spin' : ''} />
+            </Button>
+          )}
+
+          {canManage && onGenerateAudio && (
+            <Button
+              variant="outline"
+              icon={<Volume2 size={14} />}
+              onClick={onGenerateAudio}
+              disabled={generatingAudio}
+              title="Sinh audio cho các câu hỏi Listening còn thiếu"
+            >
+              {generatingAudio ? 'Đang sinh...' : 'Sinh Audio'}
+            </Button>
+          )}
+
+          {onExportCsv && (
+            <Button
+              variant="outline"
+              icon={<Download size={14} />}
+              onClick={onExportCsv}
+              title="Xuất file CSV"
+            >
+              Xuất CSV
+            </Button>
+          )}
+
+          {canManage && onOpenImport && (
+            <Button
+              variant="outline"
+              icon={<Upload size={14} />}
+              onClick={onOpenImport}
+              title="Import từ CSV"
+            >
+              Import CSV
+            </Button>
+          )}
+
+          {canManage && (
+            <Button
+              variant="primary"
+              icon={<Plus size={15} />}
+              onClick={onOpenCreate}
+            >
+              Thêm câu hỏi
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* Main Table */}
-      <div className="pq-table-wrap">
+      <div className="sm-table-wrap">
         <ScrollArea direction="horizontal">
-          <table className="pq-table">
+          <table className="sm-table pq-table">
             <colgroup>
               <col style={{ width: '55px' }} />
-              <col style={{ width: '130px' }} />
-              <col style={{ width: '135px' }} />
-              <col style={{ width: '450px' }} />
-              <col style={{ width: '160px' }} />
+              <col style={{ width: '125px' }} />
+              <col style={{ width: '120px' }} />
+              <col style={{ width: '42%' }} />
+              <col style={{ width: '185px' }} />
               <col style={{ width: '80px' }} />
-              <col style={{ width: '145px' }} />
+              <col style={{ width: '105px' }} />
             </colgroup>
             <thead>
               <tr>
@@ -253,18 +347,15 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
               ) : questions.length === 0 ? (
                 <tr>
                   <td colSpan={7}>
-                    <div className="pq-empty">
-                      <div className="pq-empty-icon">
-                        <HelpCircle size={32} />
-                      </div>
-                      <h3 className="pq-empty-title">Không tìm thấy câu hỏi nào</h3>
-                      <p className="pq-empty-desc">
-                        Không có dữ liệu phù hợp với bộ lọc hiện tại. Thử đổi điều kiện tìm kiếm hoặc tạo câu hỏi mới.
-                      </p>
+                    <div className="sm-empty pq-empty">
+                      <HelpCircle size={32} />
+                      <strong>Không tìm thấy câu hỏi nào</strong>
+                      <span>Không có dữ liệu phù hợp với bộ lọc hiện tại. Thử đổi điều kiện tìm kiếm hoặc tạo câu hỏi mới.</span>
                       {canManage && (
                         <Button
                           variant="primary"
                           onClick={onOpenCreate}
+                          style={{ marginTop: '0.5rem' }}
                         >
                           <Plus size={15} />
                           <span>Tạo câu hỏi mới</span>
@@ -283,14 +374,12 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
 
                   return (
                     <tr key={q.id}>
-                      {/* ID */}
                       <td>
                         <strong style={{ color: 'var(--muted)', fontSize: '0.82rem' }}>
                           #{q.id}
                         </strong>
                       </td>
 
-                      {/* Trình độ & Kỹ năng */}
                       <td>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                           <div>
@@ -303,10 +392,9 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
                         </div>
                       </td>
 
-                      {/* Loại câu hỏi & Thời gian */}
                       <td>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                          <span className="pq-type-tag">{q.questionType}</span>
+                          <span className="pq-type-tag">{getQuestionTypeLabel(q.questionType)}</span>
                           <div
                             style={{
                               display: 'flex',
@@ -328,10 +416,8 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
                         </div>
                       </td>
 
-                      {/* Nội dung câu hỏi & Lựa chọn */}
                       <td>
                         <div className="pq-q-content-box">
-                          {/* Reading passage snippet */}
                           {isReading && content.passage && (
                             <div className="pq-q-passage" title={content.passage}>
                               <strong>Đoạn văn: </strong>
@@ -339,7 +425,6 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
                             </div>
                           )}
 
-                          {/* Listening transcript or Audio Bar */}
                           {isListening && (
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                               {audioUrl ? (
@@ -368,9 +453,8 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
                             </div>
                           )}
 
-                          {/* Pronunciation word & IPA */}
                           {isPronunciation ? (
-                            <div>
+                            <div style={{ minWidth: 0, overflow: 'hidden' }}>
                               <p
                                 className="pq-q-text pq-q-text--pronunciation"
                                 title={content.word || q.correctAnswer}
@@ -402,7 +486,6 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
                             </p>
                           )}
 
-                          {/* Options chips */}
                           {Array.isArray(content.options) && content.options.length > 0 && (
                             <div className="pq-q-options">
                               {content.options.map((opt: string, idx: number) => {
@@ -411,8 +494,7 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
                                 return (
                                   <span
                                     key={idx}
-                                    className={`pq-opt-chip ${isCorrect ? 'pq-opt-chip--correct' : ''
-                                      }`}
+                                    className={`pq-opt-chip ${isCorrect ? 'pq-opt-chip--correct' : ''}`}
                                     title={opt}
                                   >
                                     {isCorrect && <Check size={12} />}
@@ -427,20 +509,18 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
                         </div>
                       </td>
 
-                      {/* Đáp án đúng */}
                       <td>
                         <div
                           className="pq-answer-badge"
                           title={q.correctAnswer}
                         >
-                          <Check size={14} style={{ flexShrink: 0 }} />
+                          <Check size={13} style={{ flexShrink: 0 }} />
                           <span className="pq-answer-text">
                             {q.correctAnswer}
                           </span>
                         </div>
                       </td>
 
-                      {/* Trạng thái Bật/Tắt */}
                       <td style={{ textAlign: 'center' }}>
                         <label className="pq-switch">
                           <input
@@ -453,7 +533,6 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
                         </label>
                       </td>
 
-                      {/* Thao tác */}
                       <td>
                         <div className="pq-action-btns" style={{ justifyContent: 'center' }}>
                           <button
@@ -497,7 +576,6 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
         </ScrollArea>
       </div>
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end' }}>
           <Pagination

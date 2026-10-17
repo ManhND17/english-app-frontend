@@ -17,14 +17,7 @@ import {
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1').replace(/\/+$/, '')
 
-/**
- * Chuẩn hóa ký tự ngữ âm IPA để tìm kiếm và so khớp chính xác:
- * - Thay thế dấu kéo dài dạng triangular colon (ː) thành hai chấm (:)
- * - Chuẩn hóa script g (ɡ) thành g
- * - Chuẩn hóa latin alpha (ɑ) thành a
- * - Chuẩn hóa open e (ɛ) thành e
- * - Loại bỏ dấu gạch chéo bao quanh / /
- */
+// Chuẩn hóa ký tự ngữ âm IPA
 export function canonicalIpaSymbol(symbol: string): string {
   if (!symbol) return ''
   return symbol
@@ -37,10 +30,8 @@ export function canonicalIpaSymbol(symbol: string): string {
     .toLowerCase()
 }
 
-// Re-export for standard usage
 export { standardIpaBoardData, standardMinimalPairs, standardPhoneticRules }
 
-// Tạo lookup map từ standardIpaBoardData để làm fallback tự động cho audio và metadata chuẩn
 const allStandardPhonemes = [
   ...standardIpaBoardData.monophthongs,
   ...standardIpaBoardData.diphthongs,
@@ -55,12 +46,11 @@ export function isInvalidOrMockUrl(url?: string | null): boolean {
   return url.includes('example.com') || url.includes('cdn.example')
 }
 
-/**
- * Giải quyết URL audio từ backend (bao gồm cả relative path /api/v1/... sang full backend URL)
- */
 export function resolveAudioUrl(url?: string | null): string | null {
   if (!url || !url.trim()) return null
   if (isInvalidOrMockUrl(url)) return null
+  if (url.includes('bed--_us_1.mp3')) return '/audio/words/bed_us.mp3'
+  if (url.includes('bed--_gb_1.mp3')) return '/audio/words/bed_uk.mp3'
   if (url.startsWith('http://') || url.startsWith('https://')) return url
   if (url.startsWith('/api/')) {
     const origin = API_BASE.replace(/\/api\/v1\/?$/, '')
@@ -69,23 +59,14 @@ export function resolveAudioUrl(url?: string | null): string | null {
   return url
 }
 
-/**
- * Sinh URL stream Azure Neural TTS trực tiếp cho âm ngữ âm IPA (type=PHONEME)
- */
 export function getPhonemeTtsStreamUrl(symbol: string, voice: 'MALE' | 'FEMALE'): string {
   return `${API_BASE}/ipa/phonemes/tts/stream?text=${encodeURIComponent(symbol)}&type=PHONEME&voice=${voice}`
 }
 
-/**
- * Sinh URL stream Azure Neural TTS cho từ tiếng Anh (type=WORD)
- */
 export function getWordTtsStreamUrl(word: string, voice: 'MALE' | 'FEMALE' = 'MALE'): string {
   return `${API_BASE}/ipa/phonemes/tts/stream?text=${encodeURIComponent(word)}&type=WORD&voice=${voice}`
 }
 
-/**
- * Chuẩn hóa đối tượng Phoneme từ Backend Spring Boot sang ViewModel của Frontend
- */
 function normalizePhoneme(raw: any): Phoneme {
   const isMono =
     raw.phonemeType === 'VOWEL_MONO' ||
@@ -101,13 +82,11 @@ function normalizePhoneme(raw: any): Phoneme {
     ? 'DIPHTHONG'
     : 'CONSONANT'
 
-  // Tìm đối tượng chuẩn từ symbol gốc hoặc symbol canonical hoặc id
   const std =
     standardBySymbol.get(raw.symbol) ||
     standardByCanonical.get(canonicalIpaSymbol(raw.symbol)) ||
     standardById.get(Number(raw.id))
 
-  // Kiểm tra nếu url từ backend là word stream (type=WORD) thì không dùng làm âm cô lập của phoneme
   const isWordStream = (u?: string | null) => Boolean(u && u.includes('type=WORD'))
 
   const validAudioMale = !isInvalidOrMockUrl(raw.audioMaleUrl) && !isWordStream(raw.audioMaleUrl)
@@ -120,11 +99,9 @@ function normalizePhoneme(raw: any): Phoneme {
     ? resolveAudioUrl(raw.audioUrl)
     : null
 
-  // Hỗ trợ stream TTS chuẩn ngữ âm (PHONEME) từ backend (như trả về ở trang chi tiết)
   const backendTtsUs = resolveAudioUrl(raw.audioMaleTtsUrl) || getPhonemeTtsStreamUrl(raw.symbol, 'MALE')
   const backendTtsUk = resolveAudioUrl(raw.audioFemaleTtsUrl) || getPhonemeTtsStreamUrl(raw.symbol, 'FEMALE')
 
-  // Ưu tiên studio audio chuẩn (human recording trong public/audio/ipa/) -> backend audio hợp lệ -> Azure TTS stream
   const audioUsUrl = std?.audioUsUrl || validAudioMale || validAudio || backendTtsUs || std?.audioUrl || null
   const audioUkUrl = std?.audioUkUrl || validAudioFemale || validAudio || backendTtsUk || std?.audioUrl || null
   const audioUrl = audioUsUrl || audioUkUrl || null
@@ -151,7 +128,6 @@ function normalizePhoneme(raw: any): Phoneme {
         }))
       : (std?.examples || [])
 
-  // Nếu DB cũ đang lưu tên dài mock dạng "Âm e ngắn (bed, red)", chuẩn hóa về tên sư phạm ngắn gọn
   const isOldLongName = typeof raw.nameVi === 'string' && raw.nameVi.includes('(') && raw.nameVi.includes(')')
   const cleanNameVi =
     isOldLongName && std?.nameVi
@@ -177,12 +153,7 @@ function normalizePhoneme(raw: any): Phoneme {
   }
 }
 
-/**
- * Service Quản Trị & Học Liệu IPA (Enterprise REST Client)
- * Tương thích 100% với Spring Boot AdminIpaController & IpaController
- */
 export const ipaService = {
-  // Lấy toàn bộ bảng âm 44 IPA từ Backend
   getIpaBoard: async (): Promise<IpaBoardData> => {
     try {
       const res = await api<any[]>('/ipa/phonemes')
@@ -203,7 +174,6 @@ export const ipaService = {
     return standardIpaBoardData
   },
 
-  // Lấy chi tiết 1 âm (kèm danh sách từ ví dụ, khẩu hình, mẹo phát âm)
   getPhonemeDetail: async (id: number): Promise<Phoneme> => {
     try {
       const res = await api<any>(`/ipa/phonemes/${id}`)
@@ -225,7 +195,6 @@ export const ipaService = {
     return fallback
   },
 
-  // Cập nhật thông tin mô tả khẩu hình & Audio của âm (AdminPhonemeUpdateRequest)
   updatePhoneme: async (id: number, payload: Partial<Phoneme>): Promise<Phoneme> => {
     const backendPayload = {
       nameVi: payload.nameVi || '',
@@ -245,7 +214,6 @@ export const ipaService = {
     return normalizePhoneme(res || { id, ...payload })
   },
 
-  // Thêm từ ví dụ mới cho âm (AdminExampleWordRequest)
   addExampleWord: async (
     phonemeId: number,
     payload: Omit<PhonemeWordExample, 'id'>
@@ -277,7 +245,6 @@ export const ipaService = {
     }
   },
 
-  // Cập nhật từ ví dụ (AdminExampleWordRequest)
   updateExampleWord: async (
     phonemeId: number,
     wordId: number,
@@ -310,14 +277,12 @@ export const ipaService = {
     }
   },
 
-  // Xóa từ ví dụ
   deleteExampleWord: async (phonemeId: number, wordId: number): Promise<void> => {
     await api<void>(`/admin/ipa/words/${wordId}`, {
       method: 'DELETE',
     })
   },
 
-  // Quản lý Cặp âm tối thiểu (Minimal Pairs)
   listMinimalPairs: async (): Promise<MinimalPair[]> => {
     try {
       const res = await api<any[]>('/ipa/phonemes/minimal-pairs')
@@ -412,7 +377,6 @@ export const ipaService = {
     })
   },
 
-  // Quản lý Quy tắc ngữ âm (Pronunciation Rules)
   listRules: async (): Promise<PhonemeRule[]> => {
     try {
       const res = await api<any[]>('/ipa/phonemes/rules')
@@ -523,12 +487,10 @@ export const ipaService = {
     })
   },
 
-  // Đồng bộ và tải lại dữ liệu chuẩn của hệ thống
   resetToStandardData: (): IpaBoardData => {
     return standardIpaBoardData
   },
 
-  // Kích hoạt Azure TTS sinh audio mẫu hàng loạt
   autoGenerateMedia: (payload: AutoGenerateIpaMediaPayload = {}) => {
     const params = new URLSearchParams()
     if (payload.overwriteExisting !== undefined) {

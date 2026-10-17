@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { X } from 'lucide-react'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
-import NoticeBanner from '../components/common/NoticeBanner'
+import MessageComponent from '../components/MessageComponent'
 import { CefrSkillMatrix } from '../components/placement/CefrSkillMatrix'
 import { PlacementCsvImportModal } from '../components/placement/PlacementCsvImportModal'
 import { PlacementQuestionFormModal } from '../components/placement/PlacementQuestionFormModal'
@@ -24,10 +25,26 @@ export interface PlacementQuestionManagementPageProps {
   onNavigate?: (key: string) => void
 }
 
+function getSkillLabel(skill: QuestionSkill): string {
+  switch (skill) {
+    case 'VOCABULARY':
+      return 'Từ vựng'
+    case 'GRAMMAR':
+      return 'Ngữ pháp'
+    case 'READING':
+      return 'Đọc hiểu'
+    case 'LISTENING':
+      return 'Nghe hiểu'
+    case 'PRONUNCIATION':
+      return 'Phát âm'
+    default:
+      return skill
+  }
+}
+
 export default function PlacementQuestionManagementPage({
   canManage = true,
 }: PlacementQuestionManagementPageProps) {
-  // Data states
   const [questions, setQuestions] = useState<AdminPlacementQuestion[]>([])
   const [stats, setStats] = useState<QuestionBankStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -35,11 +52,9 @@ export default function PlacementQuestionManagementPage({
   const [generatingAudio, setGeneratingAudio] = useState(false)
   const [togglingId, setTogglingId] = useState<number | null>(null)
 
-  // Notification banners
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
-  // Filter & Pagination states
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel | ''>('')
   const [selectedSkill, setSelectedSkill] = useState<QuestionSkill | ''>('')
   const [selectedStatus, setSelectedStatus] = useState<'' | 'true' | 'false'>('')
@@ -50,7 +65,6 @@ export default function PlacementQuestionManagementPage({
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
 
-  // Modal states
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingQuestion, setEditingQuestion] = useState<AdminPlacementQuestion | null>(null)
   const [previewQuestion, setPreviewQuestion] = useState<AdminPlacementQuestion | null>(null)
@@ -59,11 +73,9 @@ export default function PlacementQuestionManagementPage({
   const [isDeleting, setIsDeleting] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
 
-  // Audio preview state in list
   const [activeAudioUrl, setActiveAudioUrl] = useState<string | null>(null)
   const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null)
 
-  // ─── Debounce Keyword Search (300ms) ─────────────────────────────────────────
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedKeyword(keyword)
@@ -72,7 +84,6 @@ export default function PlacementQuestionManagementPage({
     return () => clearTimeout(handler)
   }, [keyword])
 
-  // ─── Fetch Stats ────────────────────────────────────────────────────────────
   const fetchStats = useCallback(async () => {
     try {
       setStatsLoading(true)
@@ -85,7 +96,6 @@ export default function PlacementQuestionManagementPage({
     }
   }, [])
 
-  // ─── Fetch Questions (Server-side with debouncedKeyword) ─────────────────────
   const fetchQuestions = useCallback(async () => {
     try {
       setLoading(true)
@@ -118,7 +128,6 @@ export default function PlacementQuestionManagementPage({
     fetchStats()
   }, [fetchStats])
 
-  // Stop audio when component unmounts or change audio
   useEffect(() => {
     return () => {
       if (audioElement) {
@@ -127,7 +136,6 @@ export default function PlacementQuestionManagementPage({
     }
   }, [audioElement])
 
-  // ─── Audio Play / Pause Helper ─────────────────────────────────────────────
   const handleToggleAudio = (url?: string | null) => {
     if (!url) return
     if (activeAudioUrl === url) {
@@ -151,7 +159,6 @@ export default function PlacementQuestionManagementPage({
     }
   }
 
-  // ─── Toggle Active / Inactive ──────────────────────────────────────────────
   const handleToggleActive = async (q: AdminPlacementQuestion) => {
     try {
       setTogglingId(q.id)
@@ -169,7 +176,6 @@ export default function PlacementQuestionManagementPage({
     }
   }
 
-  // ─── Create & Update Handlers ──────────────────────────────────────────────
   const handleOpenCreate = () => {
     setEditingQuestion(null)
     setIsFormOpen(true)
@@ -204,7 +210,6 @@ export default function PlacementQuestionManagementPage({
     }
   }
 
-  // ─── Delete Question ───────────────────────────────────────────────────────
   const handleConfirmDelete = async () => {
     if (!deletingQuestion) return
     try {
@@ -221,7 +226,6 @@ export default function PlacementQuestionManagementPage({
     }
   }
 
-  // ─── Generate Missing Audio (Azure TTS) ────────────────────────────────────
   const handleGenerateMissingAudio = async () => {
     try {
       setGeneratingAudio(true)
@@ -240,7 +244,6 @@ export default function PlacementQuestionManagementPage({
     }
   }
 
-  // ─── Export CSV ────────────────────────────────────────────────────────────
   const handleExportCsv = async () => {
     try {
       setNotice('Đang chuẩn bị file CSV xuất câu hỏi...')
@@ -314,7 +317,6 @@ export default function PlacementQuestionManagementPage({
     }
   }
 
-  // ─── Cell Click on Matrix ──────────────────────────────────────────────────
   const handleSelectMatrixCell = (level: CefrLevel, skill: QuestionSkill) => {
     if (selectedLevel === level && selectedSkill === skill) {
       setSelectedLevel('')
@@ -342,53 +344,12 @@ export default function PlacementQuestionManagementPage({
   }
 
   return (
-    <div className="pq-container">
-      {/* ─── Page Header ─── */}
-      <div className="pq-header">
-        <div className="pq-header-info">
-          <h1 className="pq-title">
-            <span>Ngân hàng câu hỏi Khảo sát đầu vào</span>
-            <span className="pq-title-badge">Placement Test</span>
-          </h1>
-          <p className="pq-subtitle">
-            Hệ thống quản lý toàn bộ câu hỏi kiểm tra năng lực đầu vào (Placement Test) theo ma trận 6 cấp độ CEFR (A1 - C2) và 5 kỹ năng ngôn ngữ.
-          </p>
-        </div>
-      </div>
+    <div className="sm-page pq-page">
+      <MessageComponent type="error" message={error} onClose={() => setError('')} />
+      <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
-      {/* ─── Alert Notices ─── */}
-      {notice && (
-        <NoticeBanner
-          type="success"
-          message={notice}
-          onDismiss={() => setNotice('')}
-        />
-      )}
-      {error && (
-        <NoticeBanner
-          type="error"
-          message={error}
-          onDismiss={() => setError('')}
-        />
-      )}
+      <PlacementQuestionStats stats={stats} loading={statsLoading} />
 
-      {/* Top Actions & KPI Cards */}
-      <PlacementQuestionStats
-        stats={stats}
-        statsLoading={statsLoading}
-        generatingAudio={generatingAudio}
-        onRefresh={() => {
-          fetchQuestions()
-          fetchStats()
-        }}
-        onGenerateAudio={handleGenerateMissingAudio}
-        onOpenCreate={handleOpenCreate}
-        onOpenImport={() => setIsImportOpen(true)}
-        onExportCsv={handleExportCsv}
-        canManage={canManage}
-      />
-
-      {/* Interactive CEFR × Skill Matrix (6×5 Grid) */}
       <CefrSkillMatrix
         stats={stats}
         selectedLevel={selectedLevel}
@@ -397,45 +358,74 @@ export default function PlacementQuestionManagementPage({
         onClearFilter={handleClearMatrixFilter}
       />
 
-      {/* Filter Toolbar + Paginated Table */}
-      <PlacementQuestionTable
-        questions={questions}
-        loading={loading}
-        page={page}
-        size={size}
-        totalPages={totalPages}
-        totalElements={totalElements}
-        selectedLevel={selectedLevel}
-        selectedSkill={selectedSkill}
-        selectedStatus={selectedStatus}
-        keyword={keyword}
-        togglingId={togglingId}
-        canManage={canManage}
-        activeAudioUrl={activeAudioUrl}
-        onPageChange={setPage}
-        onLevelChange={(lvl) => {
-          setSelectedLevel(lvl)
-          setPage(0)
-        }}
-        onSkillChange={(sk) => {
-          setSelectedSkill(sk)
-          setPage(0)
-        }}
-        onStatusChange={(st) => {
-          setSelectedStatus(st)
-          setPage(0)
-        }}
-        onKeywordChange={setKeyword}
-        onResetFilters={handleResetAllFilters}
-        onToggleAudio={handleToggleAudio}
-        onToggleActive={handleToggleActive}
-        onPreview={setPreviewQuestion}
-        onEdit={handleOpenEdit}
-        onDelete={setDeletingQuestion}
-        onOpenCreate={handleOpenCreate}
-      />
+      <section className="sm-card sm-list-card">
+        {(selectedLevel || selectedSkill) && (
+          <div className="pq-active-matrix-bar">
+            <div className="pq-matrix-chip-info">
+              <span className="pq-matrix-chip-badge">Bộ lọc ma trận đang bật</span>
+              <span className="pq-matrix-chip-label">
+                Bậc <strong>{selectedLevel ? `Bậc ${selectedLevel}` : 'Tất cả'}</strong> • Kỹ năng <strong>{selectedSkill ? getSkillLabel(selectedSkill) : 'Tất cả'}</strong>
+              </span>
+            </div>
+            <button
+              type="button"
+              className="pq-chip-clear"
+              onClick={handleClearMatrixFilter}
+              title="Hủy lọc theo ma trận"
+            >
+              <X size={14} />
+              <span>Xóa lọc ma trận</span>
+            </button>
+          </div>
+        )}
 
-      {/* ─── Create & Edit Modal ─── */}
+        <PlacementQuestionTable
+          questions={questions}
+          loading={loading}
+          page={page}
+          size={size}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          selectedLevel={selectedLevel}
+          selectedSkill={selectedSkill}
+          selectedStatus={selectedStatus}
+          keyword={keyword}
+          togglingId={togglingId}
+          canManage={canManage}
+          activeAudioUrl={activeAudioUrl}
+          statsLoading={statsLoading}
+          generatingAudio={generatingAudio}
+          onPageChange={setPage}
+          onLevelChange={(lvl) => {
+            setSelectedLevel(lvl)
+            setPage(0)
+          }}
+          onSkillChange={(sk) => {
+            setSelectedSkill(sk)
+            setPage(0)
+          }}
+          onStatusChange={(st) => {
+            setSelectedStatus(st)
+            setPage(0)
+          }}
+          onKeywordChange={setKeyword}
+          onResetFilters={handleResetAllFilters}
+          onToggleAudio={handleToggleAudio}
+          onToggleActive={handleToggleActive}
+          onPreview={setPreviewQuestion}
+          onEdit={handleOpenEdit}
+          onDelete={setDeletingQuestion}
+          onOpenCreate={handleOpenCreate}
+          onRefresh={() => {
+            fetchQuestions()
+            fetchStats()
+          }}
+          onGenerateAudio={handleGenerateMissingAudio}
+          onOpenImport={() => setIsImportOpen(true)}
+          onExportCsv={handleExportCsv}
+        />
+      </section>
+
       <PlacementQuestionFormModal
         isOpen={isFormOpen}
         editingQuestion={editingQuestion}
@@ -447,13 +437,11 @@ export default function PlacementQuestionManagementPage({
         onSave={handleSaveQuestion}
       />
 
-      {/* ─── Preview Modal (Simulation as Student) ─── */}
       <PlacementQuestionPreviewModal
         question={previewQuestion}
         onClose={() => setPreviewQuestion(null)}
       />
 
-      {/* ─── CSV Import Modal ─── */}
       <PlacementCsvImportModal
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
@@ -463,7 +451,6 @@ export default function PlacementQuestionManagementPage({
         }}
       />
 
-      {/* ─── Confirm Delete Modal ─── */}
       <ConfirmDeleteModal
         isOpen={Boolean(deletingQuestion)}
         title={`Xóa câu hỏi #${deletingQuestion?.id}`}

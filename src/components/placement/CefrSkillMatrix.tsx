@@ -9,6 +9,7 @@ import {
   LucideIcon,
   Mic,
   SpellCheck,
+  X,
 } from 'lucide-react'
 import type { CefrLevel, QuestionBankStats, QuestionSkill } from '../../types'
 
@@ -115,7 +116,8 @@ export const CefrSkillMatrix: React.FC<CefrSkillMatrixProps> = ({
               onClick={onClearFilter}
               title="Xóa bộ lọc ô ma trận"
             >
-              Đang lọc: <strong>{selectedLevel} - {selectedSkill}</strong> (Hủy)
+              <X size={13} />
+              <span>Bỏ lọc: Bậc {selectedLevel} • {SKILLS.find((s) => s.key === selectedSkill)?.label || selectedSkill}</span>
             </button>
           )}
 
