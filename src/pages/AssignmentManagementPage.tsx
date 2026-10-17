@@ -166,7 +166,7 @@ export default function AssignmentManagementPage() {
         </div>
 
         <ScrollArea direction="horizontal" className="sm-table-wrap">
-          <table className="sm-table sm-student-table as-table">
+          <table className="sm-table sm-student-table as-table as-assignments-table">
             <thead>
               <tr>
                 <th>Bài tập</th>
