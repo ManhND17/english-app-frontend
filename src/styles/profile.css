@@ -23,6 +23,37 @@
   flex-basis: 100%;
 }
 
+/* Password field with the show / hide button inside, on the right */
+.profile-password {
+  position: relative;
+}
+
+.profile-password .cf-input {
+  padding-right: 44px;
+}
+
+.profile-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.profile-password-toggle:hover {
+  background: var(--brand-50);
+  color: var(--brand-600);
+}
+
 .profile-form-actions {
   display: flex;
   justify-content: flex-end;
