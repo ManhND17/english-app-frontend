@@ -700,6 +700,33 @@ export interface SpeakingSessionReport {
   }[]
 }
 
+/** GET /courses/{id}/syllabus/summary: whole syllabus, whatever the list's filters */
+export interface SyllabusSummary {
+  lessons: number
+  lastWeek?: number | null
+}
+
+/** GET /teacher/courses/{id}/assignments/summary: every assignment of the course, whatever the list's search */
+export interface AssignmentSummary {
+  total: number
+  /** No deadline, or deadline not passed */
+  open: number
+  activeStudents: number
+  pendingGrading: number
+  submitted: number
+  /** total × activeStudents */
+  expected: number
+}
+
+/** GET /teacher/courses/{id}/students/summary: whole course, whatever the list's filter */
+export interface CourseStudentSummary {
+  total: number
+  active: number
+  inactive: number
+  averageScore?: number | null
+  gradedStudents: number
+}
+
 /** GET /teacher/students/{id}/activities: one day, newest first */
 export interface StudentActivity {
   date: string

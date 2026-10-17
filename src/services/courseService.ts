@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { Assignment, Course, CoursePayload, CourseStudentDetail, CourseStudentStatus, PageResponse, ProgressRange, StudentActivity, TeacherStudentProgress, UserSummary } from '../types'
+import type { Assignment, Course, CoursePayload, CourseStudentDetail, CourseStudentStatus, CourseStudentSummary, PageResponse, ProgressRange, StudentActivity, TeacherStudentProgress, UserSummary } from '../types'
 
 export interface CourseListParams {
   page?: number
@@ -81,6 +81,8 @@ export const courseService = {
     if (params.status) query.set('status', params.status)
     return api<PageResponse<CourseStudentDetail>>(`/teacher/courses/${courseId}/students?${query}`)
   },
+
+  getStudentSummary: (courseId: number) => api<CourseStudentSummary>(`/teacher/courses/${courseId}/students/summary`),
 
   searchStudentCandidates: (courseId: number, params: { keyword?: string; page?: number; size?: number } = {}) => {
     const query = new URLSearchParams({ page: String(params.page ?? 0), size: String(params.size ?? 10) })

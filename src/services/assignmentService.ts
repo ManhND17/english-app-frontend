@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { Assignment, AssignmentPayload, AssignmentSubmission, AssignmentSubmissionDetail, AssignmentSubmissionStatus, AudioUploadResponse, GradeSubmissionPayload, PageResponse, VocabularyAssignmentProgress } from '../types'
+import type { Assignment, AssignmentPayload, AssignmentSubmission, AssignmentSubmissionDetail, AssignmentSubmissionStatus, AssignmentSummary, AudioUploadResponse, GradeSubmissionPayload, PageResponse, VocabularyAssignmentProgress } from '../types'
 
 export interface AssignmentListParams {
   page?: number
@@ -21,6 +21,7 @@ export const assignmentService = {
     if (params.keyword) query.set('keyword', params.keyword)
     return api<PageResponse<Assignment>>(`${base(courseId)}?${query}`)
   },
+  summary: (courseId: number) => api<AssignmentSummary>(`${base(courseId)}/summary`),
   create: (courseId: number, payload: AssignmentPayload) =>
     api<Assignment>(base(courseId), { method: 'POST', body: JSON.stringify(payload) }),
   update: (courseId: number, assignmentId: number, payload: AssignmentPayload) =>
