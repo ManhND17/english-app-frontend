@@ -17,6 +17,8 @@ export interface DatePickerProps {
   /** Time used when a day is picked for an empty value (withTime only). */
   defaultTime?: string
   className?: string
+  /** Show the clear (X / Xóa) controls; false for a value that must always be set. */
+  clearable?: boolean
   'aria-label'?: string
 }
 
@@ -64,7 +66,7 @@ function monthGrid(year: number, month: number): YMD[] {
 
 export default function DatePicker({
   value, onChange, id, min, max, disabled = false, invalid = false, placeholder = 'dd/mm/yyyy',
-  withTime = false, defaultTime = '23:59', className = '', 'aria-label': ariaLabel,
+  withTime = false, defaultTime = '23:59', className = '', clearable = true, 'aria-label': ariaLabel,
 }: DatePickerProps) {
   const selected = parseDate(value)
   const time = parseTime(value) ?? parseTime(`T${defaultTime}`) ?? { h: 23, min: 59 }
@@ -180,7 +182,7 @@ export default function DatePicker({
         <CalendarDays size={16} className="date-picker-icon" aria-hidden="true" />
         <span className={display ? 'date-picker-value' : 'date-picker-placeholder'}>{display || placeholder}</span>
       </button>
-      {value && !disabled && (
+      {clearable && value && !disabled && (
         <button type="button" className="date-picker-clear" aria-label="Xóa ngày" onClick={() => onChange('')}><X size={14} /></button>
       )}
 
@@ -249,7 +251,7 @@ export default function DatePicker({
           <div className="date-picker-foot">
             <button type="button" className="date-picker-link" disabled={isDisabledDay(todayYmd())} onClick={() => pick(todayYmd())}>Hôm nay</button>
             <span>
-              {value && <button type="button" className="date-picker-link date-picker-link--muted" onClick={() => { onChange(''); close() }}>Xóa</button>}
+              {clearable && value && <button type="button" className="date-picker-link date-picker-link--muted" onClick={() => { onChange(''); close() }}>Xóa</button>}
               {withTime && <button type="button" className="date-picker-done" onClick={() => close()}>Xong</button>}
             </span>
           </div>

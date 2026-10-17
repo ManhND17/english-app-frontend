@@ -579,13 +579,190 @@ export interface StudentProgressDay {
   overallMastery?: number | null
 }
 
+/** Roadmap item status: LOCKED, AVAILABLE, IN_PROGRESS, COMPLETED */
 export interface RoadmapModuleProgress {
   moduleKey: string
+  /** VOCABULARY, SPEAKING, IPA_PRONUNCIATION */
   type: string
   title: string
+  cefrLevel?: string | null
   status?: string
   doneCount?: number | null
   totalCount?: number | null
+  progressPercent?: number | null
+  completedAt?: string | null
+}
+
+export interface RoadmapWeek {
+  weekNumber: number
+  title?: string
+  description?: string | null
+  status?: string
+  progressPercent?: number | null
+  modules?: RoadmapModuleProgress[]
+}
+
+/** SM-2 learning status of a word */
+export type LearningStatus = 'NEW' | 'LEARNING' | 'REVIEWING' | 'MASTERED'
+
+/** GET /teacher/students/{id}/pronunciation */
+export interface StudentPronunciation {
+  practiceCount: number
+  averageScore?: number | null
+  lastPracticedAt?: string | null
+  phonemesPracticed: number
+  phonemesTotal: number
+  /** Weakest (lowest average) first */
+  phonemes: {
+    phonemeId: number
+    symbol: string
+    nameVi?: string | null
+    type: string
+    commonVietnameseError: boolean
+    practiceCount: number
+    averageScore?: number | null
+    bestScore?: number | null
+  }[]
+}
+
+/** One row of GET /teacher/students/{id}/pronunciation/practices */
+export interface StudentPronunciationPractice {
+  id: number
+  practicedAt: string
+  word: string
+  ipaTranscription?: string | null
+  meaningVi?: string | null
+  phonemeId: number
+  phonemeSymbol: string
+  overallScore?: number | null
+  fluencyScore?: number | null
+  completenessScore?: number | null
+  stressCorrect?: boolean | null
+}
+
+/** GET /teacher/students/{id}/vocabulary */
+export interface StudentVocabulary {
+  statusCounts: Record<string, number>
+  totalWords: number
+  dueForReview: number
+  topics: { topicId: number; nameVi: string; nameEn: string; done: number; total: number; mastered: number; averageScore?: number | null }[]
+  frequentlyWrongWords: { vocabularyId: number; word: string; wrongAnswers: number }[]
+}
+
+/** One row of GET /teacher/students/{id}/vocabulary/words */
+export interface StudentWord {
+  vocabularyId: number
+  word: string
+  definitionVi?: string | null
+  topicName?: string | null
+  status: string
+  correctCount?: number | null
+  incorrectCount?: number | null
+  lastPracticedAt?: string | null
+  nextReviewAt?: string | null
+}
+
+/** One row of GET /teacher/students/{id}/speaking-sessions */
+export interface StudentSpeakingSession {
+  sessionId: number
+  scenarioId: number
+  scenarioTitle: string
+  cefrLevel?: string | null
+  status: string
+  startedAt?: string | null
+  endedAt?: string | null
+  durationSeconds?: number | null
+  taskCompletionScore?: number | null
+  fluencyScore?: number | null
+  intonationScore?: number | null
+  hintUsedCount?: number | null
+  overallFeedback?: string | null
+}
+
+/** GET /teacher/students/{id}/speaking-sessions/{sessionId}: the session report shown to the student */
+export interface SpeakingSessionReport {
+  sessionId: number
+  status: string
+  fluencyScore?: number | null
+  taskCompletionScore?: number | null
+  intonationScore?: number | null
+  xpEarned?: number | null
+  hintUsedCount?: number | null
+  /** The AI report; general_feedback holds strengths, weaknesses, overall_feedback */
+  evaluation?: Record<string, unknown> | null
+  turns: {
+    id: number
+    turnIndex: number
+    speaker: 'STUDENT' | 'AI' | string
+    transcriptText?: string | null
+    grammarErrors?: { original: string; correction: string; explanation?: string | null }[] | null
+    vocabularySuggestions?: { original: string; suggestion: string; reason?: string | null }[] | null
+  }[]
+}
+
+/** GET /courses/{id}/syllabus/summary: whole syllabus, whatever the list's filters */
+export interface SyllabusSummary {
+  lessons: number
+  lastWeek?: number | null
+}
+
+/** GET /teacher/courses/{id}/assignments/summary: every assignment of the course, whatever the list's search */
+export interface AssignmentSummary {
+  total: number
+  /** No deadline, or deadline not passed */
+  open: number
+  activeStudents: number
+  pendingGrading: number
+  submitted: number
+  /** total × activeStudents */
+  expected: number
+}
+
+/** GET /teacher/courses/{id}/students/summary: whole course, whatever the list's filter */
+export interface CourseStudentSummary {
+  total: number
+  active: number
+  inactive: number
+  averageScore?: number | null
+  gradedStudents: number
+}
+
+/** GET /teacher/students/{id}/activities: one day, newest first */
+export interface StudentActivity {
+  date: string
+  totalSeconds: number
+  items: {
+    occurredAt: string
+    /** LearningEventType name, or ASSIGNMENT_SUBMITTED */
+    type: string
+    skill?: string | null
+    title?: string | null
+    score?: number | null
+    durationSeconds?: number | null
+  }[]
+  /** The plan suggested to the student that day, as stored; null when they did not open it */
+  plan?: {
+    date: string
+    estimatedMinutes: number
+    completedMinutes: number
+    progressPercent: number
+    isCompleted: boolean
+    activities: {
+      recommendationId: string
+      /** VOCABULARY_REVIEW, VOCABULARY_TOPIC, ROADMAP_MODULE, PRONUNCIATION, SPEAKING, ASSIGNMENT */
+      type: string
+      title: string
+      estimatedMinutes: number
+      /** SRS_DUE, ROADMAP_NEXT, WEAK_PHONEME, WEAK_SKILL, GOAL_FOCUS, ASSIGNMENT_OVERDUE, ASSIGNMENT_DUE, CLASS_SYLLABUS, KEEP_STREAK */
+      reasonCode: string
+      /** TODO, IN_PROGRESS, COMPLETED */
+      status: string
+      completedUnits: number
+      totalUnits: number
+      progressPercent: number
+      isCompleted: boolean
+    }[]
+  } | null
 }
 
 export interface TeacherStudentProgress {
@@ -610,6 +787,8 @@ export interface TeacherStudentProgress {
     changes?: { comparedWith?: string | null; skills: { skill: string; from: number; to: number; delta: number }[] } | null
   } | null
   history: { range: ProgressRange; days: StudentProgressDay[] }
+  /** When the current roadmap was generated: week 1 starts that day */
+  roadmapStartedAt?: string | null
   roadmap?: {
     completed: boolean
     currentCefrLevel?: string | null
@@ -621,6 +800,7 @@ export interface TeacherStudentProgress {
     completedModules: number
     percentCompleted: number
     currentModuleKey?: string | null
-    milestones?: { weekNumber: number; title?: string; modules?: RoadmapModuleProgress[] }[]
+    nextSuggestedModule?: string | null
+    milestones?: RoadmapWeek[]
   } | null
 }

@@ -12,8 +12,8 @@ import DeadlineBadge from '../components/assignments/DeadlineBadge'
 import { assignmentService } from '../services/assignmentService'
 import { courseService } from '../services/courseService'
 import { learningTargetService } from '../services/learningTargetService'
-import type { Assignment, Course, ModuleType, SpeakingScenario, Topic } from '../types'
-import { describeAssignmentTarget, getDeadlineState, moduleTypeLabels } from '../utils/assignment'
+import type { Assignment, AssignmentSummary, Course, ModuleType, SpeakingScenario, Topic } from '../types'
+import { describeAssignmentTarget, moduleTypeLabels } from '../utils/assignment'
 import ScrollArea from '../components/common/ScrollArea'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
@@ -71,12 +71,20 @@ export default function AssignmentManagementPage() {
     if (courseId) navigate(`/assignments?courseId=${courseId}`, { replace: true })
   }, [courseId, navigate])
 
+  // KPI cards count every assignment of the course: unlike the list, they ignore the search and the page.
+  const [summary, setSummary] = useState<AssignmentSummary | null>(null)
+
   const loadAssignments = useCallback(async () => {
-    if (!courseId) { setAssignments([]); setTotalElements(0); setTotalPages(0); return }
+    if (!courseId) { setAssignments([]); setTotalElements(0); setTotalPages(0); setSummary(null); return }
     setLoading(true)
     setError('')
     try {
-      const result = await assignmentService.list(courseId, { page, size, keyword: search || undefined })
+      const [result, courseSummary] = await Promise.all([
+        assignmentService.list(courseId, { page, size, keyword: search || undefined }),
+        // The KPI cards are secondary: if their summary fails, the list still shows.
+        assignmentService.summary(courseId).catch(() => null),
+      ])
+      setSummary(courseSummary)
       setAssignments(result.content || [])
       setTotalPages(result.totalPages)
       setTotalElements(result.totalElements)
@@ -89,15 +97,8 @@ export default function AssignmentManagementPage() {
 
   useEffect(() => { void loadAssignments() }, [loadAssignments])
 
-  const activeStudents = assignments[0]?.submissionStats?.activeStudents ?? 0
-  const pendingOnPage = assignments.reduce((sum, item) => {
-    const stats = item.submissionStats
-    return sum + (stats ? stats.submittedCount - stats.gradedCount : 0)
-  }, 0)
-  const submitted = assignments.reduce((sum, item) => sum + (item.submissionStats?.submittedCount ?? 0), 0)
-  const expected = assignments.reduce((sum, item) => sum + (item.submissionStats?.activeStudents ?? 0), 0)
-  const submitRate = expected > 0 ? Math.round(submitted / expected * 100) : null
-  const openCount = assignments.filter(item => getDeadlineState(item.deadlineAt) !== 'overdue').length
+  const expected = summary?.expected ?? 0
+  const submitRate = summary && expected > 0 ? Math.round(summary.submitted / expected * 100) : null
 
   const openForm = (assignment?: Assignment) => setEditing(assignment ?? null)
 
@@ -141,10 +142,10 @@ export default function AssignmentManagementPage() {
       <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
       <div className="sm-kpi-grid">
-        <KpiCard icon={<ClipboardList size={18} />} label="Bài tập đã giao" value={loading ? '…' : String(totalElements)} sub={`${openCount} bài còn hạn nộp`} />
-        <KpiCard icon={<Users size={18} />} label="Học viên đang học" value={loading ? '…' : String(activeStudents)} sub="Nhận bài tập được giao" />
-        <KpiCard icon={<Hourglass size={18} />} label="Bài nộp chờ chấm" value={loading ? '…' : String(pendingOnPage)} sub="Chưa có điểm" />
-        <KpiCard icon={<TrendingUp size={18} />} label="Tỷ lệ nộp bài" value={loading ? '…' : submitRate === null ? '—' : `${submitRate}%`} sub={expected > 0 ? `${submitted}/${expected} lượt nộp` : 'Chưa có bài tập'} progress={submitRate ?? undefined} />
+        <KpiCard icon={<ClipboardList size={18} />} label="Bài tập đã giao" value={summary ? String(summary.total) : loading ? '…' : '—'} sub={summary ? `${summary.open} bài còn hạn nộp` : ''} />
+        <KpiCard icon={<Users size={18} />} label="Học viên đang học" value={summary ? String(summary.activeStudents) : loading ? '…' : '—'} sub="Nhận bài tập được giao" />
+        <KpiCard icon={<Hourglass size={18} />} label="Bài nộp chờ chấm" value={summary ? String(summary.pendingGrading) : loading ? '…' : '—'} sub="Chưa có điểm" />
+        <KpiCard icon={<TrendingUp size={18} />} label="Tỷ lệ nộp bài" value={!summary ? (loading ? '…' : '—') : submitRate === null ? '—' : `${submitRate}%`} sub={summary && expected > 0 ? `${summary.submitted}/${expected} lượt nộp` : 'Chưa có bài tập'} progress={submitRate ?? undefined} />
       </div>
 
       <section className="sm-card sm-list-card">
@@ -165,7 +166,7 @@ export default function AssignmentManagementPage() {
         </div>
 
         <ScrollArea direction="horizontal" className="sm-table-wrap">
-          <table className="sm-table sm-student-table as-table">
+          <table className="sm-table sm-student-table as-table as-assignments-table">
             <thead>
               <tr>
                 <th>Bài tập</th>

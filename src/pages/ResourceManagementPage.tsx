@@ -16,7 +16,7 @@ import { FILE_TYPE_LABELS, formatFileSize, saveBlob } from '../components/resour
 import { classroomContentService } from '../services/classroomContentService'
 import { courseService } from '../services/courseService'
 import { topicService } from '../services/topicService'
-import type { Course, SyllabusItem, TeachingMaterial, Topic } from '../types'
+import type { Course, SyllabusItem, SyllabusSummary, TeachingMaterial, Topic } from '../types'
 import { formatDate } from '../utils/format'
 import ScrollArea from '../components/common/ScrollArea'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
@@ -43,6 +43,8 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
   const [size, setSize] = useState(10)
   const [syllabusTotal, setSyllabusTotal] = useState(0)
   const [syllabusPages, setSyllabusPages] = useState(0)
+  // KPI cards count the whole syllabus: unlike the list, they ignore the search and the week filter.
+  const [syllabusSummary, setSyllabusSummary] = useState<SyllabusSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -82,11 +84,16 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
 
   const loadSyllabus = useCallback(async () => {
     if (!courseId) return
-    const result = await classroomContentService.listSyllabus(courseId, {
-      page, size,
-      keyword: tab === 'syllabus' ? search || undefined : undefined,
-      weekNumber: week ? Number(week) : undefined,
-    })
+    const [result, summary] = await Promise.all([
+      classroomContentService.listSyllabus(courseId, {
+        page, size,
+        keyword: tab === 'syllabus' ? search || undefined : undefined,
+        weekNumber: week ? Number(week) : undefined,
+      }),
+      // The KPI cards are secondary: if their summary fails, the list still shows.
+      classroomContentService.syllabusSummary(courseId).catch(() => null),
+    ])
+    setSyllabusSummary(summary)
     setSyllabus(result.content || [])
     setSyllabusTotal(result.totalElements || 0)
     setSyllabusPages(result.totalPages || 0)
@@ -110,7 +117,7 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
     return keyword ? materials.filter(material => material.title.toLowerCase().includes(keyword)) : materials
   }, [materials, search])
   const totalSizeKb = materials.reduce((sum, material) => sum + (material.fileSizeKb ?? 0), 0)
-  const lastWeek = syllabus.reduce((max, item) => Math.max(max, item.weekNumber), 0)
+  const lastWeek = syllabusSummary?.lastWeek ?? 0
   const materialById = (id?: number) => materials.find(material => material.id === id)
 
   const switchTab = (next: ResourceTab) => { setTab(next); setSearchInput(''); setSearch(''); setWeekInput(''); setWeek(''); setPage(0) }
@@ -162,7 +169,7 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
       <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
       <div className="sm-kpi-grid">
-        <KpiCard icon={<BookOpen size={18} />} label="Bài học lộ trình" value={String(syllabusTotal)} sub={currentCourse?.name || 'Chưa chọn khóa học'} />
+        <KpiCard icon={<BookOpen size={18} />} label="Bài học lộ trình" value={syllabusSummary ? String(syllabusSummary.lessons) : '—'} sub={currentCourse?.name || 'Chưa chọn khóa học'} />
         <KpiCard icon={<CalendarDays size={18} />} label="Số tuần" value={lastWeek > 0 ? String(lastWeek) : '—'} sub="Tuần cao nhất trong lộ trình" />
         <KpiCard icon={<FileText size={18} />} label="Tài liệu & bài giảng" value={String(materials.length)} sub="Tệp đã tải lên khóa học" />
         <KpiCard icon={<HardDrive size={18} />} label="Dung lượng" value={formatFileSize(totalSizeKb)} sub="Tổng dung lượng tài liệu" />

@@ -144,7 +144,7 @@ export default function SubmissionGradingPage() {
 
       <section className="sm-card sm-list-card">
         <div className="sm-list-toolbar">
-          <div className="sm-toolbar-filters">
+          <div className="sm-toolbar-filters as-grading-filters">
             <CourseSelect courses={courses} value={courseId} onChange={value => { setPage(0); setAssignmentId(''); setCourseId(value) }} />
             <div className="as-assignment-select">
               <SelectMenu label="Chọn bài tập" icon={<ClipboardList size={16} />} placeholder={loadingAssignments ? 'Đang tải bài tập…' : 'Chọn bài tập'} options={assignmentOptions} value={assignmentId} disabled={!courseId || loadingAssignments} noOptionsText="Khóa học chưa có bài tập" onChange={value => { setPage(0); setAssignmentId(value) }} />
@@ -231,8 +231,7 @@ export default function SubmissionGradingPage() {
       {wordProgress && (
         <section className="sm-card sm-list-card as-pending-card">
           <div className="as-pending-head">
-            <h3>Chưa nộp ({notSubmitted.length})</h3>
-            <span>Tiến độ trên {wordProgress.total} từ của bài tập · chỉ tính lượt chơi sau khi giao bài</span>
+            <h3>Chưa nộp <span className={`as-missing-count${notSubmitted.length === 0 ? ' as-missing-count--none' : ''}`}>{notSubmitted.length}</span></h3>
           </div>
           <ScrollArea direction="horizontal" className="sm-table-wrap">
             <table className="sm-table sm-student-table as-table">
