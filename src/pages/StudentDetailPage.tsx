@@ -1,21 +1,35 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarDays, ClipboardCheck, ClipboardList, Clock, Flame, GraduationCap, Hash, Mail, PenLine, Pencil, Phone, Star, UserMinus, Zap } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { BookOpen, CalendarDays, ClipboardList, Clock, Flame, GraduationCap, LayoutDashboard, Mail, Map as MapIcon, Mic, PenLine, Pencil, Phone, UserMinus, Volume2 } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
-import KpiCard from '../components/common/KpiCard'
 import MessageComponent from '../components/MessageComponent'
 import ScrollArea from '../components/common/ScrollArea'
 import DeadlineBadge from '../components/assignments/DeadlineBadge'
 import SubmissionStatusBadge from '../components/assignments/SubmissionStatusBadge'
 import EditStudentStatusModal from '../components/students/EditStudentStatusModal'
 import StudentStatusBadge from '../components/students/StudentStatusBadge'
-import { RoadmapCard, SkillsCard, StudyTimeCard, TodayCard } from '../components/students/StudentProgressCards'
+import StudentActivityCard from '../components/students/StudentActivityCard'
+import StudentPronunciationTab from '../components/students/StudentPronunciationTab'
+import StudentSpeakingTab from '../components/students/StudentSpeakingTab'
+import StudentVocabularyTab from '../components/students/StudentVocabularyTab'
+import { LevelCard, RoadmapCard, StudyTimeCard } from '../components/students/StudentProgressCards'
 import { assignmentProgress, formatAverageScore, isStudentActive, studentInitials, studentName } from '../components/students/studentDisplay'
 import { courseService } from '../services/courseService'
 import type { Assignment, Course, CourseStudentDetail, CourseStudentStatus, ProgressRange, TeacherStudentProgress } from '../types'
 import { formatScore, getDeadlineState, moduleTypeLabels } from '../utils/assignment'
 import { formatDate, formatDateTime, formatNumber } from '../utils/format'
+
+type Tab = 'overview' | 'vocabulary' | 'pronunciation' | 'speaking' | 'assignments' | 'roadmap'
+
+const TABS: { key: Tab; label: string; icon: JSX.Element }[] = [
+  { key: 'overview', label: 'Tổng quan', icon: <LayoutDashboard size={15} /> },
+  { key: 'vocabulary', label: 'Từ vựng', icon: <BookOpen size={15} /> },
+  { key: 'pronunciation', label: 'Phát âm', icon: <Volume2 size={15} /> },
+  { key: 'speaking', label: 'Luyện nói', icon: <Mic size={15} /> },
+  { key: 'assignments', label: 'Bài tập', icon: <ClipboardList size={15} /> },
+  { key: 'roadmap', label: 'Trình độ & lộ trình', icon: <MapIcon size={15} /> },
+]
 
 export interface StudentDetailPageProps {
   courseId: number
@@ -39,6 +53,15 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
   const [editing, setEditing] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [isRemoving, setIsRemoving] = useState(false)
+  // The open tab lives in the URL (?tab=), so a reload or a shared link keeps it.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tab: Tab = TABS.some(item => item.key === searchParams.get('tab')) ? searchParams.get('tab') as Tab : 'overview'
+  const selectTab = (next: Tab) => setSearchParams(params => {
+    const updated = new URLSearchParams(params)
+    if (next === 'overview') updated.delete('tab')
+    else updated.set('tab', next)
+    return updated
+  }, { replace: true })
 
 
   const loadStudent = useCallback(async () => {
@@ -113,44 +136,99 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
       <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
       <section className="cm-hero sd-hero">
-        {info?.avatarUrl
-          ? <img className="sd-avatar-img" src={info.avatarUrl} alt="" />
-          : <span className="sm-avatar sd-avatar" aria-hidden="true">{studentInitials(student)}</span>}
-        <div className="cm-hero-info">
-          <h1>{studentName(student)}</h1>
-          <span className="cm-drawer-tags">
-            <span className="cm-hero-code">HV-{studentId}</span>
-            <StudentStatusBadge active={active} />
-            {progress?.profile?.cefr && <span className="cm-level">CEFR {progress.profile.cefr}</span>}
-          </span>
-          <ul className="sd-contact">
-            <li><Mail size={14} /> {info?.email || '—'}</li>
-            <li><Phone size={14} /> {info?.phone || 'Chưa có số điện thoại'}</li>
-            <li><GraduationCap size={14} /> {courseName}</li>
-          </ul>
+        <div className="sd-hero-top">
+          {info?.avatarUrl
+            ? <img className="sd-avatar-img" src={info.avatarUrl} alt="" />
+            : <span className="sm-avatar sd-avatar" aria-hidden="true">{studentInitials(student)}</span>}
+          <div className="cm-hero-info">
+            <h1>{studentName(student)}</h1>
+            <span className="cm-drawer-tags">
+              <span className="cm-hero-code">HV-{studentId}</span>
+              <StudentStatusBadge active={active} />
+              {progress?.profile?.cefr && <span className="cm-level">CEFR {progress.profile.cefr}</span>}
+            </span>
+            <ul className="sd-contact">
+              <li><Mail size={14} /> {info?.email || '—'}</li>
+              <li><Phone size={14} /> {info?.phone || 'Chưa có số điện thoại'}</li>
+            </ul>
+          </div>
+          <div className="sd-hero-actions">
+            <Button variant="outline" icon={<Pencil size={15} />} onClick={() => setEditing(true)}>Sửa trạng thái</Button>
+            <Button variant="ghost" className="cc-danger-button" icon={<UserMinus size={16} />} onClick={() => setRemoving(true)}>Loại khỏi khóa</Button>
+          </div>
         </div>
-        <div className="sd-hero-actions">
-          <Button variant="outline" icon={<Pencil size={15} />} onClick={() => setEditing(true)}>Sửa trạng thái</Button>
-          <Button variant="ghost" className="cc-danger-button" icon={<UserMinus size={16} />} onClick={() => setRemoving(true)}>Loại khỏi khóa</Button>
+        <div className="sd-hero-details">
+          <dl className="sd-hero-meta">
+            <div className="sd-hero-meta-course"><dt><GraduationCap size={14} /> Khóa học</dt><dd title={courseName}>{courseName}</dd></div>
+            <div><dt><CalendarDays size={14} /> Ngày tham gia lớp</dt><dd>{formatDate(student.joinedAt)}</dd></div>
+            <div><dt><CalendarDays size={14} /> Tạo tài khoản</dt><dd>{formatDate(info?.createdAt)}</dd></div>
+            <div><dt><Clock size={14} /> Học gần nhất</dt><dd>{formatDate(stats?.lastActivityDate)}</dd></div>
+            <div><dt><Flame size={14} /> Lượt đóng băng chuỗi</dt><dd>{stats?.streakFreezeCount ?? 0}</dd></div>
+          </dl>
         </div>
       </section>
 
-      <div className="sm-kpi-grid sd-kpi-grid">
-        <KpiCard icon={<ClipboardCheck size={18} />} label="Bài tập đã nộp" value={`${done.done}/${done.total}`} progress={done.total > 0 ? done.percent : undefined} sub={done.total > 0 ? `${done.percent}% bài tập của khóa` : 'Khóa chưa có bài tập'} />
-        <KpiCard icon={<Star size={18} />} label="Điểm trung bình" value={formatAverageScore(student)} sub={graded > 0 ? `Từ ${graded} bài đã chấm` : 'Chưa có bài được chấm'} />
-        <KpiCard icon={<Zap size={18} />} label="Tổng XP" value={formatNumber(stats?.totalXp ?? 0)} sub="Từ mọi hoạt động học" />
-        <KpiCard icon={<Flame size={18} />} label="Chuỗi học" value={`${stats?.currentStreak ?? 0} ngày`} sub={`Kỷ lục ${stats?.longestStreak ?? 0} ngày`} />
-        <KpiCard icon={<Clock size={18} />} label="Thời gian học" value={`${formatNumber(stats?.totalStudyMinutes ?? 0)} phút`} sub={stats?.lastActivityDate ? `Học gần nhất ${formatDate(stats.lastActivityDate)}` : 'Chưa có hoạt động'} />
+      <div className="sd-tabs-bar">
+        <div className="rs-tabs sd-tabs" role="tablist" aria-label="Thông tin học tập">
+          {TABS.map(item => (
+            <button key={item.key} type="button" role="tab" aria-selected={tab === item.key}
+              className={`rs-tab${tab === item.key ? ' rs-tab--active' : ''}`} onClick={() => selectTab(item.key)}>
+              {item.icon} {item.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="cm-page-grid sd-grid">
-        <div className="cm-page-main">
+      {tab === 'overview' && (
+        <div className="sd-tab-body">
+          <section className="sd-stats" aria-label="Tổng quan học tập">
+            <div className="sd-stat">
+              <span className="sd-stat-label">Bài tập đã nộp</span>
+              <strong className="sd-stat-value">{done.done}/{done.total}<small>bài</small></strong>
+              <span className="sd-stat-sub">{done.total > 0 ? `${done.percent}% bài tập của khóa` : 'Khóa chưa có bài tập'}</span>
+              {done.total > 0 && (
+                <div className="sd-stat-bar" role="progressbar" aria-valuenow={done.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Bài tập đã nộp">
+                  <i style={{ width: `${done.percent}%` }} />
+                </div>
+              )}
+            </div>
+            <div className="sd-stat">
+              <span className="sd-stat-label">Điểm trung bình</span>
+              <strong className="sd-stat-value">{formatAverageScore(student)}{graded > 0 && <small>/ 100</small>}</strong>
+              <span className="sd-stat-sub">{graded > 0 ? `Từ ${graded} bài đã chấm` : 'Chưa có bài được chấm'}</span>
+            </div>
+            <div className="sd-stat">
+              <span className="sd-stat-label">Tổng XP</span>
+              <strong className="sd-stat-value">{formatNumber(stats?.totalXp ?? 0)}<small>XP</small></strong>
+              <span className="sd-stat-sub">Từ mọi hoạt động học</span>
+            </div>
+            <div className="sd-stat">
+              <span className="sd-stat-label">Chuỗi học</span>
+              <strong className="sd-stat-value">{stats?.currentStreak ?? 0}<small>ngày</small></strong>
+              <span className="sd-stat-sub">Kỷ lục {stats?.longestStreak ?? 0} ngày</span>
+            </div>
+            <div className="sd-stat">
+              <span className="sd-stat-label">Thời gian học</span>
+              <strong className="sd-stat-value">{formatNumber(stats?.totalStudyMinutes ?? 0)}<small>phút</small></strong>
+              <span className="sd-stat-sub">{stats?.lastActivityDate ? `Học gần nhất ${formatDate(stats.lastActivityDate)}` : 'Chưa có hoạt động'}</span>
+            </div>
+          </section>
+          <StudentActivityCard studentId={studentId} />
+          {progress ? <StudyTimeCard data={progress} range={range} onRangeChange={setRange} />
+            : <section className="cc-form-card sd-card"><p className="sm-muted">{progressError || 'Đang tải số liệu học tập…'}</p></section>}
+        </div>
+      )}
+      {tab === 'vocabulary' && <StudentVocabularyTab studentId={studentId} />}
+      {tab === 'pronunciation' && <StudentPronunciationTab studentId={studentId} />}
+      {tab === 'speaking' && <StudentSpeakingTab studentId={studentId} />}
+      {tab === 'assignments' && (
+        <div className="sd-tab-body">
           <section className="cc-form-card sd-card sd-card--flush">
             <div className="sd-card-head sd-card-head--padded">
-              <h2 className="cm-section-title"><ClipboardList size={17} /> Bài tập trong khóa</h2>
-              <span className="sd-head-meta">
-                {graded} đã chấm · {waiting} chờ chấm{missing > 0 && <> · <span className="sd-missing">{missing} quá hạn chưa nộp</span></>}
-              </span>
+              <h2 className="cm-section-title"><ClipboardList size={17} /> Bài tập trong khóa <span className="sd-count">{done.total} bài</span>
+                <span className="sd-count">{graded} đã chấm</span>
+                <span className="sd-count">{waiting} chờ chấm</span>
+                {missing > 0 && <span className="sd-count sd-count--danger">{missing} quá hạn</span>}</h2>
             </div>
             <ScrollArea direction="horizontal" className="sm-table-wrap">
               <table className="sm-table sm-student-table as-table sd-assignment-table">
@@ -206,27 +284,16 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
               </table>
             </ScrollArea>
           </section>
-
-          {progress ? <StudyTimeCard data={progress} range={range} onRangeChange={setRange} />
-            : <section className="cc-form-card sd-card"><p className="sm-muted">{progressError || 'Đang tải số liệu học tập…'}</p></section>}
         </div>
-
-        <aside className="cm-page-side">
-          <section className="cc-form-card sd-card">
-            <h2 className="cm-section-title"><Hash size={17} /> Thông tin ghi danh</h2>
-            <dl className="sm-info-list">
-              <div><dt><GraduationCap size={15} /> Khóa học</dt><dd title={courseName}>{courseName}</dd></div>
-              <div><dt><CalendarDays size={15} /> Ngày tham gia lớp</dt><dd>{formatDate(student.joinedAt)}</dd></div>
-              <div><dt><CalendarDays size={15} /> Tạo tài khoản</dt><dd>{formatDate(info?.createdAt)}</dd></div>
-              <div><dt><Clock size={15} /> Học gần nhất</dt><dd>{formatDate(stats?.lastActivityDate)}</dd></div>
-              <div><dt><Flame size={15} /> Lượt đóng băng chuỗi</dt><dd>{stats?.streakFreezeCount ?? 0}</dd></div>
-            </dl>
-          </section>
-          {progress && <TodayCard data={progress} />}
-          {progress && <SkillsCard data={progress} />}
-          {progress && <RoadmapCard data={progress} />}
-        </aside>
-      </div>
+      )}
+      {tab === 'roadmap' && (
+        progress ? (
+          <div className="sd-level-layout">
+            <LevelCard data={progress} />
+            <RoadmapCard data={progress} />
+          </div>
+        ) : <section className="cc-form-card sd-card"><p className="sm-muted">{progressError || 'Đang tải trình độ và lộ trình…'}</p></section>
+      )}
 
       {editing && (
         <EditStudentStatusModal student={student} courseId={courseId} onClose={() => setEditing(false)} onSaved={onStatusSaved} />
