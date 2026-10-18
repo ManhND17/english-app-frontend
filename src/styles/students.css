@@ -1659,9 +1659,10 @@
   list-style: none;
 }
 
+/* Fixed progress and meta columns so the bars and figures line up from one topic row to the next */
 .sd-topic {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(120px, 180px) auto;
+  grid-template-columns: minmax(0, 1fr) 180px 120px;
   align-items: center;
   gap: 14px;
   width: 100%;
@@ -1703,9 +1704,17 @@
   white-space: nowrap;
 }
 
+.sd-topic .sm-progress span {
+  min-width: 34px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .sd-topic-meta {
   color: var(--muted);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
   white-space: nowrap;
 }
 
@@ -2351,6 +2360,15 @@
 @media (max-width: 720px) {
   .sd-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Topic rows: name on its own line, then the bar and the figures */
+  .sd-topic {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .sd-topic-name {
+    grid-column: 1 / -1;
   }
 
   .sd-stats .sd-stat:nth-child(n) {
