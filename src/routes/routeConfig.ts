@@ -7,5 +7,6 @@ export const routes = [
   { path: '/assignments', label: 'Bài tập & chấm điểm', roles: ['TEACHER'] as Role[] },
   { path: '/users', label: 'Người dùng', roles: ['ADMIN'] as Role[] },
   { path: '/questions', label: 'Ngân hàng câu hỏi', roles: ['ADMIN'] as Role[] },
+  { path: '/skill-exercises', label: 'Bài luyện kỹ năng', roles: ['ADMIN'] as Role[] },
   { path: '/ipa', label: 'Phát âm IPA', roles: ['ADMIN'] as Role[] },
 ]
