@@ -19,6 +19,7 @@ import AssignmentManagementPage from './AssignmentManagementPage'
 import SubmissionGradingPage from './SubmissionGradingPage'
 import PlacementQuestionManagementPage from './PlacementQuestionManagementPage'
 import SpeakingScenarioManagementPage from './SpeakingScenarioManagementPage'
+import SkillExerciseManagementPage from './SkillExerciseManagementPage'
 import StudentDetailPage from './StudentDetailPage'
 import { adminService } from '../services/adminService'
 
@@ -83,6 +84,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         { key: 'topics', label: 'Chủ đề từ vựng (Topic)', icon: <Tags size={15} />, apiPath: '/api/v1/topic' },
         { key: 'vocabularies', label: 'Kho từ vựng', icon: <BookMarked size={15} />, apiPath: '/api/v1/admin/vocabularies' },
         { key: 'questions', label: 'Ngân hàng câu hỏi', icon: <CircleHelp size={15} />, apiPath: '/api/v1/admin/questions' },
+        { key: 'skill-exercises', label: 'Bài luyện kỹ năng', icon: <BookOpen size={15} />, apiPath: '/api/v1/admin/skill-exercises' },
         { key: 'ipa', label: 'Bảng âm phát âm IPA', icon: <Volume2 size={15} />, apiPath: '/api/v1/admin/ipa' },
         { key: 'speaking', label: 'Kịch bản luyện nói AI', icon: <MessageSquare size={15} />, apiPath: '/api/v1/speaking-scenarios' },
       ],
@@ -301,6 +303,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <SubmissionGradingPage />
           ) : active === 'questions' ? (
             <PlacementQuestionManagementPage canManage={role === 'ADMIN'} onNavigate={setActive} />
+          ) : active === 'skill-exercises' && role === 'ADMIN' ? (
+            <SkillExerciseManagementPage />
           ) : active === 'speaking' ? (
             <SpeakingScenarioManagementPage canManage={role === 'ADMIN' || role === 'TEACHER'} onNavigate={setActive} />
           ) : (

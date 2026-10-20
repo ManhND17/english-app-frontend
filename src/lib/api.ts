@@ -5,6 +5,32 @@ const ACCESS_TOKEN_KEY = 'english-app.accessToken'
 const REFRESH_TOKEN_KEY = 'english-app.refreshToken'
 let refreshInFlight: Promise<string | null> | null = null
 
+export type ApiErrorBody = {
+  status?: number
+  code?: number
+  message?: string
+  error?: string
+  data?: unknown
+  path?: string
+}
+
+/** Keeps structured backend errors available while remaining compatible with existing `err instanceof Error` code. */
+export class ApiError extends Error {
+  readonly status: number
+  readonly code?: number
+  readonly data?: unknown
+  readonly path?: string
+
+  constructor(status: number, body: ApiErrorBody | null, fallbackMessage: string) {
+    super(body?.message || body?.error || fallbackMessage)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = body?.code
+    this.data = body?.data
+    this.path = body?.path
+  }
+}
+
 type RefreshedSession = {
   accessToken: string
   refreshToken?: string
@@ -114,15 +140,13 @@ export async function api<T>(
     }
 
     const raw = await response.text()
+    let parsed: ApiErrorBody | null = null
     try {
-      const parsed = JSON.parse(raw)
-      throw new Error(parsed.message || parsed.error || `Yêu cầu thất bại (${response.status})`)
-    } catch (error) {
-      if (error instanceof Error && error.message !== raw) {
-        throw error
-      }
-      throw new Error(raw || `Yêu cầu thất bại (${response.status})`)
+      parsed = raw ? JSON.parse(raw) as ApiErrorBody : null
+    } catch {
+      // Some infrastructure errors return plain text instead of the backend error envelope.
     }
+    throw new ApiError(response.status, parsed, raw || `Yêu cầu thất bại (${response.status})`)
   }
 
   const body = await response.json()
@@ -138,8 +162,8 @@ export async function apiBlob(path: string, hasRetriedAfterRefresh = false): Pro
   }
   if (!response.ok) {
     if (response.status === 401) clearSession()
-    const body = await response.json().catch(() => null) as { message?: string } | null
-    throw new Error(body?.message || `Không thể tải tệp (${response.status})`)
+    const body = await response.json().catch(() => null) as ApiErrorBody | null
+    throw new ApiError(response.status, body, `Không thể tải tệp (${response.status})`)
   }
   return response.blob()
 }
