@@ -5,7 +5,8 @@ import Button from '../components/common/Button'
 import MessageComponent from '../components/MessageComponent'
 import { NotificationRow } from '../components/layout/NotificationBell'
 import { notificationDay, notificationMeta, notificationTarget } from '../components/layout/notificationMeta'
-import { notificationService } from '../services/notificationService'
+import { toast } from '../lib/toast'
+import { NOTIFICATIONS_CHANGED, notificationService } from '../services/notificationService'
 import type { AppNotification, NotificationType } from '../types'
 
 const PAGE_SIZE = 20
@@ -36,6 +37,13 @@ export default function NotificationCenterPage() {
   }, [])
 
   useEffect(() => { void loadPage(0) }, [loadPage])
+
+  // Marked read from the bell popover while this page is open: show it here too.
+  useEffect(() => {
+    const onChange = () => void loadPage(0)
+    window.addEventListener(NOTIFICATIONS_CHANGED, onChange)
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED, onChange)
+  }, [loadPage])
 
   const unreadCount = items?.filter(item => !item.isRead).length ?? 0
   const typeFilters = useMemo(() => {
@@ -70,6 +78,7 @@ export default function NotificationCenterPage() {
     try {
       await notificationService.markAllRead()
       setItems(current => current?.map(row => ({ ...row, isRead: true })) ?? current)
+      toast.success('Đã đánh dấu tất cả thông báo là đã đọc.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể đánh dấu đã đọc.')
     }

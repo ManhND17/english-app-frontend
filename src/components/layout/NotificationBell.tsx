@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, BellOff, CheckCheck, ChevronRight } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { notificationService } from '../../services/notificationService'
+import { toast } from '../../lib/toast'
+import { NOTIFICATIONS_CHANGED, notificationService } from '../../services/notificationService'
 import type { AppNotification } from '../../types'
 import { notificationMeta, notificationTarget, notificationTime } from './notificationMeta'
 
@@ -9,6 +10,32 @@ import { notificationMeta, notificationTarget, notificationTime } from './notifi
 const POPOVER_LIMIT = 8
 /** The backend has no push channel for the web yet, so the unread badge is polled. */
 const UNREAD_POLL_MS = 60_000
+/** Newest notification id already shown as a popup, per signed-in email, so a reload or the next login only
+ *  pops up what arrived since. */
+const LAST_POPPED_PREFIX = 'english-app.notif.lastPopped:'
+
+function popKey(): string | null {
+  try {
+    const email = localStorage.getItem('english-app.email')
+    return email ? LAST_POPPED_PREFIX + email : null
+  } catch {
+    return null
+  }
+}
+
+function readLastPopped(key: string): number {
+  try {
+    return Number(localStorage.getItem(key)) || 0
+  } catch {
+    return 0
+  }
+}
+
+function writeLastPopped(key: string, id: number) {
+  try {
+    localStorage.setItem(key, String(id))
+  } catch { /* the popup may repeat after a reload, nothing worse */ }
+}
 
 /** Header bell with unread badge and a popover of the latest notifications (DigiWorld layout). */
 export default function NotificationBell() {
@@ -20,15 +47,45 @@ export default function NotificationBell() {
   const [error, setError] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
 
-  const refreshUnread = useCallback(() => {
-    notificationService.unreadCount().then(setUnread).catch(() => undefined)
+  /** Pops up unread notifications that arrived since the last popup: at sign-in and whenever a poll finds new ones. */
+  const popUpNew = useCallback(async () => {
+    const key = popKey()
+    if (!key) return
+    try {
+      const page = await notificationService.list(0, POPOVER_LIMIT)
+      const lastPopped = readLastPopped(key)
+      const fresh = page.content.filter(item => !item.isRead && item.id > lastPopped)
+      if (fresh.length === 0) return
+      writeLastPopped(key, Math.max(...fresh.map(item => item.id)))
+      const newest = fresh[0]
+      if (fresh.length === 1) {
+        toast.info(newest.message || newest.title, { title: newest.title, duration: 6000 })
+      } else {
+        toast.info(`${newest.title} và ${fresh.length - 1} thông báo khác. Bấm "Thông báo" để xem.`,
+          { title: `${fresh.length} thông báo mới`, duration: 6000 })
+      }
+    } catch { /* the badge still shows the count */ }
   }, [])
+
+  const refreshUnread = useCallback(() => {
+    notificationService.unreadCount()
+      .then(count => {
+        setUnread(count)
+        if (count > 0) void popUpNew()
+      })
+      .catch(() => undefined)
+  }, [popUpNew])
 
   useEffect(() => {
     refreshUnread()
     const timer = window.setInterval(refreshUnread, UNREAD_POLL_MS)
     window.addEventListener('focus', refreshUnread)
-    return () => { window.clearInterval(timer); window.removeEventListener('focus', refreshUnread) }
+    window.addEventListener(NOTIFICATIONS_CHANGED, refreshUnread)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refreshUnread)
+      window.removeEventListener(NOTIFICATIONS_CHANGED, refreshUnread)
+    }
   }, [refreshUnread])
 
   // Only load the list when the popover is actually opened.
@@ -68,7 +125,10 @@ export default function NotificationBell() {
       await notificationService.markAllRead()
       setUnread(0)
       setItems(current => current?.map(item => ({ ...item, isRead: true })) ?? current)
-    } catch { /* keep the badge; the next poll corrects it */ }
+      toast.success('Đã đánh dấu tất cả thông báo là đã đọc.')
+    } catch {
+      toast.error('Không đánh dấu được. Vui lòng thử lại.')
+    }
   }
 
   return (
