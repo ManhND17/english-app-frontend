@@ -242,18 +242,71 @@
 .pq-badge--c1 { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
 .pq-badge--c2 { background: #ffe4e6; color: #be123c; border: 1px solid #fecdd3; }
 
-.pq-skill-badge {
+/* Level / skill cell: the CEFR pill and the skill icon on one line; the skill name shows in a Tooltip. */
+.pq-id {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pq-level-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.pq-skill-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: #475569;
+  background: #f1f5f9;
+  cursor: default;
+}
+
+.pq-skill-icon:hover,
+.pq-skill-icon:focus-visible {
+  color: var(--brand-600);
+  background: var(--brand-50);
+  outline: none;
+}
+
+
+.pq-skill {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  font-size: 0.75rem;
+  gap: 5px;
+  color: #475569;
+  font-size: 12.5px;
   font-weight: 600;
-  padding: 0.2rem 0.55rem;
-  border-radius: 6px;
-  background: var(--bg, #f8fafc);
-  border: 1px solid var(--border, #e2e8f0);
-  color: var(--text, #334155);
   white-space: nowrap;
+}
+
+.pq-skill svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+/* Question type and answer time on one line. */
+.pq-type-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.pq-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .pq-type-tag {
@@ -623,7 +676,7 @@
   width: 100%;
   border-collapse: collapse;
   text-align: center;
-  font-size: 0.86rem;
+  font-size: 17px;
 }
 
 .pq-matrix-table th,
@@ -636,9 +689,26 @@
   background: var(--bg, #f8fafc);
   color: var(--muted, #64748b);
   font-weight: 700;
-  text-align: left;
-  padding-left: 1rem;
   width: 160px;
+}
+
+/* Header row: larger text, every column centred (the CEFR badges too). */
+.pq-matrix-table thead th {
+  font-size: 14px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.pq-matrix-table thead .pq-badge {
+  padding: 3px 10px;
+  font-size: 13.5px;
+}
+
+.pq-matrix-cell,
+.pq-matrix-td-rowtotal,
+.pq-matrix-tf-coltotal,
+.pq-matrix-tf-grandtotal {
+  text-align: center;
 }
 
 .pq-matrix-th-col {

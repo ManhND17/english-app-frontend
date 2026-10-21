@@ -100,8 +100,7 @@ export const CefrSkillMatrix: React.FC<CefrSkillMatrixProps> = ({
         <div className="pq-matrix-header-info">
           <div className="pq-matrix-title">
             <Grid size={18} className="pq-matrix-title-icon" />
-            <span>Ma trận Phân bố Câu hỏi (CEFR × Kỹ năng)</span>
-            <span className="pq-matrix-badge">6 × 5 = 30 Ô</span>
+            <span>Ma trận Phân bố Câu hỏi</span>
           </div>
           <p className="pq-matrix-subtitle">
             Bấm vào bất kỳ ô nào để lọc ngay danh sách câu hỏi theo bậc CEFR và kỹ năng tương ứng.

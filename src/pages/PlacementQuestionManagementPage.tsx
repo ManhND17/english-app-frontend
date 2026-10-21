@@ -396,6 +396,7 @@ export default function PlacementQuestionManagementPage({
           statsLoading={statsLoading}
           generatingAudio={generatingAudio}
           onPageChange={setPage}
+          onSizeChange={newSize => { setSize(newSize); setPage(0) }}
           onLevelChange={(lvl) => {
             setSelectedLevel(lvl)
             setPage(0)

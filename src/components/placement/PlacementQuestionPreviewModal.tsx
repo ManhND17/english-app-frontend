@@ -126,7 +126,7 @@ export const PlacementQuestionPreviewModal: React.FC<PlacementQuestionPreviewMod
                 <span className={getLevelBadgeClass(question.cefrLevel)}>
                   {question.cefrLevel}
                 </span>
-                <span className="pq-skill-badge">
+                <span className="pq-skill">
                   <span>{getSkillLabel(question.skill)}</span>
                 </span>
                 <span className="pq-type-tag">{question.questionType}</span>

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import Button from '../common/Button'
 import Pagination from '../common/Pagination'
+import Tooltip from '../common/Tooltip'
 import ScrollArea from '../common/ScrollArea'
 import type { AdminPlacementQuestion, CefrLevel, PlacementQuestionType, QuestionSkill } from '../../types'
 
@@ -43,6 +44,7 @@ interface PlacementQuestionTableProps {
   statsLoading?: boolean
   generatingAudio?: boolean
   onPageChange: (newPage: number) => void
+  onSizeChange: (newSize: number) => void
   onLevelChange: (level: CefrLevel | '') => void
   onSkillChange: (skill: QuestionSkill | '') => void
   onStatusChange: (status: '' | 'true' | 'false') => void
@@ -166,6 +168,7 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
   statsLoading,
   generatingAudio,
   onPageChange,
+  onSizeChange,
   onLevelChange,
   onSkillChange,
   onStatusChange,
@@ -316,8 +319,8 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
           <table className="sm-table pq-table">
             <colgroup>
               <col style={{ width: '55px' }} />
-              <col style={{ width: '125px' }} />
-              <col style={{ width: '120px' }} />
+              <col style={{ width: '95px' }} />
+              <col style={{ width: '165px' }} />
               <col style={{ width: '42%' }} />
               <col style={{ width: '185px' }} />
               <col style={{ width: '80px' }} />
@@ -375,44 +378,22 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
                   return (
                     <tr key={q.id}>
                       <td>
-                        <strong style={{ color: 'var(--muted)', fontSize: '0.82rem' }}>
-                          #{q.id}
-                        </strong>
+                        <span className="pq-id">#{q.id}</span>
                       </td>
 
                       <td>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                          <div>
-                            <span className={getLevelBadgeClass(q.cefrLevel)}>{q.cefrLevel}</span>
-                          </div>
-                          <span className="pq-skill-badge">
+                        <div className="pq-level-cell">
+                          <span className={getLevelBadgeClass(q.cefrLevel)}>{q.cefrLevel}</span>
+                          <Tooltip className="pq-skill-icon" label={getSkillLabel(q.skill)}>
                             {getSkillIcon(q.skill)}
-                            <span>{getSkillLabel(q.skill)}</span>
-                          </span>
+                          </Tooltip>
                         </div>
                       </td>
 
                       <td>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                        <div className="pq-type-cell">
                           <span className="pq-type-tag">{getQuestionTypeLabel(q.questionType)}</span>
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.5rem',
-                              fontSize: '0.78rem',
-                              color: 'var(--muted)',
-                            }}
-                          >
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
-                              <Clock size={12} /> {q.timeoutSeconds || 30}s
-                            </span>
-                            {q.difficultyIndex != null && (
-                              <span title="Chỉ số độ khó IRT">
-                                IRT: {Number(q.difficultyIndex).toFixed(2)}
-                              </span>
-                            )}
-                          </div>
+                          <span className="pq-time"><Clock size={12} /> {q.timeoutSeconds || 30}s</span>
                         </div>
                       </td>
 
@@ -576,18 +557,17 @@ export const PlacementQuestionTable: React.FC<PlacementQuestionTableProps> = ({
         </ScrollArea>
       </div>
 
-      {totalPages > 1 && (
-        <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end' }}>
-          <Pagination
-            page={page}
-            size={size}
-            totalPages={totalPages}
-            totalElements={totalElements}
-            itemName="câu hỏi"
-            loading={loading}
-            onPageChange={onPageChange}
-          />
-        </div>
+      {totalElements > 0 && (
+        <Pagination
+          page={page}
+          size={size}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          itemName="câu hỏi"
+          loading={loading}
+          onPageChange={onPageChange}
+          onSizeChange={onSizeChange}
+        />
       )}
     </div>
   )
