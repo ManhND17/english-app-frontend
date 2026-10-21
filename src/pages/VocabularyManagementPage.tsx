@@ -1,15 +1,17 @@
 import { FormEvent, memo, useCallback, useEffect, useState } from 'react'
-import { AlertCircle, BookMarked, Edit3, ExternalLink, Eye, Image as ImageIcon, Maximize2, Plus, RefreshCw, Search, Sparkles, Trash2, Volume2, X } from 'lucide-react'
+import { AlertCircle, BookMarked, CheckCircle2, Edit3, ExternalLink, Eye, FileEdit, Image as ImageIcon, Maximize2, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2, Volume2, X } from 'lucide-react'
 import Button from '../components/common/Button'
 import Pagination from '../components/common/Pagination'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
 import ImageLightboxModal from '../components/common/ImageLightboxModal'
-import NoticeBanner from '../components/common/NoticeBanner'
+import KpiCard from '../components/common/KpiCard'
+import MessageComponent from '../components/MessageComponent'
 import { vocabularyService } from '../services/vocabularyService'
 import { topicService } from '../services/topicService'
 import type { CefrLevel, Topic, Vocabulary, VocabularyPayload, VocabularyStatus } from '../types'
 import { optimizedImageUrl } from '../utils/image'
 import ScrollArea from '../components/common/ScrollArea'
+import AiVocabularyResult from '../components/vocabulary/AiVocabularyResult'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
 const MISSING_FOR_GAMES_LABELS: Record<string, string> = {
@@ -142,6 +144,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
   const [aiCefr, setAiCefr] = useState<CefrLevel>('B1')
   const [isGeneratingAi, setIsGeneratingAi] = useState(false)
   const [aiGeneratedResult, setAiGeneratedResult] = useState<Vocabulary | null>(null)
+  const [aiError, setAiError] = useState('')
 
   // Lightbox xem ảnh lớn
   const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null)
@@ -231,12 +234,6 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
 
   useDebouncedSearch(searchInput, value => { setPage(0); setWordSearch(value) })
 
-  function handleSearchSubmit(e: FormEvent) {
-    e.preventDefault()
-    setPage(0)
-    setWordSearch(searchInput)
-  }
-
   function playAudio(url?: string | null) {
     if (!url) {
       setNotice('Từ vựng này chưa có bản ghi âm audio.')
@@ -246,7 +243,20 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
     audio.play().catch(() => setNotice('Không thể phát âm thanh từ nguồn này.'))
   }
 
-  // Gọi AI Gemini sinh từ vựng
+  function openAiModal() {
+    setAiGeneratedResult(null)
+    setAiError('')
+    setAiWord('')
+    setIsAiModalOpen(true)
+  }
+
+  function closeAiModal() {
+    setIsAiModalOpen(false)
+    setAiGeneratedResult(null)
+    setAiError('')
+  }
+
+  // Gọi AI sinh từ vựng; backend lưu luôn thành bản nháp
   async function handleGenerateAi(e: FormEvent) {
     e.preventDefault()
     if (!aiWord.trim()) return
@@ -254,33 +264,15 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
     setError('')
     setNotice('')
     setAiGeneratedResult(null)
+    setAiError('')
 
     try {
       const result = await vocabularyService.generateAi(aiWord.trim(), aiTopicId, aiCefr)
       setAiGeneratedResult(result)
-      setNotice(`AI đã sinh thành công từ vựng "${result.word}" với đầy đủ phiên âm, nghĩa và audio!`)
-      loadVocabularies()
+      setNotice(`Đã sinh và lưu từ "${result.word}" ở trạng thái Bản nháp.`)
+      void loadVocabularies()
     } catch (err) {
-      // Fallback mô phỏng AI tạo khi chưa bật Backend
-      const targetTopic = topics.find(t => t.id === aiTopicId)
-      const mockAiResult: Vocabulary = {
-        id: Date.now(),
-        word: aiWord.trim().toLowerCase(),
-        ipaTranscription: `/${aiWord.trim().toLowerCase()}/`,
-        cefrLevel: aiCefr,
-        definitionVi: `Định nghĩa tự động bằng AI cho "${aiWord.trim()}" trong ngữ cảnh ${targetTopic?.nameVi || 'chủ đề'}.`,
-        nuanceNote: 'Được sinh tự động bởi Gemini AI Text Service.',
-        imageUrl: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=300&auto=format&fit=crop&q=60',
-        audioUsUrl: 'https://dictionary.cambridge.org/media/english/us_pron/e/exa/examp/example.mp3',
-        topicId: aiTopicId,
-        topicName: targetTopic?.nameEn || 'General',
-        status: 'DRAFT',
-        createdAt: new Date().toISOString(),
-      }
-      mockVocabularies.unshift(mockAiResult)
-      setVocabularies(prev => [mockAiResult, ...prev])
-      setAiGeneratedResult(mockAiResult)
-      setNotice(`(Mô phỏng AI) Đã sinh thành công dữ liệu từ vựng "${mockAiResult.word}"!`)
+      setAiError(err instanceof Error ? err.message : 'Không sinh được từ vựng. Vui lòng thử lại.')
     } finally {
       setIsGeneratingAi(false)
     }
@@ -398,429 +390,218 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
     }
   }
 
+  const publishedCount = vocabularies.filter(v => v.status === 'PUBLISHED' || v.status === 'ACTIVE').length
+  const unplayableCount = vocabularies.filter(v => v.playable === false).length
+  const filtersActive = wordSearch.trim() !== '' || selectedTopicId !== undefined || selectedCefr !== 'ALL' || selectedStatus !== 'ALL'
+
   return (
-    <div className="vocab-container">
-      <NoticeBanner type="success" message={notice} onDismiss={() => setNotice('')} />
-      <NoticeBanner type="error" message={error} onDismiss={() => setError('')} />
+    <div className="sm-page">
+      <MessageComponent type="error" message={error} onClose={() => setError('')} />
+      <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
-      {/* Toolbar */}
-      <div className="vocab-toolbar">
-        <form onSubmit={handleSearchSubmit} className="vocab-filter-group">
-          <div className="vocab-search-box">
-            <Search size={16} className="vocab-search-icon" />
-            <input
-              type="text"
-              className="vocab-search-input"
-              placeholder="Tìm theo từ hoặc nghĩa..."
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-            />
-          </div>
-
-          <select
-            className="vocab-select-filter"
-            value={selectedTopicId ?? ''}
-            onChange={(e) => {
-              const val = e.target.value ? Number(e.target.value) : undefined
-              setSelectedTopicId(val)
-              setPage(0)
-            }}
-          >
-            <option value="">Tất cả chủ đề</option>
-            {topics.map(t => (
-              <option key={t.id} value={t.id}>{t.nameEn} ({t.nameVi})</option>
-            ))}
-          </select>
-
-          <select
-            className="vocab-select-filter"
-            value={selectedCefr}
-            onChange={(e) => {
-              setSelectedCefr(e.target.value as CefrLevel | 'ALL')
-              setPage(0)
-            }}
-          >
-            <option value="ALL">Cấp độ CEFR</option>
-            <option value="A1">A1 - Sơ cấp</option>
-            <option value="A2">A2 - Tiền trung cấp</option>
-            <option value="B1">B1 - Trung cấp</option>
-            <option value="B2">B2 - Trên trung cấp</option>
-            <option value="C1">C1 - Cao cấp</option>
-            <option value="C2">C2 - Thành thạo</option>
-          </select>
-
-          <select
-            className="vocab-select-filter"
-            value={selectedStatus}
-            onChange={(e) => {
-              setSelectedStatus(e.target.value as VocabularyStatus | 'ALL')
-              setPage(0)
-            }}
-          >
-            <option value="ALL">Tất cả trạng thái</option>
-            <option value="PUBLISHED">Đã xuất bản (Published)</option>
-            <option value="PENDING_REVIEW">Chờ duyệt (Pending)</option>
-            <option value="DRAFT">Bản nháp (Draft)</option>
-          </select>
-        </form>
-
-        <div className="vocab-actions-group">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={loadVocabularies}
-            loading={loading}
-            icon={<RefreshCw size={14} />}
-            title="Làm mới dữ liệu"
-          >
-            Làm mới
-          </Button>
-
-          {canManage && (
-            <>
-              {/* Nút đặc biệt: AI Magic Generator */}
-              <Button
-                variant="primary"
-                size="sm"
-                className="vocab-btn-ai"
-                onClick={() => {
-                  setAiGeneratedResult(null)
-                  setIsAiModalOpen(true)
-                }}
-                icon={<Sparkles size={15} />}
-              >
-                AI Sinh Từ Vựng
-              </Button>
-
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={openCreateModal}
-                icon={<Plus size={15} />}
-              >
-                Thêm thủ công
-              </Button>
-            </>
-          )}
-        </div>
+      <div className="sm-kpi-grid">
+        <KpiCard icon={<BookMarked size={18} />} label="Tổng từ vựng" value={String(totalElements)} sub={filtersActive ? 'Theo bộ lọc hiện tại' : 'Toàn hệ thống'} />
+        <KpiCard icon={<CheckCircle2 size={18} />} label="Đã xuất bản" value={String(publishedCount)} sub="Trong danh sách đang hiển thị" />
+        <KpiCard icon={<FileEdit size={18} />} label="Nháp & chờ duyệt" value={String(vocabularies.length - publishedCount)} sub="Trong danh sách đang hiển thị" />
+        <KpiCard icon={<AlertCircle size={18} />} label="Thiếu dữ liệu chơi" value={String(unplayableCount)} sub="Mini-game chưa chơi được" />
       </div>
 
-      {/* Table */}
-      <ScrollArea direction="horizontal" className="vocab-table-wrapper">
-        <table className="vocab-table">
-          <thead>
-            <tr>
-              <th className="vocab-col-word">Từ vựng & Phát âm</th>
-              <th className="vocab-col-cefr">Cấp độ</th>
-              <th className="vocab-col-thumb">Ảnh minh họa</th>
-              <th className="vocab-col-definition">Nghĩa tiếng Việt</th>
-              <th className="vocab-col-topic">Chủ đề (Topic)</th>
-              <th className="vocab-col-status">Trạng thái</th>
-              {canManage && <th className="vocab-col-actions">Thao tác</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              Array.from({ length: 5 }).map((_, idx) => (
-                <tr key={`skeleton-${idx}`} className="vocab-skeleton-row">
-                  <td className="vocab-col-word">
-                    <div className="vocab-skeleton-bar vocab-skeleton-bar--word" />
-                  </td>
-                  <td className="vocab-col-cefr">
-                    <div className="vocab-skeleton-bar vocab-skeleton-bar--sm" />
-                  </td>
-                  <td className="vocab-col-thumb">
-                    <div className="vocab-skeleton-bar vocab-skeleton-bar--box" />
-                  </td>
-                  <td className="vocab-col-definition">
-                    <div className="vocab-skeleton-bar vocab-skeleton-bar--long" />
-                    <div className="vocab-skeleton-bar vocab-skeleton-bar--md vocab-skeleton-bar--sub" />
-                  </td>
-                  <td className="vocab-col-topic">
-                    <div className="vocab-skeleton-bar vocab-skeleton-bar--md" />
-                  </td>
-                  <td className="vocab-col-status">
-                    <div className="vocab-skeleton-bar vocab-skeleton-bar--badge" />
-                  </td>
-                  {canManage && (
-                    <td className="vocab-col-actions">
-                      <div className="vocab-skeleton-bar vocab-skeleton-bar--actions" />
-                    </td>
-                  )}
-                </tr>
-              ))
-            ) : vocabularies.length === 0 ? (
-              <tr>
-                <td colSpan={canManage ? 7 : 6} className="text-center">
-                  Không tìm thấy từ vựng nào phù hợp.
-                </td>
-              </tr>
-            ) : (
-              vocabularies.map((v) => (
-                <tr key={v.id}>
-                  <td className="vocab-col-word">
-                    <div className="vocab-word-cell">
-                      <div className="vocab-word-row">
-                        <span className="vocab-word-text" title={v.word}>{v.word}</span>
-                        <div className="vocab-audio-inline">
-                          <button
-                            type="button"
-                            className="vocab-audio-mini vocab-audio-mini--us"
-                            onClick={() => playAudio(v.audioUsUrl)}
-                            title="Phát âm US"
-                          >
-                            <Volume2 size={11} />
-                          </button>
-                          {v.audioUkUrl && (
-                            <button
-                              type="button"
-                              className="vocab-audio-mini vocab-audio-mini--uk"
-                              onClick={() => playAudio(v.audioUkUrl)}
-                              title="Phát âm UK"
-                            >
-                              <Volume2 size={11} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                      <span className="vocab-word-ipa">{v.ipaTranscription || '—'}</span>
-                    </div>
-                  </td>
-
-                  <td className="vocab-col-cefr">
-                    <span className={`badge-cefr badge-cefr-${String(v.cefrLevel || 'b1').toLowerCase()}`}>
-                      {v.cefrLevel || 'B1'}
-                    </span>
-                  </td>
-
-                  <td className="vocab-col-thumb">
-                    <VocabThumbnail
-                      imageUrl={v.imageUrl}
-                      word={v.word}
-                      onClick={() => v.imageUrl && setLightboxImageUrl(v.imageUrl)}
-                    />
-                  </td>
-
-                  <td className="vocab-col-definition">
-                    <span className="vocab-def-truncate" title={v.definitionVi}>{v.definitionVi}</span>
-                  </td>
-
-                  <td className="vocab-col-topic">
-                    {(() => {
-                      const topicName = v.topic?.nameEn || v.topicName || topics.find(t => t.id === (v.topic?.id || v.topicId))?.nameEn || 'Chưa phân loại'
-                      return <span className="vocab-topic-name" title={topicName}>{topicName}</span>
-                    })()}
-                  </td>
-
-                  <td className="vocab-col-status">
-                    <div className="vocab-status-cell">
-                      {v.status === 'PUBLISHED' || v.status === 'ACTIVE' ? (
-                        <span className="badge-vocab-published">Đã xuất bản</span>
-                      ) : v.status === 'PENDING_REVIEW' ? (
-                        <span className="badge-vocab-pending">Chờ duyệt</span>
-                      ) : (
-                        <span className="badge-vocab-draft">Bản nháp</span>
-                      )}
-                      {v.playable === false && (
-                        <span className="badge-vocab-unplayable" title={`Mini-game chưa chơi được từ này. Thiếu: ${missingForGamesText(v)}`}>
-                          <AlertCircle size={11} />
-                          Thiếu dữ liệu chơi
-                        </span>
-                      )}
-                    </div>
-                  </td>
-
-                  {canManage && (
-                    <td className="vocab-col-actions">
-                      <div className="users-row-actions">
-                        <button
-                          type="button"
-                          className="users-action-icon-btn"
-                          title="Chỉnh sửa từ vựng"
-                          onClick={() => openEditModal(v)}
-                        >
-                          <Edit3 size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="users-action-icon-btn danger"
-                          title="Xóa từ vựng"
-                          onClick={() => setDeletingVocab(v)}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))
+      <section className="sm-card sm-list-card">
+        <div className="sm-list-toolbar">
+          <div className="sm-toolbar-filters">
+            <label className="sm-search-wrap">
+              <Search size={15} />
+              <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Tìm theo từ hoặc nghĩa..." aria-label="Tìm kiếm từ vựng" />
+            </label>
+            <select className="cm-select vocab-topic-select" value={selectedTopicId ?? ''} aria-label="Lọc theo chủ đề" onChange={event => { setSelectedTopicId(event.target.value ? Number(event.target.value) : undefined); setPage(0) }}>
+              <option value="">Tất cả chủ đề</option>
+              {topics.map(t => <option key={t.id} value={t.id} title={`${t.nameEn} (${t.nameVi})`}>{t.nameEn}</option>)}
+            </select>
+            <select className="cm-select" value={selectedCefr} aria-label="Lọc theo trình độ" onChange={event => { setSelectedCefr(event.target.value as CefrLevel | 'ALL'); setPage(0) }}>
+              <option value="ALL">Tất cả trình độ</option>
+              {(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as CefrLevel[]).map(level => <option key={level} value={level}>CEFR {level}</option>)}
+            </select>
+            <select className="cm-select" value={selectedStatus} aria-label="Lọc theo trạng thái" onChange={event => { setSelectedStatus(event.target.value as VocabularyStatus | 'ALL'); setPage(0) }}>
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="PUBLISHED">Đã xuất bản</option>
+              <option value="PENDING_REVIEW">Chờ duyệt</option>
+              <option value="DRAFT">Bản nháp</option>
+            </select>
+          </div>
+          <div className="sm-list-actions">
+            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới danh sách từ vựng" disabled={loading} onClick={() => void loadVocabularies()}>
+              <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
+            </Button>
+            {canManage && (
+              <>
+                <Button variant="secondary" icon={<Sparkles size={16} />} onClick={openAiModal}>Sinh bằng AI</Button>
+                <Button variant="primary" icon={<Plus size={16} />} onClick={openCreateModal}>Thêm từ vựng</Button>
+              </>
             )}
-          </tbody>
-        </table>
-      </ScrollArea>
+          </div>
+        </div>
 
-      {/* Pagination */}
-      <Pagination
-        page={page}
-        size={size}
-        totalPages={totalPages}
-        totalElements={totalElements}
-        itemName="từ vựng"
-        loading={loading}
-        onPageChange={(p) => setPage(p)}
-        onSizeChange={(s) => {
-          setSize(s)
-          setPage(0)
-        }}
-      />
+        <ScrollArea direction="horizontal" className="sm-table-wrap">
+          <table className="sm-table sm-student-table">
+            <thead>
+              <tr>
+                <th>Từ vựng & phát âm</th>
+                <th>Trình độ</th>
+                <th>Ảnh</th>
+                <th>Nghĩa tiếng Việt</th>
+                <th>Chủ đề</th>
+                <th className="sm-col-status">Trạng thái</th>
+                {canManage && <th className="sm-col-actions">Thao tác</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? Array.from({ length: 5 }, (_, index) => (
+                <tr key={index} className="cm-skeleton-row">
+                  <td><span className="cm-sk cm-sk-text" /></td><td><span className="cm-sk cm-sk-badge" /></td>
+                  <td><span className="cm-sk cm-sk-code" /></td><td><span className="cm-sk cm-sk-text" /></td>
+                  <td><span className="cm-sk cm-sk-teacher" /></td><td><span className="cm-sk cm-sk-badge" /></td>
+                  {canManage && <td><span className="cm-sk cm-sk-actions" /></td>}
+                </tr>
+              )) : vocabularies.length === 0 ? (
+                <tr><td colSpan={canManage ? 7 : 6}><div className="sm-empty"><BookMarked size={32} />
+                  <strong>{filtersActive ? 'Không có từ vựng phù hợp' : 'Chưa có từ vựng nào'}</strong>
+                  <span>{filtersActive ? 'Thử đổi từ khóa hoặc bộ lọc.' : canManage ? 'Bấm "Thêm từ vựng" hoặc "Sinh bằng AI" để tạo từ đầu tiên.' : 'Chưa có từ vựng nào trong hệ thống.'}</span>
+                </div></td></tr>
+              ) : vocabularies.map(v => {
+                const topicName = v.topic?.nameEn || v.topicName || topics.find(t => t.id === (v.topic?.id || v.topicId))?.nameEn || 'Chưa phân loại'
+                const published = v.status === 'PUBLISHED' || v.status === 'ACTIVE'
+                return (
+                  <tr key={v.id} className={`sm-row${published ? '' : ' sm-row--inactive'}`}>
+                    <td>
+                      <div className="vocab-word-cell">
+                        <div className="vocab-word-row">
+                          <span className="vocab-word-text" title={v.word}>{v.word}</span>
+                          <div className="vocab-audio-inline">
+                            <button type="button" className="vocab-audio-mini vocab-audio-mini--us" onClick={() => playAudio(v.audioUsUrl)} title="Phát âm US"><Volume2 size={11} /></button>
+                            {v.audioUkUrl && (
+                              <button type="button" className="vocab-audio-mini vocab-audio-mini--uk" onClick={() => playAudio(v.audioUkUrl)} title="Phát âm UK"><Volume2 size={11} /></button>
+                            )}
+                          </div>
+                        </div>
+                        <span className="vocab-word-ipa">{v.ipaTranscription || '—'}</span>
+                      </div>
+                    </td>
+                    <td>{v.cefrLevel ? <span className="cm-level">{v.cefrLevel}</span> : <span className="cm-level cm-level--none">—</span>}</td>
+                    <td>
+                      <VocabThumbnail imageUrl={v.imageUrl} word={v.word} onClick={() => v.imageUrl && setLightboxImageUrl(v.imageUrl)} />
+                    </td>
+                    <td><span className="vocab-def-truncate" title={v.definitionVi}>{v.definitionVi}</span></td>
+                    <td><span className="vocab-topic-name" title={topicName}>{topicName}</span></td>
+                    <td>
+                      <div className="vocab-status-cell">
+                        <span className={`sm-status ${published ? 'sm-status--active' : v.status === 'PENDING_REVIEW' ? 'sm-status--pending' : 'sm-status--inactive'}`}>
+                          <i aria-hidden="true" />{published ? 'Đã xuất bản' : v.status === 'PENDING_REVIEW' ? 'Chờ duyệt' : 'Bản nháp'}
+                        </span>
+                        {v.playable === false && (
+                          <span className="badge-vocab-unplayable" title={`Mini-game chưa chơi được từ này. Thiếu: ${missingForGamesText(v)}`}>
+                            <AlertCircle size={11} />
+                            Thiếu dữ liệu chơi
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    {canManage && (
+                      <td>
+                        <div className="sm-actions-wrap">
+                          <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa từ vựng" aria-label="Chỉnh sửa từ vựng" onClick={() => openEditModal(v)}><Pencil size={15} /></Button>
+                          <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa từ vựng" aria-label="Xóa từ vựng" onClick={() => setDeletingVocab(v)}><Trash2 size={15} /></Button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </ScrollArea>
 
-      {/* Modal AI Magic Generator */}
+        {totalElements > 0 && (
+          <Pagination page={page} size={size} totalPages={totalPages} totalElements={totalElements} itemName="từ vựng" loading={loading} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+        )}
+      </section>
+
+      {/* Modal sinh từ vựng bằng AI */}
       {isAiModalOpen && (
-        <div className="tm-overlay" role="dialog" aria-modal="true">
-          <div className="tm-modal tm-modal-lg">
+        <div className="tm-overlay" role="dialog" aria-modal="true" aria-labelledby="ai-vocab-title">
+          <div className="tm-modal tm-modal-lg ai-vocab-modal">
             <div className="tm-modal-header">
               <div className="tm-modal-title-row">
-                <span className="ai-modal-badge">
-                  <Sparkles size={14} /> Gemini 1.5 Flash + Azure TTS
-                </span>
-                <h2 className="tm-modal-title">Sinh dữ liệu từ vựng bằng AI</h2>
+                <span className="ai-modal-badge"><Sparkles size={14} /> Gemini · Pollinations · ElevenLabs</span>
+                <h2 id="ai-vocab-title" className="tm-modal-title">{aiGeneratedResult ? 'Từ vựng AI vừa tạo' : 'Sinh từ vựng bằng AI'}</h2>
               </div>
-              <button
-                type="button"
-                className="tm-icon-btn"
-                onClick={() => setIsAiModalOpen(false)}
-                disabled={isGeneratingAi}
-              >
+              <button type="button" className="tm-icon-btn" aria-label="Đóng" onClick={closeAiModal} disabled={isGeneratingAi}>
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleGenerateAi}>
-              <div className="tm-modal-body">
-                <p className="tm-modal-desc">
-                  Chỉ cần nhập từ tiếng Anh, chọn chủ đề và cấp độ CEFR mong muốn. Hệ thống AI Backend sẽ tự động:
-                  dịch nghĩa, sinh phiên âm IPA, tạo câu ví dụ, tạo âm thanh chuẩn bản ngữ (Azure TTS) và tạo hình ảnh minh họa bằng AI.
-                </p>
-
-                <div className="modal-form-grid">
-                  <div className="modal-form-group">
-                    <label className="modal-form-label">Từ tiếng Anh cần tạo *</label>
-                    <input
-                      type="text"
-                      className="modal-form-input"
-                      placeholder="Ví dụ: resilient, innovative, dilemma..."
-                      value={aiWord}
-                      onChange={(e) => setAiWord(e.target.value)}
-                      required
-                      disabled={isGeneratingAi}
-                    />
-                  </div>
-
-                  <div className="modal-form-group">
-                    <label className="modal-form-label">Chủ đề (Topic) *</label>
-                    <select
-                      className="modal-form-select"
-                      value={aiTopicId}
-                      onChange={(e) => setAiTopicId(Number(e.target.value))}
-                      disabled={isGeneratingAi}
-                    >
-                      {topics.map(t => (
-                        <option key={t.id} value={t.id}>{t.nameEn} ({t.nameVi})</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="modal-form-group full-width">
-                    <label className="modal-form-label">Cấp độ mục tiêu (CEFR Level) *</label>
-                    <select
-                      className="modal-form-select"
-                      value={aiCefr}
-                      onChange={(e) => setAiCefr(e.target.value as CefrLevel)}
-                      disabled={isGeneratingAi}
-                    >
-                      <option value="A1">A1 - Căn bản, người mới</option>
-                      <option value="A2">A2 - Tiền trung cấp</option>
-                      <option value="B1">B1 - Trung cấp</option>
-                      <option value="B2">B2 - Trên trung cấp</option>
-                      <option value="C1">C1 - Cao cấp</option>
-                      <option value="C2">C2 - Thành thạo như người bản xứ</option>
-                    </select>
-                  </div>
+            {aiGeneratedResult ? (
+              <>
+                <div className="tm-modal-body ai-vocab-body">
+                  <p className="ai-vr-saved">Đã lưu vào kho ở trạng thái <strong>Bản nháp</strong>: học viên chưa thấy từ này cho tới khi bạn xuất bản.</p>
+                  <AiVocabularyResult vocabulary={aiGeneratedResult} topics={topics} onPlay={playAudio} />
                 </div>
+                <div className="modal-actions">
+                  <Button type="button" variant="secondary" onClick={closeAiModal}>Đóng</Button>
+                  <Button type="button" variant="outline" icon={<Sparkles size={15} />} onClick={() => { setAiGeneratedResult(null); setAiWord('') }}>Sinh từ khác</Button>
+                  <Button type="button" variant="primary" icon={<Pencil size={15} />} onClick={() => { const created = aiGeneratedResult; closeAiModal(); openEditModal(created) }}>Chỉnh sửa & xuất bản</Button>
+                </div>
+              </>
+            ) : (
+              <form onSubmit={handleGenerateAi}>
+                <div className="tm-modal-body ai-vocab-body">
+                  <p className="tm-modal-desc">
+                    Nhập một từ tiếng Anh, chọn chủ đề và trình độ. AI tạo phiên âm IPA, nghĩa tiếng Việt, ghi chú cách dùng,
+                    câu ví dụ, cụm từ đi kèm, hội thoại mẫu, ảnh minh họa và audio phát âm, rồi lưu thành bản nháp để bạn duyệt.
+                  </p>
 
-                {/* Trạng thái sinh AI */}
-                {isGeneratingAi && (
-                  <div className="ai-loading-indicator">
-                    <Sparkles size={32} className="ai-spin-icon" />
-                    <strong>AI đang phân tích và sinh từ vựng đa phương tiện...</strong>
-                    <span className="profile-form-hint">Đang chạy song song: Phân tích ngữ nghĩa + Sinh phát âm + Vẽ ảnh minh họa</span>
-                  </div>
-                )}
-
-                {/* Kết quả sau khi AI tạo xong */}
-                {aiGeneratedResult && !isGeneratingAi && (
-                  <div className="ai-generation-box">
-                    <div className="ai-result-preview">
-                      <div className="ai-result-header">
-                        <span className="ai-result-word">{aiGeneratedResult.word}</span>
-                        <span className="vocab-word-ipa">{aiGeneratedResult.ipaTranscription}</span>
-                        <span className={`badge-cefr badge-cefr-${String(aiGeneratedResult.cefrLevel).toLowerCase()}`}>
-                          {aiGeneratedResult.cefrLevel}
-                        </span>
-                      </div>
-
-                      <div className="ai-result-grid">
-                        <div className="ai-result-image-box">
-                          {aiGeneratedResult.imageUrl ? (
-                            <img src={optimizedImageUrl(aiGeneratedResult.imageUrl, 'card')} alt={aiGeneratedResult.word} className="ai-result-image" decoding="async" />
-                          ) : (
-                            <ImageIcon size={32} />
-                          )}
-                        </div>
-
-                        <div className="ai-result-content">
-                          <strong>Nghĩa tiếng Việt: {aiGeneratedResult.definitionVi}</strong>
-                          <p>{aiGeneratedResult.nuanceNote}</p>
-                          {aiGeneratedResult.audioUsUrl && (
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              onClick={() => playAudio(aiGeneratedResult.audioUsUrl)}
-                            >
-                              <Volume2 size={14} />
-                              <span>Nghe thử phát âm AI vừa tạo</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
+                  <div className="modal-form-grid">
+                    <div className="modal-form-group">
+                      <label className="modal-form-label" htmlFor="ai-word">Từ tiếng Anh *</label>
+                      <input id="ai-word" type="text" className="modal-form-input" placeholder="Ví dụ: resilient, innovative, dilemma..."
+                        value={aiWord} onChange={(e) => setAiWord(e.target.value)} required disabled={isGeneratingAi} autoFocus />
+                    </div>
+                    <div className="modal-form-group">
+                      <label className="modal-form-label" htmlFor="ai-topic">Chủ đề *</label>
+                      <select id="ai-topic" className="modal-form-select" value={aiTopicId} onChange={(e) => setAiTopicId(Number(e.target.value))} disabled={isGeneratingAi}>
+                        {topics.map(t => <option key={t.id} value={t.id}>{t.nameEn} ({t.nameVi})</option>)}
+                      </select>
+                    </div>
+                    <div className="modal-form-group full-width">
+                      <label className="modal-form-label" htmlFor="ai-cefr">Trình độ (CEFR) *</label>
+                      <select id="ai-cefr" className="modal-form-select" value={aiCefr} onChange={(e) => setAiCefr(e.target.value as CefrLevel)} disabled={isGeneratingAi}>
+                        <option value="A1">A1 · Mới bắt đầu</option>
+                        <option value="A2">A2 · Sơ cấp</option>
+                        <option value="B1">B1 · Trung cấp</option>
+                        <option value="B2">B2 · Trung cao cấp</option>
+                        <option value="C1">C1 · Cao cấp</option>
+                        <option value="C2">C2 · Thành thạo</option>
+                      </select>
                     </div>
                   </div>
-                )}
-              </div>
 
-              <div className="modal-actions">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setIsAiModalOpen(false)}
-                  disabled={isGeneratingAi}
-                >
-                  Đóng
-                </Button>
+                  {isGeneratingAi && (
+                    <div className="ai-loading-indicator">
+                      <Sparkles size={32} className="ai-spin-icon" />
+                      <strong>AI đang tạo từ "{aiWord.trim()}"…</strong>
+                      <span className="profile-form-hint">Chạy song song: nội dung (Gemini) · ảnh minh họa (Pollinations) · audio (ElevenLabs). Thường mất 10–40 giây.</span>
+                    </div>
+                  )}
+                  {aiError && !isGeneratingAi && <div className="cc-modal-error" role="alert">{aiError}</div>}
+                </div>
 
-                <Button
-                  type="submit"
-                  variant="primary"
-                  className="vocab-btn-ai"
-                  loading={isGeneratingAi}
-                  loadingText="Đang tạo..."
-                  disabled={!aiWord.trim()}
-                  icon={<Sparkles size={15} />}
-                >
-                  Bắt đầu sinh với AI
-                </Button>
-              </div>
-            </form>
+                <div className="modal-actions">
+                  <Button type="button" variant="secondary" onClick={closeAiModal} disabled={isGeneratingAi}>Đóng</Button>
+                  <Button type="submit" variant="primary" className="vocab-btn-ai" loading={isGeneratingAi} loadingText="Đang tạo..." disabled={!aiWord.trim()} icon={<Sparkles size={15} />}>
+                    Sinh với AI
+                  </Button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

@@ -1,3 +1,5 @@
+import type { SkillExerciseResult } from './skillExerciseTypes'
+
 export type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
 
 export interface UserProfile {
@@ -326,7 +328,7 @@ export interface AutoGenerateIpaMediaResponse {
 // ==========================================
 // Assignment, Speaking & Notifications
 // ==========================================
-export type ModuleType = 'PRONUNCIATION' | 'VOCABULARY' | 'SPEAKING'
+export type ModuleType = 'PRONUNCIATION' | 'VOCABULARY' | 'SPEAKING' | 'READING' | 'LISTENING' | 'GRAMMAR'
 export type AssignmentSubmissionStatus = 'SUBMITTED' | 'LATE' | 'GRADED'
 
 export type AssignmentSubmissionStats = {
@@ -440,6 +442,8 @@ export type SubmissionResult = {
   durationSeconds?: number | null
   xpEarned?: number | null
   vocabularySnapshot?: VocabularySnapshot | null
+  /** READING, LISTENING, GRAMMAR: the graded attempt, question by question */
+  skillExerciseResult?: SkillExerciseResult | null
 }
 
 export type AssignmentSubmissionDetail = { submission: AssignmentSubmission; result?: SubmissionResult | null }

@@ -147,3 +147,78 @@ export type SkillExerciseFilters = {
   size?: number
   sort?: string
 }
+
+/** A published exercise a teacher can assign (GET /teacher/skill-exercises). */
+export type SkillExerciseCatalogItem = {
+  id: number
+  skill: PracticeSkill
+  cefrLevel: CefrLevel
+  title: string
+  topicId?: number | null
+  topicName?: string | null
+  grammarPointId?: number | null
+  grammarPointName?: string | null
+  estimatedMinutes: number
+  audioDurationSeconds?: number | null
+}
+
+/** One graded question of a submitted attempt. */
+export type SkillExerciseItemResult = {
+  id: number
+  position: number
+  itemType: ExerciseItemType
+  prompt: Record<string, unknown>
+  options?: SkillExerciseOption[] | null
+  /** null when left blank */
+  answer?: string | null
+  correct: boolean
+  expectedAnswer: string
+  explanationVi?: string | null
+}
+
+/** A submitted attempt: score, every question graded, and the transcript of a listening exercise. */
+export type SkillExerciseResult = {
+  attemptId: number
+  attemptNo: number
+  exerciseId: number
+  skill: PracticeSkill
+  cefrLevel: CefrLevel
+  title: string
+  score: number
+  correctCount: number
+  totalCount: number
+  durationSeconds?: number | null
+  listenCount?: number | null
+  startedAt: string
+  submittedAt: string
+  passage?: string | null
+  transcript?: string | null
+  audioUrl?: string | null
+  items: SkillExerciseItemResult[]
+}
+
+/** One submitted attempt in a student's history. */
+export type SkillExerciseAttemptSummary = {
+  attemptId: number
+  attemptNo: number
+  exerciseId: number
+  skill: PracticeSkill
+  cefrLevel: CefrLevel
+  title: string
+  score: number
+  correctCount: number
+  totalCount: number
+  durationSeconds?: number | null
+  submittedAt: string
+}
+
+/** A student's practice in one skill, for the teacher. */
+export type StudentSkillPracticeSkill = {
+  skill: PracticeSkill
+  attemptCount: number
+  exerciseCount: number
+  averageScore?: number | null
+  lastSubmittedAt?: string | null
+}
+
+export type StudentSkillPractice = { skills: StudentSkillPracticeSkill[] }

@@ -1552,3 +1552,5 @@
     width: 100%;
   }
 }
+/* Topic list: the icon image takes the place of the initials tile used by the course list. */
+.tm-topic-tile-img { padding: 0; object-fit: cover; background: #f1f5f9; }

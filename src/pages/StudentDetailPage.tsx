@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BookOpen, CalendarDays, ClipboardList, Clock, Flame, GraduationCap, LayoutDashboard, Mail, Map as MapIcon, Mic, PenLine, Pencil, Phone, UserMinus, Volume2 } from 'lucide-react'
+import { BookOpen, BookOpenText, CalendarDays, ClipboardList, Clock, Flame, GraduationCap, LayoutDashboard, Mail, Map as MapIcon, Mic, PenLine, Pencil, Phone, UserMinus, Volume2 } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -11,6 +11,7 @@ import EditStudentStatusModal from '../components/students/EditStudentStatusModa
 import StudentStatusBadge from '../components/students/StudentStatusBadge'
 import StudentActivityCard from '../components/students/StudentActivityCard'
 import StudentPronunciationTab from '../components/students/StudentPronunciationTab'
+import StudentSkillPracticeTab from '../components/students/StudentSkillPracticeTab'
 import StudentSpeakingTab from '../components/students/StudentSpeakingTab'
 import StudentVocabularyTab from '../components/students/StudentVocabularyTab'
 import { LevelCard, RoadmapCard, StudyTimeCard } from '../components/students/StudentProgressCards'
@@ -20,13 +21,14 @@ import type { Assignment, Course, CourseStudentDetail, CourseStudentStatus, Prog
 import { formatScore, getDeadlineState, moduleTypeLabels } from '../utils/assignment'
 import { formatDate, formatDateTime, formatNumber } from '../utils/format'
 
-type Tab = 'overview' | 'vocabulary' | 'pronunciation' | 'speaking' | 'assignments' | 'roadmap'
+type Tab = 'overview' | 'vocabulary' | 'pronunciation' | 'speaking' | 'skills' | 'assignments' | 'roadmap'
 
 const TABS: { key: Tab; label: string; icon: JSX.Element }[] = [
   { key: 'overview', label: 'Tổng quan', icon: <LayoutDashboard size={15} /> },
   { key: 'vocabulary', label: 'Từ vựng', icon: <BookOpen size={15} /> },
   { key: 'pronunciation', label: 'Phát âm', icon: <Volume2 size={15} /> },
   { key: 'speaking', label: 'Luyện nói', icon: <Mic size={15} /> },
+  { key: 'skills', label: 'Bài luyện kỹ năng', icon: <BookOpenText size={15} /> },
   { key: 'assignments', label: 'Bài tập', icon: <ClipboardList size={15} /> },
   { key: 'roadmap', label: 'Trình độ & lộ trình', icon: <MapIcon size={15} /> },
 ]
@@ -221,6 +223,7 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
       {tab === 'vocabulary' && <StudentVocabularyTab studentId={studentId} />}
       {tab === 'pronunciation' && <StudentPronunciationTab studentId={studentId} />}
       {tab === 'speaking' && <StudentSpeakingTab studentId={studentId} />}
+      {tab === 'skills' && <StudentSkillPracticeTab studentId={studentId} />}
       {tab === 'assignments' && (
         <div className="sd-tab-body">
           <section className="cc-form-card sd-card sd-card--flush">

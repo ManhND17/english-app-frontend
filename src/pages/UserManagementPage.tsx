@@ -1,9 +1,10 @@
 import { FormEvent, memo, useCallback, useEffect, useState } from 'react'
-import { AlertCircle, CheckCircle, CheckCircle2, Edit3, Lock, Plus, RefreshCw, Search, Shield, Trash2, Unlock, UserCheck, UserPlus, Users, X, XCircle } from 'lucide-react'
+import { GraduationCap, Lock, Pencil, RefreshCw, Search, Shield, Trash2, Unlock, UserCheck, UserPlus, Users, X } from 'lucide-react'
 import Button from '../components/common/Button'
 import Pagination from '../components/common/Pagination'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
-import NoticeBanner from '../components/common/NoticeBanner'
+import KpiCard from '../components/common/KpiCard'
+import MessageComponent from '../components/MessageComponent'
 import { adminService } from '../services/adminService'
 import type { Role, UserCreateParams, UserProfile, UserUpdateParams } from '../types'
 import { optimizedImageUrl } from '../utils/image'
@@ -13,74 +14,6 @@ import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 export interface UserManagementPageProps {
   canManage?: boolean
 }
-
-const mockUsers: UserProfile[] = [
-  {
-    id: 1,
-    email: 'admin@englishapp.com',
-    fullName: 'Quản trị viên Hệ thống',
-    phone: '0988111222',
-    role: 'ADMIN',
-    avatarUrl: null,
-    provider: 'LOCAL',
-    locale: 'vi',
-    isActive: true,
-    createdAt: '2026-08-01T08:00:00Z',
-    updatedAt: '2026-09-01T10:30:00Z',
-  },
-  {
-    id: 2,
-    email: 'teacher.sarah@englishapp.com',
-    fullName: 'Sarah Johnson (IELTS Trainer)',
-    phone: '0977333444',
-    role: 'TEACHER',
-    avatarUrl: null,
-    provider: 'LOCAL',
-    locale: 'en',
-    isActive: true,
-    createdAt: '2026-08-10T09:15:00Z',
-    updatedAt: '2026-09-05T14:20:00Z',
-  },
-  {
-    id: 3,
-    email: 'teacher.nam@englishapp.com',
-    fullName: 'Thầy Nguyễn Hải Nam',
-    phone: '0966555666',
-    role: 'TEACHER',
-    avatarUrl: null,
-    provider: 'LOCAL',
-    locale: 'vi',
-    isActive: true,
-    createdAt: '2026-08-15T11:00:00Z',
-    updatedAt: '2026-09-08T16:00:00Z',
-  },
-  {
-    id: 4,
-    email: 'student.mai@gmail.com',
-    fullName: 'Trần Tuyết Mai',
-    phone: '0912777888',
-    role: 'STUDENT',
-    avatarUrl: null,
-    provider: 'GOOGLE',
-    locale: 'vi',
-    isActive: true,
-    createdAt: '2026-08-20T14:00:00Z',
-    updatedAt: '2026-09-10T12:00:00Z',
-  },
-  {
-    id: 5,
-    email: 'student.quang@gmail.com',
-    fullName: 'Lê Minh Quang',
-    phone: '0909999000',
-    role: 'STUDENT',
-    avatarUrl: null,
-    provider: 'LOCAL',
-    locale: 'vi',
-    isActive: false,
-    createdAt: '2026-08-25T15:30:00Z',
-    updatedAt: '2026-09-12T09:00:00Z',
-  },
-]
 
 function UserManagementPage({ canManage = true }: UserManagementPageProps) {
   const [users, setUsers] = useState<UserProfile[]>([])
@@ -136,19 +69,11 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
       setUsers(res.content || [])
       setTotalPages(res.totalPages || 1)
       setTotalElements(res.totalElements || 0)
-    } catch {
-      // Fallback khi backend chưa bật
-      let filtered = [...mockUsers]
-      if (keyword.trim()) {
-        const kw = keyword.toLowerCase()
-        filtered = filtered.filter(u => u.fullName.toLowerCase().includes(kw) || u.email.toLowerCase().includes(kw))
-      }
-      if (roleFilter !== 'ALL') {
-        filtered = filtered.filter(u => u.role === roleFilter)
-      }
-      setUsers(filtered)
-      setTotalPages(1)
-      setTotalElements(filtered.length)
+    } catch (err) {
+      setUsers([])
+      setTotalPages(0)
+      setTotalElements(0)
+      setError(err instanceof Error ? err.message : 'Không tải được danh sách người dùng.')
     } finally {
       setLoading(false)
     }
@@ -159,12 +84,6 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
   }, [loadUsers])
 
   useDebouncedSearch(keywordInput, value => { setPage(0); setKeyword(value) })
-
-  function handleSearchSubmit(e: FormEvent) {
-    e.preventDefault()
-    setPage(0)
-    setKeyword(keywordInput)
-  }
 
   async function handleCreateUser(e: FormEvent) {
     e.preventDefault()
@@ -178,25 +97,7 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
       setCreateForm({ email: '', password: '', fullName: '', phone: '', role: 'TEACHER' })
       loadUsers()
     } catch (err) {
-      // Fallback mock tạo local
-      const newMock: UserProfile = {
-        id: Date.now(),
-        email: createForm.email,
-        fullName: createForm.fullName,
-        phone: createForm.phone || null,
-        role: createForm.role,
-        avatarUrl: null,
-        provider: 'LOCAL',
-        locale: 'vi',
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }
-      mockUsers.unshift(newMock)
-      setUsers(prev => [newMock, ...prev])
-      setNotice('Đã tạo tài khoản thành công (Local)')
-      setIsCreateOpen(false)
-      setCreateForm({ email: '', password: '', fullName: '', phone: '', role: 'TEACHER' })
+      setError(err instanceof Error ? err.message : 'Không tạo được người dùng.')
     } finally {
       setCreating(false)
     }
@@ -224,11 +125,8 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
       setNotice(`Cập nhật người dùng "${editForm.fullName}" thành công!`)
       setEditingUser(null)
       loadUsers()
-    } catch {
-      // Fallback mock update
-      setUsers(prev => prev.map(u => u.id === editingUser.id ? { ...u, ...editForm, fullName: editForm.fullName || u.fullName } : u))
-      setNotice('Đã cập nhật thông tin người dùng (Local)')
-      setEditingUser(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không cập nhật được người dùng.')
     } finally {
       setUpdating(false)
     }
@@ -246,9 +144,8 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
       }
       setNotice(`Đã ${willActive ? 'mở khóa' : 'khóa'} tài khoản ${user.fullName}`)
       loadUsers()
-    } catch {
-      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, isActive: willActive } : u))
-      setNotice(`Đã ${willActive ? 'mở khóa' : 'khóa'} tài khoản ${user.fullName} (Local)`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không đổi được trạng thái tài khoản.')
     }
   }
 
@@ -261,206 +158,124 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
       setNotice(`Đã xóa tài khoản ${deletingUser.fullName}`)
       setDeletingUser(null)
       loadUsers()
-    } catch {
-      setUsers(prev => prev.filter(u => u.id !== deletingUser.id))
-      setNotice(`Đã xóa tài khoản ${deletingUser.fullName} (Local)`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không xóa được tài khoản.')
       setDeletingUser(null)
     } finally {
       setDeleting(false)
     }
   }
 
+  const teacherCount = users.filter(user => user.role === 'TEACHER').length
+  const studentCount = users.filter(user => user.role === 'STUDENT').length
+  const lockedCount = users.filter(user => !user.isActive).length
+  const filtersActive = keyword.trim() !== '' || roleFilter !== 'ALL'
+
   return (
-    <div className="users-container">
-      <NoticeBanner type="success" message={notice} onDismiss={() => setNotice('')} />
-      <NoticeBanner type="error" message={error} onDismiss={() => setError('')} />
+    <div className="sm-page">
+      <MessageComponent type="error" message={error} onClose={() => setError('')} />
+      <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
-      {/* Toolbar */}
-      <div className="users-toolbar">
-        <form onSubmit={handleSearchSubmit} className="users-filter-group">
-          <div className="users-search-box">
-            <Search size={16} className="users-search-icon" />
-            <input
-              type="text"
-              className="users-search-input"
-              placeholder="Tìm kiếm theo tên hoặc email..."
-              value={keywordInput}
-              onChange={(e) => setKeywordInput(e.target.value)}
-            />
-          </div>
-
-          <select
-            className="users-select-filter"
-            value={roleFilter}
-            onChange={(e) => {
-              setRoleFilter(e.target.value as 'ALL' | Role)
-              setPage(0)
-            }}
-          >
-            <option value="ALL">Tất cả vai trò</option>
-            <option value="ADMIN">Quản trị viên (Admin)</option>
-            <option value="TEACHER">Giáo viên (Teacher)</option>
-            <option value="STUDENT">Học viên (Student)</option>
-          </select>
-        </form>
-
-        <div className="users-actions-group">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={loadUsers}
-            loading={loading}
-            icon={<RefreshCw size={14} />}
-            title="Làm mới danh sách"
-          >
-            Làm mới
-          </Button>
-
-          {canManage && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setIsCreateOpen(true)}
-              icon={<UserPlus size={15} />}
-            >
-              Thêm người dùng
-            </Button>
-          )}
-        </div>
+      <div className="sm-kpi-grid">
+        <KpiCard icon={<Users size={18} />} label="Tổng người dùng" value={String(totalElements)} sub={filtersActive ? 'Theo bộ lọc hiện tại' : 'Toàn hệ thống'} />
+        <KpiCard icon={<UserCheck size={18} />} label="Giáo viên" value={String(teacherCount)} sub="Trong danh sách đang hiển thị" />
+        <KpiCard icon={<GraduationCap size={18} />} label="Học viên" value={String(studentCount)} sub="Trong danh sách đang hiển thị" />
+        <KpiCard icon={<Lock size={18} />} label="Bị khóa" value={String(lockedCount)} sub="Trong danh sách đang hiển thị" />
       </div>
 
-      {/* Table */}
-      <ScrollArea direction="horizontal" className="users-table-wrapper">
-        <table className="users-table">
-          <thead>
-            <tr>
-              <th>Người dùng</th>
-              <th>Số điện thoại</th>
-              <th>Vai trò</th>
-              <th>Trạng thái</th>
-              <th>Ngày tạo</th>
-              {canManage && <th>Thao tác</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+      <section className="sm-card sm-list-card">
+        <div className="sm-list-toolbar">
+          <div className="sm-toolbar-filters">
+            <label className="sm-search-wrap">
+              <Search size={15} />
+              <input value={keywordInput} onChange={event => setKeywordInput(event.target.value)} placeholder="Tìm theo tên hoặc email..." aria-label="Tìm kiếm người dùng" />
+            </label>
+            <select className="cm-select" value={roleFilter} aria-label="Lọc theo vai trò" onChange={event => { setRoleFilter(event.target.value as 'ALL' | Role); setPage(0) }}>
+              <option value="ALL">Tất cả vai trò</option>
+              <option value="ADMIN">Quản trị viên</option>
+              <option value="TEACHER">Giáo viên</option>
+              <option value="STUDENT">Học viên</option>
+            </select>
+          </div>
+          <div className="sm-list-actions">
+            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới danh sách người dùng" disabled={loading} onClick={() => void loadUsers()}>
+              <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
+            </Button>
+            {canManage && <Button variant="primary" icon={<UserPlus size={16} />} onClick={() => setIsCreateOpen(true)}>Thêm người dùng</Button>}
+          </div>
+        </div>
+
+        <ScrollArea direction="horizontal" className="sm-table-wrap">
+          <table className="sm-table sm-student-table">
+            <thead>
               <tr>
-                <td colSpan={canManage ? 6 : 5} className="text-center">
-                  Đang tải danh sách người dùng...
-                </td>
+                <th>Người dùng</th>
+                <th>Số điện thoại</th>
+                <th>Vai trò</th>
+                <th>Ngày tạo</th>
+                <th className="sm-col-status">Trạng thái</th>
+                {canManage && <th className="sm-col-actions">Thao tác</th>}
               </tr>
-            ) : users.length === 0 ? (
-              <tr>
-                <td colSpan={canManage ? 6 : 5} className="text-center">
-                  Không tìm thấy người dùng nào phù hợp với bộ lọc.
-                </td>
-              </tr>
-            ) : (
-              users.map((user) => (
-                <tr key={user.id}>
+            </thead>
+            <tbody>
+              {loading ? Array.from({ length: 5 }, (_, index) => (
+                <tr key={index} className="cm-skeleton-row">
+                  <td><span className="cm-sk cm-sk-teacher" /></td><td><span className="cm-sk cm-sk-code" /></td>
+                  <td><span className="cm-sk cm-sk-badge" /></td><td><span className="cm-sk cm-sk-date" /></td>
+                  <td><span className="cm-sk cm-sk-badge" /></td>
+                  {canManage && <td><span className="cm-sk cm-sk-actions" /></td>}
+                </tr>
+              )) : users.length === 0 ? (
+                <tr><td colSpan={canManage ? 6 : 5}><div className="sm-empty"><Users size={32} />
+                  <strong>{filtersActive ? 'Không có người dùng phù hợp' : 'Chưa có người dùng nào'}</strong>
+                  <span>{filtersActive ? 'Thử đổi từ khóa hoặc bộ lọc.' : canManage ? 'Bấm "Thêm người dùng" để tạo tài khoản.' : 'Chưa có người dùng nào trong hệ thống.'}</span>
+                </div></td></tr>
+              ) : users.map(user => (
+                <tr key={user.id} className={`sm-row${user.isActive ? '' : ' sm-row--inactive'}`}>
                   <td>
-                    <div className="user-identity-cell">
-                      <div className="user-avatar-placeholder">
-                        {user.avatarUrl ? (
-                          <img src={optimizedImageUrl(user.avatarUrl, 'thumb')} alt={user.fullName} className="user-avatar-image" loading="lazy" decoding="async" />
-                        ) : (
-                          user.fullName.charAt(0).toUpperCase()
-                        )}
-                      </div>
-                      <div className="user-names-box">
-                        <span className="user-full-name">{user.fullName}</span>
-                        <span className="user-email-text">{user.email}</span>
-                      </div>
+                    <div className="sm-student-cell">
+                      {user.avatarUrl
+                        ? <img className="sm-avatar user-avatar-img" src={optimizedImageUrl(user.avatarUrl, 'thumb')} alt="" loading="lazy" decoding="async" />
+                        : <span className="sm-avatar" aria-hidden="true">{user.fullName.charAt(0).toUpperCase()}</span>}
+                      <span className="sm-student-meta">
+                        <strong title={user.fullName}>{user.fullName}</strong>
+                        <span title={user.email}>{user.email}</span>
+                      </span>
                     </div>
                   </td>
-
-                  <td>{user.phone || '—'}</td>
-
+                  <td className="sm-student-date">{user.phone || '—'}</td>
                   <td>
-                    {user.role === 'ADMIN' ? (
-                      <span className="badge-role-admin">
-                        <Shield size={12} /> Admin
-                      </span>
-                    ) : user.role === 'TEACHER' ? (
-                      <span className="badge-role-teacher">
-                        <UserCheck size={12} /> Giáo viên
-                      </span>
-                    ) : (
-                      <span className="badge-role-student">
-                        <Users size={12} /> Học viên
-                      </span>
-                    )}
+                    {user.role === 'ADMIN' ? <span className="badge-role-admin"><Shield size={12} /> Admin</span>
+                      : user.role === 'TEACHER' ? <span className="badge-role-teacher"><UserCheck size={12} /> Giáo viên</span>
+                      : <span className="badge-role-student"><Users size={12} /> Học viên</span>}
                   </td>
-
+                  <td className="sm-student-date">{user.createdAt ? new Date(user.createdAt).toLocaleDateString('vi-VN') : '—'}</td>
                   <td>
-                    {user.isActive ? (
-                      <span className="badge-status-active">
-                        <CheckCircle2 size={14} /> Hoạt động
-                      </span>
-                    ) : (
-                      <span className="badge-status-inactive">
-                        <XCircle size={14} /> Bị khóa
-                      </span>
-                    )}
+                    <span className={`sm-status ${user.isActive ? 'sm-status--active' : 'sm-status--inactive'}`}>
+                      <i aria-hidden="true" />{user.isActive ? 'Hoạt động' : 'Bị khóa'}
+                    </span>
                   </td>
-
-                  <td>
-                    {user.createdAt ? new Date(user.createdAt).toLocaleDateString('vi-VN') : '—'}
-                  </td>
-
                   {canManage && (
                     <td>
-                      <div className="users-row-actions">
-                        <button
-                          type="button"
-                          className="users-action-icon-btn"
-                          title="Chỉnh sửa thông tin"
-                          onClick={() => openEditModal(user)}
-                        >
-                          <Edit3 size={15} />
-                        </button>
-
-                        <button
-                          type="button"
-                          className="users-action-icon-btn"
-                          title={user.isActive ? 'Khóa tài khoản' : 'Kích hoạt tài khoản'}
-                          onClick={() => handleToggleActive(user)}
-                        >
+                      <div className="sm-actions-wrap">
+                        <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa thông tin" aria-label="Chỉnh sửa thông tin" onClick={() => openEditModal(user)}><Pencil size={15} /></Button>
+                        <Button variant="ghost" size="icon" className="app-btn--sm" title={user.isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản'} aria-label={user.isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản'} onClick={() => void handleToggleActive(user)}>
                           {user.isActive ? <Lock size={15} /> : <Unlock size={15} />}
-                        </button>
-
-                        <button
-                          type="button"
-                          className="users-action-icon-btn danger"
-                          title="Xóa tài khoản"
-                          onClick={() => setDeletingUser(user)}
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        </Button>
+                        <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa tài khoản" aria-label="Xóa tài khoản" onClick={() => setDeletingUser(user)}><Trash2 size={15} /></Button>
                       </div>
                     </td>
                   )}
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </ScrollArea>
+              ))}
+            </tbody>
+          </table>
+        </ScrollArea>
 
-      {/* Pagination */}
-      <Pagination
-        page={page}
-        size={size}
-        totalPages={totalPages}
-        totalElements={totalElements}
-        itemName="người dùng"
-        loading={loading}
-        onPageChange={(newPage) => setPage(newPage)}
-        onSizeChange={(newSize) => {
-          setSize(newSize)
-          setPage(0)
-        }}
-      />
+        {totalElements > 0 && (
+          <Pagination page={page} size={size} totalPages={totalPages} totalElements={totalElements} itemName="người dùng" loading={loading} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+        )}
+      </section>
 
       {/* Modal Thêm người dùng mới */}
       {isCreateOpen && (

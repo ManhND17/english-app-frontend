@@ -1,3 +1,4 @@
+import SkillExerciseResultView from '../skill-exercises/SkillExerciseResultView'
 import type { MinigameGameType, SubmissionResult, VocabularySnapshot } from '../../types'
 import { formatDateTime } from '../../utils/format'
 
@@ -11,6 +12,9 @@ const moduleLabels: Record<SubmissionResult['moduleType'], string> = {
   PRONUNCIATION: 'Phát âm',
   VOCABULARY: 'Từ vựng',
   SPEAKING: 'Luyện nói',
+  READING: 'Đọc',
+  LISTENING: 'Nghe',
+  GRAMMAR: 'Ngữ pháp',
 }
 
 const gameLabels: Record<MinigameGameType, string> = {
@@ -28,6 +32,14 @@ const minutes = (seconds?: number | null) => seconds ? `${Math.round(seconds / 6
 
 function metricsOf(result: SubmissionResult): Metric[] {
   const snapshot = result.vocabularySnapshot
+  const exercise = result.skillExerciseResult
+  // Graded by the server against the answer key, the same for the three skills.
+  const skillExercise = [
+    metric('Điểm tự chấm', outOf100(result.overallScore)),
+    metric('Số câu đúng', result.totalQuestions ? `${result.correctCount ?? 0}/${result.totalQuestions}` : null),
+    metric('Thời gian làm', minutes(result.durationSeconds)),
+    metric('Bài luyện', exercise ? `${exercise.title} · ${exercise.cefrLevel}` : null),
+  ]
   const byModule: Record<SubmissionResult['moduleType'], Array<Metric | null>> = {
     PRONUNCIATION: [
       metric('Điểm tổng', outOf100(result.overallScore)),
@@ -51,6 +63,9 @@ function metricsOf(result: SubmissionResult): Metric[] {
       metric('Thời gian', minutes(result.durationSeconds)),
       metric('XP nhận được', result.xpEarned),
     ],
+    READING: skillExercise,
+    LISTENING: [...skillExercise, metric('Số lần nghe', exercise?.listenCount)],
+    GRAMMAR: skillExercise,
   }
   return byModule[result.moduleType].filter((item): item is Metric => item !== null)
 }
@@ -107,6 +122,7 @@ export default function SubmissionResultSummary({ result }: SubmissionResultSumm
         ? <dl className="as-result-metrics">{metrics.map(metric => <div key={metric.label}><dt>{metric.label}</dt><dd>{metric.value}</dd></div>)}</dl>
         : <p className="as-result-note">Kết quả chưa có điểm đánh giá tự động.</p>}
       {snapshot && <SnapshotWords snapshot={snapshot} />}
+      {result.skillExerciseResult && <SkillExerciseResultView result={result.skillExerciseResult} />}
       {result.moduleType === 'VOCABULARY' && !snapshot && (
         <p className="as-result-note">Bài nộp trước khi bài tập từ vựng tính theo danh sách từ: kết quả là một lượt chơi.</p>
       )}

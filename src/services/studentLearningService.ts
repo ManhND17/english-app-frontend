@@ -1,4 +1,5 @@
 import { api } from '../lib/api'
+import type { PracticeSkill, SkillExerciseAttemptSummary, SkillExerciseResult, StudentSkillPractice } from '../skillExerciseTypes'
 import type { LearningStatus, PageResponse, SpeakingSessionReport, StudentPronunciation, StudentPronunciationPractice, StudentSpeakingSession, StudentVocabulary, StudentWord } from '../types'
 
 const base = (studentId: number) => `/teacher/students/${studentId}`
@@ -27,4 +28,15 @@ export const studentLearningService = {
 
   speakingSession: (studentId: number, sessionId: number) =>
     api<SpeakingSessionReport>(`${base(studentId)}/speaking-sessions/${sessionId}`),
+
+  skillPractice: (studentId: number) => api<StudentSkillPractice>(`${base(studentId)}/skill-exercises`),
+
+  skillAttempts: (studentId: number, params: { skill?: PracticeSkill; page?: number; size?: number } = {}) => {
+    const query = new URLSearchParams({ page: String(params.page ?? 0), size: String(params.size ?? 20) })
+    if (params.skill) query.set('skill', params.skill)
+    return api<PageResponse<SkillExerciseAttemptSummary>>(`${base(studentId)}/skill-exercises/attempts?${query}`)
+  },
+
+  skillAttempt: (studentId: number, attemptId: number) =>
+    api<SkillExerciseResult>(`${base(studentId)}/skill-exercises/attempts/${attemptId}`),
 }

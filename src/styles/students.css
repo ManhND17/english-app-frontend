@@ -663,6 +663,11 @@
   color: #64748b;
 }
 
+.sm-status--pending {
+  background: var(--warning-50);
+  color: var(--warning);
+}
+
 /* ── Student detail: info list, sections and stat tiles (student page, course page) ── */
 .sm-info-list {
   display: grid;
@@ -2468,6 +2473,7 @@
 .sd-rm-type--speaking { background: #fce7f3; color: #be185d; }
 .sd-rm-type--roadmap { background: #fef3c7; color: #b45309; }
 .sd-rm-type--assignment { background: #e0f2fe; color: #0369a1; }
+.sd-rm-type--skill_exercise { background: #ffedd5; color: #c2410c; }
 
 /* Day activity card: "Kế hoạch được đề xuất" (plan rows, same look as roadmap modules) then "Đã làm" */
 /* Both sections share one head layout: title, one count pill, then a muted figure on the right */
@@ -2512,6 +2518,18 @@
 
 /* Pronunciation tab */
 .sd-stats--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* Reading · listening · grammar tab: one clickable card per skill (one brand accent), then the attempts */
+.sd-stats--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sd-stats .sd-stat--button .sd-stat-bar { display: block; width: 100%; }
+.sd-row--clickable { cursor: pointer; }
+.sd-row--clickable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.sd-skill-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: var(--brand-50); color: var(--brand-600); font-size: 12px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 720px) {
+  .sd-stats--three { grid-template-columns: 1fr; }
+  .sd-stats--three .sd-stat:nth-child(n) { border-left: 0; }
+  .sd-stats--three .sd-stat:first-child { border-top: 0; }
+}
 .sd-stats .sd-stat-value--date { font-size: 22px; }
 .sd-score--low, .sd-stats .sd-stat-value.sd-score--low { color: #dc2626; }
 .sd-score--mid, .sd-stats .sd-stat-value.sd-score--mid { color: #d97706; }

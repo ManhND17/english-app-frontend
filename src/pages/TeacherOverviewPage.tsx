@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, BookOpenCheck, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, FileCheck, FileUp, GraduationCap, Hourglass, Mic, RefreshCw, Sparkles, TrendingUp, UploadCloud, UserPlus, Users, Volume2 } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, BookOpenCheck, BookOpenText, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, FileCheck, FileUp, GraduationCap, Headphones, Hourglass, Mic, RefreshCw, Sparkles, SpellCheck, TrendingUp, UploadCloud, UserPlus, Users, Volume2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import KpiCard from '../components/common/KpiCard'
@@ -26,6 +26,9 @@ const SKILL_ICONS: Record<ModuleType, JSX.Element> = {
   PRONUNCIATION: <Volume2 size={16} />,
   VOCABULARY: <BookOpenCheck size={16} />,
   SPEAKING: <Mic size={16} />,
+  READING: <BookOpenText size={16} />,
+  LISTENING: <Headphones size={16} />,
+  GRAMMAR: <SpellCheck size={16} />,
 }
 
 const ACTIVITY_META: Record<ActivityType, { icon: JSX.Element; verb: string }> = {
