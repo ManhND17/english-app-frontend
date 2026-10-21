@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BookOpenCheck, ClipboardList, FileCheck, Hourglass, Mic, Pencil, Plus, RefreshCw, Search, Trash2, TrendingUp, Users, Volume2 } from 'lucide-react'
+import { BookOpenCheck, BookOpenText, ClipboardList, FileCheck, Headphones, Hourglass, Mic, Pencil, Plus, RefreshCw, Search, SpellCheck, Trash2, TrendingUp, Users, Volume2 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -12,6 +12,8 @@ import DeadlineBadge from '../components/assignments/DeadlineBadge'
 import { assignmentService } from '../services/assignmentService'
 import { courseService } from '../services/courseService'
 import { learningTargetService } from '../services/learningTargetService'
+import { skillExerciseService } from '../services/skillExerciseService'
+import type { SkillExerciseCatalogItem } from '../skillExerciseTypes'
 import type { Assignment, AssignmentSummary, Course, ModuleType, SpeakingScenario, Topic } from '../types'
 import { describeAssignmentTarget, moduleTypeLabels } from '../utils/assignment'
 import ScrollArea from '../components/common/ScrollArea'
@@ -21,6 +23,9 @@ const MODULE_ICONS: Record<ModuleType, JSX.Element> = {
   VOCABULARY: <BookOpenCheck size={17} />,
   PRONUNCIATION: <Volume2 size={17} />,
   SPEAKING: <Mic size={17} />,
+  READING: <BookOpenText size={17} />,
+  LISTENING: <Headphones size={17} />,
+  GRAMMAR: <SpellCheck size={17} />,
 }
 
 export default function AssignmentManagementPage() {
@@ -33,6 +38,7 @@ export default function AssignmentManagementPage() {
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [topics, setTopics] = useState<Topic[]>([])
   const [scenarios, setScenarios] = useState<SpeakingScenario[]>([])
+  const [exercises, setExercises] = useState<SkillExerciseCatalogItem[]>([])
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
@@ -59,9 +65,11 @@ export default function AssignmentManagementPage() {
         setLoading(false)
       }
     })()
-    void Promise.allSettled([learningTargetService.listTopics(), learningTargetService.listScenarios()]).then(([topicResult, scenarioResult]) => {
+    void Promise.allSettled([learningTargetService.listTopics(), learningTargetService.listScenarios(),
+      skillExerciseService.catalog()]).then(([topicResult, scenarioResult, exerciseResult]) => {
       if (topicResult.status === 'fulfilled') setTopics(topicResult.value)
       if (scenarioResult.status === 'fulfilled') setScenarios(scenarioResult.value)
+      if (exerciseResult.status === 'fulfilled') setExercises(exerciseResult.value.content || [])
     })
   }, [])
 
@@ -189,7 +197,7 @@ export default function AssignmentManagementPage() {
                 const percent = stats && stats.activeStudents > 0 ? Math.min(100, Math.round(stats.submittedCount / stats.activeStudents * 100)) : 0
                 const pending = stats ? Math.max(0, stats.submittedCount - stats.gradedCount) : 0
                 const hasSubmissions = (stats?.submittedCount ?? 0) > 0
-                const target = describeAssignmentTarget(assignment, topics, scenarios)
+                const target = describeAssignmentTarget(assignment, topics, scenarios, exercises)
                 return (
                   <tr key={assignment.id} className="sm-row">
                     <td>

@@ -265,3 +265,30 @@
   .se-match-preview { grid-template-columns: 1fr; }
   .se-audio-editor > div:last-child { align-items: stretch; flex-direction: column; }
 }
+
+/* Graded attempt (components/skill-exercises/SkillExerciseResultView.tsx): teacher grading and student profile */
+.sr-result { display: flex; flex-direction: column; gap: 12px; }
+.sr-audio { width: 100%; }
+.sr-text { border: 1px solid var(--border); border-radius: var(--radius); background: #fbfdff; }
+.sr-text summary { padding: 10px 13px; color: #334155; font-size: 13px; font-weight: 700; cursor: pointer; }
+.sr-text p { margin: 0; padding: 0 13px 12px; color: #334155; font-size: 13.5px; line-height: 1.6; white-space: pre-line; }
+.sr-items { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sr-item { padding: 11px 13px; border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); background: var(--surface); }
+.sr-item--correct { border-left-color: var(--ok); }
+.sr-item--wrong { border-left-color: var(--danger); }
+.sr-item-head { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+.sr-item-head strong { color: var(--text); font-size: 13px; }
+.sr-item--correct .sr-item-head svg { color: var(--ok); }
+.sr-item--wrong .sr-item-head svg { color: var(--danger); }
+.sr-item-prompt { margin: 6px 0 8px; color: var(--text); font-size: 13.5px; line-height: 1.5; }
+.sr-match { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
+.sr-match ul { margin: 0; padding: 0; list-style: none; font-size: 12.5px; color: #334155; }
+.sr-match li { padding: 2px 0; }
+.sr-item-answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 0; }
+.sr-item-answers dt { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.sr-item-answers dd { margin: 2px 0 0; color: var(--text); font-size: 13px; font-weight: 600; }
+.sr-item-answers .sr-blank { color: var(--muted); font-style: italic; font-weight: 500; }
+.sr-item-explanation { margin: 8px 0 0; padding: 7px 10px; border-radius: var(--radius-sm); background: #f8fafc; color: #475569; font-size: 12.5px; line-height: 1.5; }
+@media (max-width: 720px) {
+  .sr-match, .sr-item-answers { grid-template-columns: 1fr; }
+}

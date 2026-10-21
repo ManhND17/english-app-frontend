@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Activity, BookOpen, ChevronLeft, ChevronRight, ClipboardCheck, ClipboardList, Flag, Gamepad2, GraduationCap, Layers, Map as MapIcon, Mic, Send, Volume2 } from 'lucide-react'
+import { Activity, BookOpen, BookOpenText, ChevronLeft, ChevronRight, ClipboardCheck, ClipboardList, Flag, Gamepad2, GraduationCap, Layers, Map as MapIcon, Mic, Send, Volume2 } from 'lucide-react'
 import DatePicker from '../common/DatePicker'
 import { courseService } from '../../services/courseService'
 import type { StudentActivity } from '../../types'
@@ -10,6 +10,7 @@ const ACTIVITY_TYPES: Record<string, { label: string; icon: JSX.Element }> = {
   VOCAB_ROUND_COMPLETED: { label: 'Chơi mini-game', icon: <Gamepad2 size={14} /> },
   PRONUNCIATION_PRACTICED: { label: 'Luyện phát âm', icon: <Volume2 size={14} /> },
   SPEAKING_SESSION_EVALUATED: { label: 'Luyện nói với AI', icon: <Mic size={14} /> },
+  SKILL_EXERCISE_COMPLETED: { label: 'Làm bài luyện kỹ năng', icon: <BookOpenText size={14} /> },
   ASSIGNMENT_SUBMITTED: { label: 'Nộp bài tập', icon: <Send size={14} /> },
   ASSIGNMENT_GRADED: { label: 'Bài tập được chấm', icon: <ClipboardCheck size={14} /> },
   PLACEMENT_COMPLETED: { label: 'Làm bài kiểm tra đầu vào', icon: <GraduationCap size={14} /> },
@@ -25,6 +26,7 @@ const PLAN_TYPES: Record<string, { label: string; className: string; icon: JSX.E
   PRONUNCIATION: { label: 'Phát âm', className: 'ipa_pronunciation', icon: <Volume2 size={14} /> },
   SPEAKING: { label: 'Luyện nói', className: 'speaking', icon: <Mic size={14} /> },
   ASSIGNMENT: { label: 'Bài tập', className: 'assignment', icon: <ClipboardList size={14} /> },
+  SKILL_EXERCISE: { label: 'Bài luyện kỹ năng', className: 'skill_exercise', icon: <BookOpenText size={14} /> },
 }
 const PLAN_REASONS: Record<string, string> = {
   SRS_DUE: 'Từ đến hạn ôn',
