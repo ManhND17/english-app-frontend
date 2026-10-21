@@ -11,18 +11,8 @@ import { topicService } from '../services/topicService'
 import type { CefrLevel, Topic, Vocabulary, VocabularyPayload, VocabularyStatus } from '../types'
 import { optimizedImageUrl } from '../utils/image'
 import ScrollArea from '../components/common/ScrollArea'
-import AiVocabularyResult from '../components/vocabulary/AiVocabularyResult'
+import VocabularyDetailView, { missingForGamesText } from '../components/vocabulary/VocabularyDetailView'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
-
-const MISSING_FOR_GAMES_LABELS: Record<string, string> = {
-  DEFINITION_VI: 'nghĩa tiếng Việt',
-  AUDIO: 'audio phát âm',
-  EXAMPLE_SENTENCE: 'câu ví dụ chứa từ',
-}
-
-function missingForGamesText(v: Vocabulary) {
-  return (v.missingForGames ?? []).map(key => MISSING_FOR_GAMES_LABELS[key] ?? key).join(', ')
-}
 
 export interface VocabularyManagementPageProps {
   canManage?: boolean
@@ -146,6 +136,10 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
   const [aiGeneratedResult, setAiGeneratedResult] = useState<Vocabulary | null>(null)
   const [aiError, setAiError] = useState('')
 
+  // Xem chi tiết một từ (chỉ đọc)
+  const [viewingVocab, setViewingVocab] = useState<Vocabulary | null>(null)
+  const [viewLoading, setViewLoading] = useState(false)
+
   // Lightbox xem ảnh lớn
   const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null)
   const [imageLoadError, setImageLoadError] = useState(false)
@@ -241,6 +235,18 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
     }
     const audio = new Audio(url)
     audio.play().catch(() => setNotice('Không thể phát âm thanh từ nguồn này.'))
+  }
+
+  /** Opens the read-only detail at once with the list row, then refreshes it with the full record. */
+  async function openDetail(v: Vocabulary) {
+    setViewingVocab(v)
+    setViewLoading(true)
+    try {
+      const full = await vocabularyService.getById(v.id)
+      setViewingVocab(current => (current?.id === v.id ? { ...v, ...full } : current))
+    } catch { /* keep showing the list row */ } finally {
+      setViewLoading(false)
+    }
   }
 
   function openAiModal() {
@@ -451,7 +457,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
                 <th>Nghĩa tiếng Việt</th>
                 <th>Chủ đề</th>
                 <th className="sm-col-status">Trạng thái</th>
-                {canManage && <th className="sm-col-actions">Thao tác</th>}
+                <th className="sm-col-actions">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -460,10 +466,10 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
                   <td><span className="cm-sk cm-sk-text" /></td><td><span className="cm-sk cm-sk-badge" /></td>
                   <td><span className="cm-sk cm-sk-code" /></td><td><span className="cm-sk cm-sk-text" /></td>
                   <td><span className="cm-sk cm-sk-teacher" /></td><td><span className="cm-sk cm-sk-badge" /></td>
-                  {canManage && <td><span className="cm-sk cm-sk-actions" /></td>}
+                  <td><span className="cm-sk cm-sk-actions" /></td>
                 </tr>
               )) : vocabularies.length === 0 ? (
-                <tr><td colSpan={canManage ? 7 : 6}><div className="sm-empty"><BookMarked size={32} />
+                <tr><td colSpan={7}><div className="sm-empty"><BookMarked size={32} />
                   <strong>{filtersActive ? 'Không có từ vựng phù hợp' : 'Chưa có từ vựng nào'}</strong>
                   <span>{filtersActive ? 'Thử đổi từ khóa hoặc bộ lọc.' : canManage ? 'Bấm "Thêm từ vựng" hoặc "Sinh bằng AI" để tạo từ đầu tiên.' : 'Chưa có từ vựng nào trong hệ thống.'}</span>
                 </div></td></tr>
@@ -475,7 +481,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
                     <td>
                       <div className="vocab-word-cell">
                         <div className="vocab-word-row">
-                          <span className="vocab-word-text" title={v.word}>{v.word}</span>
+                          <button type="button" className="vocab-word-text vocab-word-link" title="Xem chi tiết" onClick={() => void openDetail(v)}>{v.word}</button>
                           <div className="vocab-audio-inline">
                             <button type="button" className="vocab-audio-mini vocab-audio-mini--us" onClick={() => playAudio(v.audioUsUrl)} title="Phát âm US"><Volume2 size={11} /></button>
                             {v.audioUkUrl && (
@@ -505,14 +511,17 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
                         )}
                       </div>
                     </td>
-                    {canManage && (
-                      <td>
-                        <div className="sm-actions-wrap">
-                          <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa từ vựng" aria-label="Chỉnh sửa từ vựng" onClick={() => openEditModal(v)}><Pencil size={15} /></Button>
-                          <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa từ vựng" aria-label="Xóa từ vựng" onClick={() => setDeletingVocab(v)}><Trash2 size={15} /></Button>
-                        </div>
-                      </td>
-                    )}
+                    <td>
+                      <div className="sm-actions-wrap">
+                        <Button variant="ghost" size="icon" className="app-btn--sm" title="Xem chi tiết" aria-label="Xem chi tiết" onClick={() => void openDetail(v)}><Eye size={16} /></Button>
+                        {canManage && (
+                          <>
+                            <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa từ vựng" aria-label="Chỉnh sửa từ vựng" onClick={() => openEditModal(v)}><Pencil size={15} /></Button>
+                            <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa từ vựng" aria-label="Xóa từ vựng" onClick={() => setDeletingVocab(v)}><Trash2 size={15} /></Button>
+                          </>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 )
               })}
@@ -524,6 +533,36 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
           <Pagination page={page} size={size} totalPages={totalPages} totalElements={totalElements} itemName="từ vựng" loading={loading} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
         )}
       </section>
+
+      {/* Modal xem chi tiết từ vựng */}
+      {viewingVocab && (
+        <div className="tm-overlay" role="dialog" aria-modal="true" aria-labelledby="vocab-detail-title"
+          onMouseDown={event => { if (event.target === event.currentTarget) setViewingVocab(null) }}>
+          <div className="tm-modal tm-modal-lg ai-vocab-modal">
+            <div className="tm-modal-header">
+              <div className="tm-modal-title-row">
+                <h2 id="vocab-detail-title" className="tm-modal-title">Chi tiết từ vựng</h2>
+              </div>
+              <button type="button" className="tm-icon-btn" aria-label="Đóng" onClick={() => setViewingVocab(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="tm-modal-body ai-vocab-body">
+              {viewLoading && <p className="ai-vr-missing">Đang tải đầy đủ thông tin…</p>}
+              <VocabularyDetailView vocabulary={viewingVocab} topics={topics} onPlay={playAudio} />
+            </div>
+            <div className="modal-actions">
+              <Button type="button" variant="secondary" onClick={() => setViewingVocab(null)}>Đóng</Button>
+              {canManage && (
+                <Button type="button" variant="primary" icon={<Pencil size={15} />}
+                  onClick={() => { const current = viewingVocab; setViewingVocab(null); openEditModal(current) }}>
+                  Chỉnh sửa
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal sinh từ vựng bằng AI */}
       {isAiModalOpen && (
@@ -543,7 +582,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
               <>
                 <div className="tm-modal-body ai-vocab-body">
                   <p className="ai-vr-saved">Đã lưu vào kho ở trạng thái <strong>Bản nháp</strong>: học viên chưa thấy từ này cho tới khi bạn xuất bản.</p>
-                  <AiVocabularyResult vocabulary={aiGeneratedResult} topics={topics} onPlay={playAudio} />
+                  <VocabularyDetailView vocabulary={aiGeneratedResult} topics={topics} onPlay={playAudio} />
                 </div>
                 <div className="modal-actions">
                   <Button type="button" variant="secondary" onClick={closeAiModal}>Đóng</Button>

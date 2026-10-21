@@ -1014,7 +1014,7 @@
 /* Topic filter of the vocabulary list: long topic names must not push the toolbar onto two rows. */
 .vocab-topic-select { width: 200px; max-width: 100%; text-overflow: ellipsis; }
 
-/* AI vocabulary result (components/vocabulary/AiVocabularyResult.tsx): everything saved for the generated word */
+/* Vocabulary detail (components/vocabulary/VocabularyDetailView.tsx): detail dialog and AI generation result */
 .ai-vocab-body { display: flex; flex-direction: column; gap: 14px; }
 .ai-vr-saved { margin: 0; padding: 10px 13px; border: 1px solid #fed7aa; border-radius: var(--radius); background: var(--brand-50); color: #9a3412; font-size: 13px; line-height: 1.5; }
 .ai-vr { display: flex; flex-direction: column; gap: 14px; }
@@ -1050,3 +1050,8 @@
   .ai-vr-hero { grid-template-columns: 1fr; }
   .ai-vr-image { width: 100%; height: 200px; }
 }
+
+/* Vocabulary detail: the word opens it; the mini-game warning sits above the examples. */
+.vocab-word-link { padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.vocab-word-link:hover, .vocab-word-link:focus-visible { color: var(--brand-600); text-decoration: underline; outline: none; }
+.ai-vr-warning { display: flex; align-items: center; gap: 7px; margin: 0; padding: 9px 12px; border: 1px solid #fde68a; border-radius: var(--radius); background: var(--warning-50); color: var(--warning); font-size: 13px; }
