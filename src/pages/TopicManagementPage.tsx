@@ -1,9 +1,10 @@
 import { FormEvent, memo, useCallback, useEffect, useState } from 'react'
-import { Edit3, Plus, RefreshCw, Search, Tags, Trash2 } from 'lucide-react'
+import { BookOpen, Eye, Lock, Pencil, Plus, RefreshCw, Search, Tags, Trash2, Unlock } from 'lucide-react'
 import MessageComponent from '../components/MessageComponent'
 import Pagination from '../components/common/Pagination'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
 import Button from '../components/common/Button'
+import KpiCard from '../components/common/KpiCard'
 import TopicDetailView from '../components/topics/TopicDetailView'
 import { topicService } from '../services/topicService'
 import { uploadService } from '../services/uploadService'
@@ -224,123 +225,83 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
   }
 
   // ── Render Màn hình Danh sách chủ đề (List View) ───────────────
+  const activeCount = topics.filter(topic => topic.isActive).length
+  const vocabularyCount = topics.reduce((sum, topic) => sum + (topic.vocabularyCount ?? 0), 0)
+  const filtersActive = search.trim() !== '' || status !== 'all'
+
   return (
-    <div className="tm-page">
+    <div className="sm-page">
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
       <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
-      {/* ── Header Toolbar ─────────────────────────── */}
-      <div className="tm-header">
-        <div className="tm-toolbar">
-          <label className="tm-search-wrap">
-            <Search size={16} />
-            <input
-              value={searchInput}
-              onChange={e => setSearchInput(e.target.value)}
-              placeholder="Tìm theo tên tiếng Anh hoặc tiếng Việt..."
-              aria-label="Tìm kiếm chủ đề"
-            />
-          </label>
-          <select
-            className="tm-select"
-            value={status}
-            onChange={e => {
-              setPage(0)
-              setStatus(e.target.value as StatusFilter)
-            }}
-          >
-            <option value="all">Tất cả trạng thái</option>
-            <option value="active">Đang hoạt động</option>
-            <option value="inactive">Tạm ngưng</option>
-          </select>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => void load()}
-            disabled={loading}
-            title="Làm mới"
-            aria-label="Làm mới danh sách"
-          >
-            <RefreshCw size={16} className={loading ? 'tm-spin' : ''} />
-          </Button>
-        </div>
-
-        {canManage && (
-          <Button variant="primary" icon={<Plus size={16} />} onClick={openCreate}>
-            Thêm chủ đề
-          </Button>
-        )}
+      <div className="sm-kpi-grid">
+        <KpiCard icon={<Tags size={18} />} label="Tổng chủ đề" value={String(total)} sub={filtersActive ? 'Theo bộ lọc hiện tại' : 'Toàn hệ thống'} />
+        <KpiCard icon={<Unlock size={18} />} label="Đang hoạt động" value={String(activeCount)} sub="Trong danh sách đang hiển thị" />
+        <KpiCard icon={<Lock size={18} />} label="Tạm ngưng" value={String(topics.length - activeCount)} sub="Trong danh sách đang hiển thị" />
+        <KpiCard icon={<BookOpen size={18} />} label="Từ vựng" value={String(vocabularyCount)} sub="Trong các chủ đề đang hiển thị" />
       </div>
 
-      {/* ── Table card ─────────────────────────────── */}
-      <div className="tm-card">
-        <ScrollArea direction="horizontal" className="tm-table-wrap">
-          <table className="tm-table">
+      <section className="sm-card sm-list-card">
+        <div className="sm-list-toolbar">
+          <div className="sm-toolbar-filters">
+            <label className="sm-search-wrap">
+              <Search size={15} />
+              <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Tìm theo tên tiếng Anh hoặc tiếng Việt..." aria-label="Tìm kiếm chủ đề" />
+            </label>
+            <select className="cm-select" value={status} aria-label="Lọc theo trạng thái" onChange={event => { setPage(0); setStatus(event.target.value as StatusFilter) }}>
+              <option value="all">Tất cả trạng thái</option>
+              <option value="active">Đang hoạt động</option>
+              <option value="inactive">Tạm ngưng</option>
+            </select>
+          </div>
+          <div className="sm-list-actions">
+            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới danh sách chủ đề" disabled={loading} onClick={() => void load()}>
+              <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
+            </Button>
+            {canManage && <Button variant="primary" icon={<Plus size={16} />} onClick={openCreate}>Thêm chủ đề</Button>}
+          </div>
+        </div>
+
+        <ScrollArea direction="horizontal" className="sm-table-wrap">
+          <table className="sm-table sm-student-table">
             <thead>
               <tr>
-                <th className="tm-th-icon">Icon</th>
                 <th>Chủ đề</th>
                 <th>Số từ vựng</th>
-                <th>Trạng thái</th>
-                {canManage && <th className="tm-th-action">Thao tác</th>}
+                <th className="sm-col-status">Trạng thái</th>
+                <th className="sm-col-actions">Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                Array.from({ length: 6 }, (_, i) => (
-                  <SkeletonRow key={i} canManage={canManage} />
-                ))
-              ) : topics.length === 0 ? (
-                <tr>
-                  <td colSpan={canManage ? 5 : 4}>
-                    <div className="tm-empty">
-                      <Tags size={36} />
-                      <strong>Chưa có chủ đề nào</strong>
-                      <span>Hãy thay đổi bộ lọc hoặc thêm chủ đề mới.</span>
-                    </div>
-                  </td>
+              {loading ? Array.from({ length: 5 }, (_, index) => (
+                <tr key={index} className="cm-skeleton-row">
+                  <td><span className="cm-sk cm-sk-text" /></td><td><span className="cm-sk cm-sk-badge" /></td>
+                  <td><span className="cm-sk cm-sk-badge" /></td><td><span className="cm-sk cm-sk-actions" /></td>
                 </tr>
-              ) : (
-                topics.map(topic => (
-                  <TopicRow
-                    key={topic.id}
-                    topic={topic}
-                    canManage={canManage}
-                    onView={openDetail}
-                    onEdit={openDetail}
-                    onToggle={handleToggleActive}
-                    onDelete={handleDelete}
-                  />
-                ))
-              )}
+              )) : topics.length === 0 ? (
+                <tr><td colSpan={4}><div className="sm-empty"><Tags size={32} />
+                  <strong>{filtersActive ? 'Không có chủ đề phù hợp' : 'Chưa có chủ đề nào'}</strong>
+                  <span>{filtersActive ? 'Thử đổi từ khóa hoặc bộ lọc.' : canManage ? 'Bấm "Thêm chủ đề" để tạo chủ đề đầu tiên.' : 'Chưa có chủ đề nào trong hệ thống.'}</span>
+                </div></td></tr>
+              ) : topics.map(topic => (
+                <TopicRow key={topic.id} topic={topic} canManage={canManage} onView={openDetail} onToggle={handleToggleActive} onDelete={handleDelete} />
+              ))}
             </tbody>
           </table>
         </ScrollArea>
 
-        <Pagination
-          page={page}
-          totalPages={totalPages}
-          totalElements={total}
-          itemName="chủ đề"
-          loading={loading}
-          size={size}
-          onPageChange={setPage}
-          onSizeChange={newSize => {
-            setSize(newSize)
-            setPage(0)
-          }}
-        />
-      </div>
+        {total > 0 && (
+          <Pagination page={page} totalPages={totalPages} totalElements={total} itemName="chủ đề" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+        )}
+      </section>
 
-      {/* ── Modal xác nhận xóa ─────────────────────── */}
       <ConfirmDeleteModal
         isOpen={deleting !== null}
+        title="Xóa chủ đề"
         itemName={deleting ? `chủ đề "${deleting.nameEn}"` : ''}
         isDeleting={isDeleting}
         onConfirm={() => void confirmDelete()}
-        onCancel={() => {
-          if (!isDeleting) setDeleting(null)
-        }}
+        onCancel={() => { if (!isDeleting) setDeleting(null) }}
       />
     </div>
   )
@@ -351,100 +312,47 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
 interface TopicRowProps {
   topic: Topic
   canManage: boolean
-  onView: (t: Topic) => void
-  onEdit: (t: Topic) => void
-  onToggle: (t: Topic) => void
-  onDelete: (t: Topic) => void
+  onView: (topic: Topic) => void
+  onToggle: (topic: Topic) => void
+  onDelete: (topic: Topic) => void
 }
 
-function TopicRow({ topic, canManage, onView, onEdit, onToggle, onDelete }: TopicRowProps) {
+/** Same row layout as the course list: tile + names, figures, status pill, icon actions. */
+function TopicRow({ topic, canManage, onView, onToggle, onDelete }: TopicRowProps) {
   return (
-    <tr className="tm-tr">
+    <tr className={`sm-row${topic.isActive ? '' : ' sm-row--inactive'}`}>
       <td>
-        {topic.iconUrl ? (
-          <img className="tm-icon-img" src={optimizedImageUrl(topic.iconUrl, 'thumb')} alt="" width={40} height={40} loading="lazy" decoding="async" />
-        ) : (
-          <div className="tm-icon-fallback">{topic.nameEn.charAt(0).toUpperCase()}</div>
-        )}
-      </td>
-      <td>
-        <button className="tm-topic-cell" type="button" onClick={() => onView(topic)}>
-          <strong>{topic.nameEn}</strong>
-          <span>{topic.nameVi}</span>
+        <button type="button" className="sm-student-cell" onClick={() => onView(topic)} title="Xem chi tiết chủ đề">
+          {topic.iconUrl
+            ? <img className="cm-course-tile tm-topic-tile-img" src={optimizedImageUrl(topic.iconUrl, 'thumb')} alt="" width={40} height={40} loading="lazy" decoding="async" />
+            : <span className="cm-course-tile" aria-hidden="true">{topic.nameEn.charAt(0).toUpperCase()}</span>}
+          <span className="sm-student-meta cm-course-meta">
+            <strong title={topic.nameEn}>{topic.nameEn}</strong>
+            <span title={topic.nameVi}>{topic.nameVi}</span>
+          </span>
         </button>
       </td>
+      <td><span className="cm-level">{topic.vocabularyCount} từ</span></td>
       <td>
-        <div className="tm-vocab-cell">
-          <strong>{topic.vocabularyCount}</strong>
-          <span>từ vựng</span>
+        <span className={`sm-status ${topic.isActive ? 'sm-status--active' : 'sm-status--inactive'}`}>
+          <i aria-hidden="true" />{topic.isActive ? 'Đang hoạt động' : 'Tạm ngưng'}
+        </span>
+      </td>
+      <td>
+        <div className="sm-actions-wrap">
+          <Button variant="ghost" size="icon" className="app-btn--sm" title={canManage ? 'Xem & chỉnh sửa' : 'Xem chi tiết'} aria-label="Xem chi tiết" onClick={() => onView(topic)}>
+            {canManage ? <Pencil size={15} /> : <Eye size={16} />}
+          </Button>
+          {canManage && (
+            <>
+              <Button variant="ghost" size="icon" className="app-btn--sm" title={topic.isActive ? 'Tạm ngưng chủ đề' : 'Kích hoạt lại chủ đề'} aria-label={topic.isActive ? 'Tạm ngưng chủ đề' : 'Kích hoạt lại chủ đề'} onClick={() => void onToggle(topic)}>
+                {topic.isActive ? <Lock size={15} /> : <Unlock size={15} />}
+              </Button>
+              <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa chủ đề" aria-label="Xóa chủ đề" onClick={() => void onDelete(topic)}><Trash2 size={15} /></Button>
+            </>
+          )}
         </div>
       </td>
-      <td>
-        {canManage ? (
-          <label className="tm-toggle-wrap">
-            <input
-              className="tm-toggle-input"
-              type="checkbox"
-              checked={Boolean(topic.isActive)}
-              onChange={() => void onToggle(topic)}
-            />
-            <span
-              className="tm-toggle"
-              aria-hidden="true"
-              title={topic.isActive ? 'Hoạt động' : 'Tạm ngưng'}
-            />
-          </label>
-        ) : (
-          <label className="tm-toggle-wrap tm-toggle-wrap--disabled">
-            <input
-              className="tm-toggle-input"
-              type="checkbox"
-              checked={Boolean(topic.isActive)}
-              readOnly
-              disabled
-            />
-            <span
-              className="tm-toggle tm-toggle--disabled"
-              aria-hidden="true"
-              title={topic.isActive ? 'Hoạt động' : 'Tạm ngưng'}
-            />
-          </label>
-        )}
-      </td>
-      {canManage && (
-        <td>
-          <div className="tm-actions">
-            <button
-              className="tm-icon-btn"
-              type="button"
-              title="Chỉnh sửa & Chi tiết"
-              onClick={() => onEdit(topic)}
-            >
-              <Edit3 size={16} />
-            </button>
-            <button
-              className="tm-icon-btn tm-icon-btn--danger"
-              type="button"
-              title="Xóa"
-              onClick={() => void onDelete(topic)}
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
-        </td>
-      )}
-    </tr>
-  )
-}
-
-function SkeletonRow({ canManage }: { canManage: boolean }) {
-  return (
-    <tr className="tm-skeleton-row">
-      <td><span className="tm-sk tm-sk-icon" /></td>
-      <td><span className="tm-sk tm-sk-text" /></td>
-      <td><span className="tm-sk tm-sk-num" /></td>
-      <td><span className="tm-sk tm-sk-badge" /></td>
-      {canManage && <td><span className="tm-sk tm-sk-actions" /></td>}
     </tr>
   )
 }

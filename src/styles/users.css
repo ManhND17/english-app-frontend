@@ -318,3 +318,6 @@
   padding-top: 1rem;
   border-top: 1px solid var(--border);
 }
+
+/* User list avatar photo: same size and shape as the initials avatar of the shared list rows. */
+.sm-avatar.user-avatar-img { padding: 0; object-fit: cover; }

@@ -1011,3 +1011,42 @@
   color: #dc2626 !important;
   font-weight: 500;
 }
+/* Topic filter of the vocabulary list: long topic names must not push the toolbar onto two rows. */
+.vocab-topic-select { width: 200px; max-width: 100%; text-overflow: ellipsis; }
+
+/* AI vocabulary result (components/vocabulary/AiVocabularyResult.tsx): everything saved for the generated word */
+.ai-vocab-body { display: flex; flex-direction: column; gap: 14px; }
+.ai-vr-saved { margin: 0; padding: 10px 13px; border: 1px solid #fed7aa; border-radius: var(--radius); background: var(--brand-50); color: #9a3412; font-size: 13px; line-height: 1.5; }
+.ai-vr { display: flex; flex-direction: column; gap: 14px; }
+.ai-vr-hero { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 16px; align-items: start; }
+.ai-vr-image { display: grid; place-items: center; width: 180px; height: 180px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: #f8fafc; color: #94a3b8; }
+.ai-vr-image img { width: 100%; height: 100%; object-fit: cover; }
+.ai-vr-head { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ai-vr-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.ai-vr-title strong { color: var(--text); font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+.ai-vr-ipa { color: var(--muted); font-size: 15px; }
+.ai-vr-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ai-vr-tag { padding: 3px 9px; border-radius: 999px; background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 600; }
+.ai-vr-definition { margin: 0; color: var(--text); font-size: 15px; font-weight: 700; line-height: 1.5; }
+.ai-vr-nuance { margin: 0; color: #475569; font-size: 13px; line-height: 1.55; }
+.ai-vr-audio { display: flex; flex-wrap: wrap; gap: 8px; }
+.ai-vr-play { display: inline-flex; align-items: center; gap: 6px; height: var(--control-height-sm); padding: 0 12px; border: 1px solid var(--border); border-radius: var(--control-radius); background: #fff; color: #334155; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ai-vr-play:hover { border-color: var(--brand); color: var(--brand-600); }
+.ai-vr-missing { margin: 0; color: var(--muted); font-size: 13px; font-style: italic; }
+.ai-vr-section { padding-top: 12px; border-top: 1px solid #f1f5f9; }
+.ai-vr-section h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; color: #334155; font-size: 14px; }
+.ai-vr-section h3 span { padding: 1px 8px; border-radius: 999px; background: #f1f5f9; color: var(--muted); font-size: 11.5px; font-weight: 700; }
+.ai-vr-list, .ai-vr-dialogue, .ai-vr-chips { margin: 0; padding: 0; list-style: none; }
+.ai-vr-list { display: flex; flex-direction: column; gap: 8px; }
+.ai-vr-list li, .ai-vr-dialogue li > div { display: flex; flex-direction: column; gap: 2px; }
+.ai-vr-list strong, .ai-vr-dialogue strong, .ai-vr-chips strong { color: var(--text); font-size: 13.5px; font-weight: 600; }
+.ai-vr-list span, .ai-vr-dialogue span, .ai-vr-chips span { color: var(--muted); font-size: 12.5px; }
+.ai-vr-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ai-vr-chips li { display: flex; flex-direction: column; gap: 1px; padding: 6px 11px; border: 1px solid var(--border); border-radius: var(--radius); background: #fbfdff; }
+.ai-vr-dialogue { display: flex; flex-direction: column; gap: 8px; }
+.ai-vr-dialogue li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: start; }
+.ai-vr-dialogue b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--brand-50); color: var(--brand-600); font-size: 12px; }
+@media (max-width: 640px) {
+  .ai-vr-hero { grid-template-columns: 1fr; }
+  .ai-vr-image { width: 100%; height: 200px; }
+}
