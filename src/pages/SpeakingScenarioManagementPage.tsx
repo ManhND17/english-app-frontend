@@ -36,6 +36,8 @@ import type {
 
 export interface SpeakingScenarioManagementPageProps {
   canManage?: boolean
+  /** Admins only; a scenario already used by sessions or assignments is refused (409) and should be deactivated. */
+  canDelete?: boolean
   onNavigate?: (key: string) => void
 }
 
@@ -45,6 +47,7 @@ const CEFR_LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 
 export default function SpeakingScenarioManagementPage({
   canManage = true,
+  canDelete = false,
 }: SpeakingScenarioManagementPageProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>('system')
   const [notice, setNotice] = useState('')
@@ -590,7 +593,7 @@ export default function SpeakingScenarioManagementPage({
             onToggleActive={handleToggleActive}
             onPreview={handlePreview}
             onEdit={handleEdit}
-            onDelete={setDeletingScenario}
+            onDelete={canDelete ? setDeletingScenario : undefined}
             onApproveCustom={(sc) => setApprovingScenario(sc)}
           />
         )}

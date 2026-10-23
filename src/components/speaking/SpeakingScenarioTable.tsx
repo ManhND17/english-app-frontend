@@ -27,7 +27,8 @@ interface SpeakingScenarioTableProps {
   onToggleActive: (scenario: SpeakingScenario) => void
   onPreview: (scenario: SpeakingScenario) => void
   onEdit: (scenario: SpeakingScenario) => void
-  onDelete: (scenario: SpeakingScenario) => void
+  /** Omitted for teachers: only admins delete scenarios (and only unused ones). */
+  onDelete?: (scenario: SpeakingScenario) => void
   onApproveCustom?: (scenario: SpeakingScenario) => void
 }
 
@@ -234,16 +235,18 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
                             >
                               <Pencil size={14} />
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="sm-scenario-action-btn sm-btn-danger"
-                              title="Xóa kịch bản"
-                              aria-label="Xóa kịch bản"
-                              onClick={() => onDelete(sc)}
-                            >
-                              <Trash2 size={14} />
-                            </Button>
+                            {onDelete && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="sm-scenario-action-btn sm-btn-danger"
+                                title="Xóa kịch bản"
+                                aria-label="Xóa kịch bản"
+                                onClick={() => onDelete(sc)}
+                              >
+                                <Trash2 size={14} />
+                              </Button>
+                            )}
                           </>
                         )}
                       </div>

@@ -312,7 +312,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
           ) : active === 'skill-exercises' ? (
             <SkillExerciseManagementPage isAdmin={role === 'ADMIN'} />
           ) : active === 'speaking' ? (
-            <SpeakingScenarioManagementPage canManage={role === 'ADMIN' || role === 'TEACHER'} onNavigate={setActive} />
+            <SpeakingScenarioManagementPage canManage={role === 'ADMIN' || role === 'TEACHER'} canDelete={role === 'ADMIN'} onNavigate={setActive} />
           ) : (
             <div className="admin-empty">
               <div className="admin-empty-icon">{currentItem.icon}</div>
