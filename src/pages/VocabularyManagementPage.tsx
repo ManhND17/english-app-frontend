@@ -387,9 +387,9 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
       setNotice(`Đã xóa từ vựng "${deletingVocab.word}"`)
       setDeletingVocab(null)
       loadVocabularies()
-    } catch {
-      setVocabularies(prev => prev.filter(v => v.id !== deletingVocab.id))
-      setNotice(`Đã xóa từ vựng "${deletingVocab.word}" (Local)`)
+    } catch (err) {
+      // e.g. 409 VOCABULARY_IN_USE: students already learned the word, so it is kept; show why.
+      setError(err instanceof Error ? err.message : 'Không thể xóa từ vựng.')
       setDeletingVocab(null)
     } finally {
       setDeleting(false)
