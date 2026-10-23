@@ -165,7 +165,7 @@ export default function ProfilePage({ onProfileUpdated }: ProfilePageProps) {
         newPassword,
         confirmPassword,
       })
-      setPasswordSuccess('Đổi mật khẩu thành công! Hãy ghi nhớ mật khẩu mới.')
+      setPasswordSuccess('Đổi mật khẩu thành công! Các thiết bị khác đã bị đăng xuất.')
       setOldPassword('')
       setNewPassword('')
       setConfirmPassword('')

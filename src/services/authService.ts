@@ -45,14 +45,24 @@ export function forgotPassword(email: string) {
 }
 
 export function resetPassword(token: string, newPassword: string) {
-  return api<void>(`/auth/reset-password?token=${encodeURIComponent(token)}&newPassword=${encodeURIComponent(newPassword)}`, { method: 'POST' })
+  // In the body: a password in the URL would end up in server access logs.
+  return api<void>('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token, newPassword }),
+  })
 }
 
-export function changePassword(payload: { oldPassword: string; newPassword: string; confirmPassword: string }) {
-  return api<void>('/auth/change-password', {
+/**
+ * Changing the password revokes every earlier token (all devices); the response carries a new pair that keeps
+ * this browser signed in.
+ */
+export async function changePassword(payload: { oldPassword: string; newPassword: string; confirmPassword: string }) {
+  const session = await api<Session>('/auth/change-password', {
     method: 'POST',
     body: JSON.stringify(payload),
   })
+  localStorage.setItem('english-app.accessToken', session.accessToken)
+  localStorage.setItem('english-app.refreshToken', session.refreshToken)
 }
 
 export async function logout() {
