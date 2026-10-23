@@ -16,6 +16,7 @@ import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import { toast } from '../lib/toast'
 import { skillExerciseService } from '../services/skillExerciseService'
 import { topicService } from '../services/topicService'
+import { userService } from '../services/userService'
 import type { CefrLevel, Topic } from '../types'
 import type {
   ExerciseStatus,
@@ -29,7 +30,13 @@ import type {
 
 const CEFR_LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1']
 
-export default function SkillExerciseManagementPage() {
+interface SkillExerciseManagementPageProps {
+  /** Admins manage every exercise and publish; teachers author drafts and manage only their own. */
+  isAdmin?: boolean
+}
+
+export default function SkillExerciseManagementPage({ isAdmin = true }: SkillExerciseManagementPageProps) {
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null)
   const [exercises, setExercises] = useState<SkillExerciseSummary[]>([])
   const [topics, setTopics] = useState<Topic[]>([])
   const [grammarPoints, setGrammarPoints] = useState<GrammarPoint[]>([])
@@ -139,6 +146,18 @@ export default function SkillExerciseManagementPage() {
     const value = await detail(exercise.id)
     if (value) setPreview(value)
   }
+
+  useEffect(() => {
+    if (isAdmin) return
+    userService.getProfile().then(profile => setCurrentUserId(profile.id)).catch(() => setCurrentUserId(null))
+  }, [isAdmin])
+
+  /** Mirrors the backend rule: teachers only change the drafts they created. */
+  const canModify = useCallback(
+    (exercise: SkillExerciseSummary) =>
+      isAdmin || (exercise.status === 'DRAFT' && currentUserId != null && exercise.createdById === currentUserId),
+    [isAdmin, currentUserId],
+  )
 
   async function openEdit(exercise: SkillExerciseSummary) {
     const value = await detail(exercise.id)
@@ -436,6 +455,8 @@ export default function SkillExerciseManagementPage() {
             exercises={exercises}
             loading={loading}
             busyId={busyId}
+            canPublish={isAdmin}
+            canModify={canModify}
             onView={openPreview}
             onEdit={openEdit}
             onAudio={tableAudio}
@@ -473,7 +494,7 @@ export default function SkillExerciseManagementPage() {
           exercise={preview}
           onClose={() => setPreview(null)}
           onEdit={
-            preview.status === 'ARCHIVED'
+            preview.status === 'ARCHIVED' || !canModify(preview)
               ? undefined
               : () => {
                   setEditing(preview)

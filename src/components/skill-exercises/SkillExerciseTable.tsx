@@ -7,6 +7,10 @@ interface Props {
   exercises: SkillExerciseSummary[]
   loading: boolean
   busyId: number | null
+  /** Admin only: publish drafts and archive published exercises. */
+  canPublish: boolean
+  /** Whether the current user may edit, voice or delete this exercise. */
+  canModify: (exercise: SkillExerciseSummary) => boolean
   onView: (exercise: SkillExerciseSummary) => void
   onEdit: (exercise: SkillExerciseSummary) => void
   onAudio: (exercise: SkillExerciseSummary) => void
@@ -24,6 +28,8 @@ export default function SkillExerciseTable({
   exercises,
   loading,
   busyId,
+  canPublish,
+  canModify,
   onView,
   onEdit,
   onAudio,
@@ -104,7 +110,7 @@ export default function SkillExerciseTable({
                       onClick={() => onView(exercise)}
                       icon={<Eye size={16} />}
                     />
-                    {exercise.status !== 'ARCHIVED' && (
+                    {exercise.status !== 'ARCHIVED' && canModify(exercise) && (
                       <Button
                         size="icon"
                         variant="ghost"
@@ -114,7 +120,7 @@ export default function SkillExerciseTable({
                         icon={<Edit3 size={16} />}
                       />
                     )}
-                    {exercise.status === 'DRAFT' && exercise.skill === 'LISTENING' && (
+                    {exercise.status === 'DRAFT' && exercise.skill === 'LISTENING' && canModify(exercise) && (
                       <Button
                         size="icon"
                         variant="ghost"
@@ -125,7 +131,7 @@ export default function SkillExerciseTable({
                         icon={<Headphones size={16} />}
                       />
                     )}
-                    {exercise.status === 'DRAFT' && (
+                    {exercise.status === 'DRAFT' && canPublish && (
                       <Button
                         size="icon"
                         variant="ghost"
@@ -136,7 +142,7 @@ export default function SkillExerciseTable({
                         icon={<Send size={16} />}
                       />
                     )}
-                    {exercise.status === 'PUBLISHED' && (
+                    {exercise.status === 'PUBLISHED' && canPublish && (
                       <Button
                         size="icon"
                         variant="ghost"
@@ -147,7 +153,7 @@ export default function SkillExerciseTable({
                         icon={<Archive size={16} />}
                       />
                     )}
-                    {exercise.status === 'DRAFT' && (
+                    {exercise.status === 'DRAFT' && canModify(exercise) && (
                       <Button
                         size="icon"
                         variant="ghost"
