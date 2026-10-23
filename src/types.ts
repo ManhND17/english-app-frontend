@@ -63,6 +63,39 @@ export type SubscriptionPlan = {
   price: number
   durationDays: number
   description?: string | null
+  /** AI requests per day; only BASIC uses it (paid plans are unlimited). Null = default. */
+  aiPromptLimit?: number | null
+  customScenarioLimit?: number | null
+  customSessionTurnLimit?: number | null
+  googleProductId?: string | null
+  updatedAt?: string | null
+}
+
+export type SubscriptionPlanUpdate = Pick<SubscriptionPlan, 'name' | 'price' | 'durationDays' | 'description'
+  | 'aiPromptLimit' | 'customScenarioLimit' | 'customSessionTurnLimit' | 'googleProductId'>
+
+/** What a subscription means today; an ACTIVE one past its end date is EXPIRED. */
+export type SubscriptionState = 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'PENDING_PAYMENT'
+export type SubscriptionSource = 'GOOGLE_PLAY' | 'VNPAY' | 'ADMIN'
+
+export interface AdminSubscription {
+  id: number
+  user: { id: number; fullName: string; email: string; avatarUrl?: string | null }
+  plan: PlanName
+  planPrice: number
+  state: SubscriptionState
+  source: SubscriptionSource
+  startDate: string
+  endDate: string
+  createdAt?: string | null
+}
+
+export interface AdminSubscriptionSummary {
+  activeLearners: number
+  activeByPlan: Partial<Record<PlanName, number>>
+  endingSoon: number
+  endingSoonDays: number
+  startedThisMonth: number
 }
 
 export interface Course {

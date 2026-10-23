@@ -32,6 +32,7 @@ import './styles/assignments.css'
 import './styles/questions.css'
 import './styles/speaking.css'
 import './styles/skill-exercises.css'
+import './styles/subscriptions.css'
 import App from './App'
 import ToastViewport from './components/common/ToastViewport'
 

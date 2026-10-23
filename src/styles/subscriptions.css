@@ -1,0 +1,80 @@
+/* Paid plans page (admin): subscription list and plan cards. */
+.sb-search {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 240px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: #fff; color: var(--muted);
+}
+.sb-search input { flex: 1; min-width: 0; height: 36px; border: 0; outline: none; background: transparent; color: var(--text); font-size: 13.5px; }
+.sb-search:focus-within { border-color: var(--brand); }
+
+.sb-learner strong, .sb-learner span { display: block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-learner strong { color: var(--text); font-size: 13.5px; }
+.sb-learner span { margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+
+.sb-plan { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 700; white-space: nowrap; }
+.sb-plan svg { color: var(--brand-600); }
+
+.sb-state {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.sb-state--active { background: var(--brand-50); color: var(--brand-600); }
+.sb-state--expired { border: 1px solid var(--border); color: var(--muted); }
+.sb-state--cancelled { background: var(--danger-50); color: var(--danger); }
+.sb-state--pending_payment { background: var(--warning-50); color: var(--warning); }
+.sb-actions { text-align: right; white-space: nowrap; }
+
+/* Three plans per row, filling the width; fewer columns on narrow screens. */
+.sb-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 16px; }
+@media (max-width: 1100px) { .sb-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .sb-plans { grid-template-columns: minmax(0, 1fr); } }
+.sb-plan-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 16px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: #fff;
+}
+.sb-plan-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sb-price { color: var(--text); font-size: 20px; }
+.sb-limits {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 4px;
+}
+.sb-limits div {
+  display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; padding: 10px 6px;
+  border-radius: 10px; background: var(--brand-50); text-align: center;
+}
+.sb-limits dt { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+.sb-limits dd { margin: 0; color: var(--brand-600); font-size: 18px; font-weight: 800; line-height: 1.2; }
+
+.sb-features { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.sb-features li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; color: var(--text); font-size: 13px; line-height: 1.5; }
+.sb-features svg { margin-top: 3px; color: var(--brand-600); }
+.sb-features strong { color: var(--brand-600); font-weight: 700; }
+
+.sb-store {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 10px;
+  border-top: 1px dashed var(--border); color: var(--muted); font-size: 12.5px;
+}
+.sb-store code { padding: 2px 8px; border-radius: 6px; background: #f4f2ef; color: var(--text); font-size: 12px; }
+.sb-store em { font-style: normal; }
+
+.sb-modal { width: min(560px, calc(100vw - 32px)); }
+.sb-modal--small { width: min(460px, calc(100vw - 32px)); }
+.sb-modal .cf-modal-body p { margin: 0 0 8px; color: var(--text); line-height: 1.55; }
+.sb-results {
+  max-height: 220px; margin: 6px 0 0; padding: 4px; overflow-y: auto; list-style: none;
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.sb-results button {
+  display: grid; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px;
+  background: transparent; text-align: left; cursor: pointer;
+}
+.sb-results button:hover { background: #faf9f7; }
+.sb-results strong, .sb-picked strong { color: var(--text); font-size: 13px; }
+.sb-results small, .sb-picked small { color: var(--muted); font-size: 12px; }
+.sb-picked {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.sb-picked span { display: grid; }
+
+@media (max-width: 640px) {
+  .sb-search { min-width: 0; width: 100%; }
+}

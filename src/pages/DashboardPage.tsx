@@ -21,6 +21,7 @@ import PlacementQuestionManagementPage from './PlacementQuestionManagementPage'
 import SpeakingScenarioManagementPage from './SpeakingScenarioManagementPage'
 import SkillExerciseManagementPage from './SkillExerciseManagementPage'
 import AnnouncementManagementPage from './AnnouncementManagementPage'
+import SubscriptionManagementPage from './SubscriptionManagementPage'
 import StudentDetailPage from './StudentDetailPage'
 import { adminService } from '../services/adminService'
 
@@ -307,6 +308,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <SubmissionGradingPage />
           ) : active === 'questions' ? (
             <PlacementQuestionManagementPage canManage={role === 'ADMIN'} onNavigate={setActive} />
+          ) : active === 'subscriptions' && role === 'ADMIN' ? (
+            <SubscriptionManagementPage />
           ) : active === 'announcements' ? (
             <AnnouncementManagementPage isAdmin={role === 'ADMIN'} />
           ) : active === 'skill-exercises' ? (
