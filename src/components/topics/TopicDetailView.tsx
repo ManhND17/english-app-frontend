@@ -230,7 +230,7 @@ export default function TopicDetailView({
                 ref={fileInputRef}
                 type="file"
                 className="tm-file-input-hidden"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 disabled={!canManage || uploading || saving}
                 onChange={handleFileChange}
               />

@@ -262,7 +262,7 @@ export default function ProfilePage({ onProfileUpdated }: ProfilePageProps) {
                   ? <img className="sd-avatar-img" src={optimizedImageUrl(avatarUrl, 'card')} alt="Ảnh đại diện" decoding="async" />
                   : <span className="sm-avatar sd-avatar" aria-hidden="true">{initials}</span>}
                 <div className="profile-avatar-actions">
-                  <input ref={avatarInput} type="file" accept="image/*" hidden onChange={event => void handleAvatarPicked(event)} />
+                  <input ref={avatarInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={event => void handleAvatarPicked(event)} />
                   <Button type="button" variant="outline" icon={<ImageUp size={15} />} loading={uploadingAvatar} loadingText="Đang tải ảnh…"
                     onClick={() => avatarInput.current?.click()}>{avatarUrl ? 'Đổi ảnh' : 'Chọn ảnh'}</Button>
                   {avatarUrl && !uploadingAvatar && (
