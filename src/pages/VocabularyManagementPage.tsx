@@ -413,7 +413,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
       </div>
 
       <section className="sm-card sm-list-card">
-        <div className="sm-list-toolbar">
+        <div className="sm-list-toolbar vocab-toolbar">
           <div className="sm-toolbar-filters">
             <label className="sm-search-wrap">
               <Search size={15} />
