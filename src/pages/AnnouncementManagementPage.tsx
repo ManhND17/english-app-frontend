@@ -129,7 +129,7 @@ export default function AnnouncementManagementPage({ isAdmin }: { isAdmin: boole
         </div>
 
         <ScrollArea direction="horizontal" className="sm-table-wrap">
-          <table className="sm-table an-table">
+          <table className="sm-table sm-student-table an-table">
             <thead>
               <tr>
                 <th>Thời gian</th>
