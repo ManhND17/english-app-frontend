@@ -9,11 +9,29 @@ type Session = {
   email: string
 }
 
+/** The web app is for admins and teachers only; students use the mobile app. */
+const WEB_ROLES: Role[] = ['ADMIN', 'TEACHER']
+
+export const isWebRole = (role: string | null): role is Role => WEB_ROLES.includes(role as Role)
+
+/** Whether a stored session may open the web app; a stored student session is cleared. */
+export function hasWebSession() {
+  if (!localStorage.getItem('english-app.accessToken')) return false
+  if (isWebRole(localStorage.getItem('english-app.role'))) return true
+  clearSession()
+  return false
+}
+
 export async function login(email: string, password: string) {
   const session = await api<Session>('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
   })
+  if (!isWebRole(session.role)) {
+    // Do not keep a student session in the browser; revoke its refresh token on the server too.
+    await api<void>(`/auth/logout?refreshToken=${encodeURIComponent(session.refreshToken)}`, { method: 'POST' }).catch(() => undefined)
+    throw new Error('Trang quản trị chỉ dành cho giáo viên và quản trị viên. Học viên vui lòng dùng ứng dụng trên điện thoại.')
+  }
   localStorage.setItem('english-app.accessToken', session.accessToken)
   localStorage.setItem('english-app.refreshToken', session.refreshToken)
   localStorage.setItem('english-app.role', session.role)
@@ -46,11 +64,15 @@ export async function logout() {
   } catch {
     // Ngay cả khi server lỗi hoặc hết hạn token, ta vẫn dọn dẹp local session
   } finally {
-    localStorage.removeItem('english-app.accessToken')
-    localStorage.removeItem('english-app.refreshToken')
-    localStorage.removeItem('english-app.role')
-    localStorage.removeItem('english-app.fullName')
-    localStorage.removeItem('english-app.email')
+    clearSession()
   }
+}
+
+function clearSession() {
+  localStorage.removeItem('english-app.accessToken')
+  localStorage.removeItem('english-app.refreshToken')
+  localStorage.removeItem('english-app.role')
+  localStorage.removeItem('english-app.fullName')
+  localStorage.removeItem('english-app.email')
 }
 

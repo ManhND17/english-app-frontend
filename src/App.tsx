@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { BarChart3, BookOpen, Eye, EyeOff, GraduationCap } from 'lucide-react'
-import { forgotPassword as requestPasswordReset, login } from './services/authService'
+import { forgotPassword as requestPasswordReset, hasWebSession, login } from './services/authService'
 import MessageComponent from './components/MessageComponent'
 import DashboardPage from './pages/DashboardPage'
 
@@ -11,7 +11,7 @@ const features = [
 ]
 
 export default function App() {
-  const [authenticated, setAuthenticated] = useState(Boolean(localStorage.getItem('english-app.accessToken')))
+  const [authenticated, setAuthenticated] = useState(hasWebSession)
   const [email, setEmail] = useState(localStorage.getItem('english-app.rememberedEmail') || '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
