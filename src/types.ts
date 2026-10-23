@@ -603,7 +603,12 @@ export type IpaExampleWord = { id: number; word: string; ipaTranscription?: stri
 export type IpaPhonemeDetail = IpaPhoneme & { exampleWords: IpaExampleWord[] }
 export type AudioUploadResponse = { url: string }
 
-export type NotificationType = 'STREAK_REMINDER' | 'ASSIGNMENT_DUE' | 'NEW_MATERIAL' | 'TEACHER_COMMENT' | 'SYSTEM' | 'ASSIGNMENT' | 'GRADE'
+export type NotificationType = 'STREAK_REMINDER' | 'ASSIGNMENT_DUE' | 'NEW_MATERIAL' | 'TEACHER_COMMENT' | 'SYSTEM' | 'ASSIGNMENT' | 'GRADE' | 'ANNOUNCEMENT'
+
+export type NotificationTargetRef = {
+  route: string
+  [param: string]: string | number | null | undefined
+}
 
 export type AppNotification = {
   id: number
@@ -611,8 +616,11 @@ export type AppNotification = {
   message?: string | null
   isRead: boolean
   type?: NotificationType | null
-  /** In-app path the notification points to, when the backend sets one. */
-  refUrl?: string | null
+  /**
+   * Where tapping it leads, the same for web and mobile: a route plus its ids, e.g.
+   * { route: 'SUBMISSION', courseId, assignmentId, submissionId }. Each client maps the route to its own screen.
+   */
+  target?: NotificationTargetRef | null
   createdAt: string
 }
 
@@ -886,6 +894,14 @@ export interface StudentActivity {
     score?: number | null
     durationSeconds?: number | null
   }[]
+  /** Milestones reached that day, newest first */
+  milestones?: {
+    /** STREAK, ACTIVITY_COUNT, SKILL_MASTERY, ROADMAP_MODULE, ROADMAP_WEEK, ROADMAP */
+    type: string
+    key: string
+    achievedAt: string
+    payload: Record<string, unknown>
+  }[]
   /** The plan suggested to the student that day, as stored; null when they did not open it */
   plan?: {
     date: string
@@ -949,4 +965,54 @@ export interface TeacherStudentProgress {
     nextSuggestedModule?: string | null
     milestones?: RoadmapWeek[]
   } | null
+}
+
+/** Announcements and assignment reminders sent by a teacher or an admin (/announcements). */
+export type AnnouncementKind = 'ANNOUNCEMENT' | 'ASSIGNMENT_REMINDER'
+export type AnnouncementAudience = 'ALL_STUDENTS' | 'ALL_TEACHERS' | 'ALL_USERS' | 'COURSE' | 'SELECTED_STUDENTS'
+
+export interface Announcement {
+  id: number
+  kind: AnnouncementKind
+  audience: AnnouncementAudience
+  courseId?: number | null
+  courseName?: string | null
+  assignmentId?: number | null
+  assignmentTitle?: string | null
+  title: string
+  body: string
+  recipientCount: number
+  senderId: number
+  senderName?: string | null
+  createdAt: string
+}
+
+export interface AnnouncementPayload {
+  audience: AnnouncementAudience
+  courseId?: number
+  title: string
+  body: string
+}
+
+/** An assignment of a course with how many ACTIVE students have not submitted it. */
+export interface ReminderAssignment {
+  id: number
+  title: string
+  moduleType: ModuleType
+  deadlineAt?: string | null
+  pendingCount: number
+}
+
+export interface PendingStudent {
+  studentId: number
+  fullName: string
+  email: string
+  avatarUrl?: string | null
+}
+
+export interface AssignmentReminderResult {
+  remindedCount: number
+  /** Already reminded of this assignment in the current hour, so left alone */
+  skippedCount: number
+  announcement?: Announcement | null
 }

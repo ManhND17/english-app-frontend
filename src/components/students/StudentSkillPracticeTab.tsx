@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BookOpenText, Headphones, History, SpellCheck, X } from 'lucide-react'
+import { BookOpenText, CalendarClock, Headphones, History, ListFilter, SpellCheck, X } from 'lucide-react'
 import Pagination from '../common/Pagination'
 import ScrollArea from '../common/ScrollArea'
 import SkillExerciseResultView from '../skill-exercises/SkillExerciseResultView'
@@ -52,8 +52,8 @@ function AttemptModal({ studentId, attempt, onClose }: { studentId: number; atte
 }
 
 /**
- * The student's reading, listening and grammar practice: one card per skill (a click filters the history to it),
- * then every submitted attempt, newest first; a row opens the attempt question by question.
+ * The student's reading, listening and grammar practice: one fixed summary card per skill, then every submitted
+ * attempt, newest first, filtered by the skill select; a row opens the attempt question by question.
  */
 export default function StudentSkillPracticeTab({ studentId }: { studentId: number }) {
   const [overview, setOverview] = useState<StudentSkillPractice | null>(null)
@@ -88,7 +88,6 @@ export default function StudentSkillPracticeTab({ studentId }: { studentId: numb
 
   useEffect(() => { void load() }, [load])
   const close = useCallback(() => setOpened(null), [])
-  const toggleSkill = (next: PracticeSkill) => { setSkill(current => current === next ? '' : next); setPage(0) }
 
   return (
     <div className="sd-tab-body">
@@ -96,27 +95,39 @@ export default function StudentSkillPracticeTab({ studentId }: { studentId: numb
       {overview && (
         <section className="sd-stats sd-stats--three" aria-label="Bài luyện kỹ năng">
           {overview.skills.map(item => (
-            <button key={item.skill} type="button" aria-pressed={skill === item.skill}
-              className={`sd-stat sd-stat--button${skill === item.skill ? ' sd-stat--selected' : ''}`}
-              title={skill === item.skill ? 'Bỏ lọc' : `Chỉ xem lượt làm bài ${SKILLS[item.skill].label.toLowerCase()}`}
-              onClick={() => toggleSkill(item.skill)}>
+            <div key={item.skill} className="sd-stat">
               <span className="sd-stat-label">{SKILLS[item.skill].label}</span>
               <strong className="sd-stat-value">{item.averageScore ?? '—'}<small>{item.averageScore == null ? 'chưa làm' : '/100 trung bình'}</small></strong>
-              <span className="sd-stat-sub">
-                {item.attemptCount === 0 ? 'Chưa nộp bài nào'
-                  : `${item.attemptCount} lượt · ${item.exerciseCount} bài · gần nhất ${item.lastSubmittedAt ? formatDate(item.lastSubmittedAt) : '—'}`}
-              </span>
+              {item.attemptCount === 0 ? (
+                <span className="sd-stat-sub">Chưa nộp bài nào</span>
+              ) : (
+                <span className="sd-practice-meta">
+                  <span className="sd-practice-chip"><strong>{item.attemptCount}</strong> lượt</span>
+                  <span className="sd-practice-chip"><strong>{item.exerciseCount}</strong> bài</span>
+                  <span className="sd-practice-last" title="Ngày nộp bài gần nhất">
+                    <CalendarClock size={13} aria-hidden="true" />
+                    Nộp gần nhất: <strong>{item.lastSubmittedAt ? formatDate(item.lastSubmittedAt) : '—'}</strong>
+                  </span>
+                </span>
+              )}
               <span className="sd-stat-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, item.averageScore ?? 0)}%` }} /></span>
-            </button>
+            </div>
           ))}
         </section>
       )}
 
       <section className="cc-form-card sd-card sd-card--flush">
         <div className="sd-card-head sd-card-head--padded">
-          <h2 className="cm-section-title"><History size={17} /> Lịch sử làm bài {skill && <span className="sd-phoneme-filter">{SKILLS[skill].label}</span>}
+          <h2 className="cm-section-title"><History size={17} /> Lịch sử làm bài
             {attempts && <span className="sd-count">{attempts.totalElements} lượt</span>}</h2>
-          {skill && <button type="button" className="cm-link-button" onClick={() => { setSkill(''); setPage(0) }}>Xem cả ba kỹ năng</button>}
+          <div className="sd-filters">
+            <ListFilter size={15} aria-hidden="true" />
+            <select className="cm-select" value={skill} aria-label="Lọc theo kỹ năng"
+              onChange={event => { setSkill(event.target.value as PracticeSkill | ''); setPage(0) }}>
+              <option value="">Mọi kỹ năng</option>
+              {(Object.keys(SKILLS) as PracticeSkill[]).map(key => <option key={key} value={key}>{SKILLS[key].label}</option>)}
+            </select>
+          </div>
         </div>
         <ScrollArea direction="horizontal" className="sm-table-wrap">
           <table className="sm-table sm-student-table">

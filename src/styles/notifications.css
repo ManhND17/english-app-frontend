@@ -82,3 +82,52 @@
   .notif-popover { animation: none; }
   .notif-skeleton span { animation: none; }
 }
+
+/* Announcements & reminders page and its two modals (an-*). One accent colour: the brand orange. */
+.an-modal { width: min(100%, 640px); }
+.an-modal .cf-hint { color: var(--muted); font-size: 12.5px; }
+
+.an-audiences { display: flex; flex-wrap: wrap; gap: 8px; }
+.an-audience {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border: 1px solid var(--border);
+  border-radius: 999px; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.an-audience input { margin: 0; accent-color: var(--brand); }
+.an-audience--active { border-color: var(--brand); background: var(--brand-50); color: var(--brand-600); }
+
+.an-recipients-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.an-count { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--brand-50); color: var(--brand-600); font-size: 12px; font-weight: 700; }
+.an-recipients {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px;
+  max-height: 240px; margin: 0; padding: 8px; overflow-y: auto; list-style: none;
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.an-recipients label {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center;
+  padding: 6px 8px; border-radius: 8px; cursor: pointer;
+}
+.an-recipients label:hover { background: #faf9f7; }
+.an-recipients input { grid-row: span 2; margin: 0; accent-color: var(--brand); }
+.an-recipients strong { overflow: hidden; color: var(--text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.an-recipients span { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.an-all-done { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 13px; }
+.an-all-done svg { color: var(--brand-600); }
+
+.an-table .an-content { max-width: 380px; }
+.an-content strong, .an-content span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-content strong { color: var(--text); font-size: 13.5px; }
+.an-content span { margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+.an-audience-cell span { color: var(--text); font-size: 13px; }
+.an-audience-cell small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.an-kind {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.an-kind--announcement { background: var(--brand-50); color: var(--brand-600); }
+.an-kind--reminder { border: 1px solid var(--border); color: var(--text); }
+.an-recipient-count { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-weight: 700; }
+.an-recipient-count svg { color: var(--muted); }
+
+/* Grading page: remind one student from the "not submitted" list. */
+.as-remind-button { color: var(--brand-600); }

@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, TrendingUp, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, Megaphone, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, TrendingUp, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import KpiCard from '../components/common/KpiCard'
 import BrandLogo from '../components/layout/BrandLogo'
 import TopicManagementPage from './TopicManagementPage'
@@ -20,6 +20,7 @@ import SubmissionGradingPage from './SubmissionGradingPage'
 import PlacementQuestionManagementPage from './PlacementQuestionManagementPage'
 import SpeakingScenarioManagementPage from './SpeakingScenarioManagementPage'
 import SkillExerciseManagementPage from './SkillExerciseManagementPage'
+import AnnouncementManagementPage from './AnnouncementManagementPage'
 import StudentDetailPage from './StudentDetailPage'
 import { adminService } from '../services/adminService'
 
@@ -94,6 +95,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       items: [
         { key: 'users', label: 'Quản lý người dùng', icon: <Users size={15} />, apiPath: '/api/v1/admin/users' },
         { key: 'subscriptions', label: 'Gói cước & Đăng ký', icon: <CreditCard size={15} />, apiPath: '/api/v1/subscription-plans' },
+        { key: 'announcements', label: 'Thông báo & nhắc nhở', icon: <Megaphone size={15} />, apiPath: '/api/v1/notifications/announcements' },
       ],
     },
   ]
@@ -119,6 +121,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       items: [
         { key: 'assignments', label: 'Giao bài tập', icon: <CheckCircle2 size={15} />, apiPath: '/api/v1/teacher/courses/{id}/assignments' },
         { key: 'submissions', label: 'Chấm điểm bài nộp', icon: <FileCheck size={15} />, apiPath: '/api/v1/teacher/courses/{id}/assignments' },
+        { key: 'skill-exercises', label: 'Bài luyện kỹ năng', icon: <BookOpen size={15} />, apiPath: '/api/v1/admin/skill-exercises' },
+        { key: 'announcements', label: 'Thông báo & nhắc nhở', icon: <Megaphone size={15} />, apiPath: '/api/v1/notifications/announcements' },
       ],
     },
     {
@@ -303,8 +307,10 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <SubmissionGradingPage />
           ) : active === 'questions' ? (
             <PlacementQuestionManagementPage canManage={role === 'ADMIN'} onNavigate={setActive} />
-          ) : active === 'skill-exercises' && role === 'ADMIN' ? (
-            <SkillExerciseManagementPage />
+          ) : active === 'announcements' ? (
+            <AnnouncementManagementPage isAdmin={role === 'ADMIN'} />
+          ) : active === 'skill-exercises' ? (
+            <SkillExerciseManagementPage isAdmin={role === 'ADMIN'} />
           ) : active === 'speaking' ? (
             <SpeakingScenarioManagementPage canManage={role === 'ADMIN' || role === 'TEACHER'} onNavigate={setActive} />
           ) : (

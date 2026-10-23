@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Activity, BookOpen, BookOpenText, ChevronLeft, ChevronRight, ClipboardCheck, ClipboardList, Flag, Gamepad2, GraduationCap, Layers, Map as MapIcon, Mic, Send, Volume2 } from 'lucide-react'
+import { Activity, Award, BookOpen, BookOpenText, ChevronLeft, ChevronRight, ClipboardList, Flag, Flame, Gamepad2, GraduationCap, Layers, Map as MapIcon, Mic, Send, Trophy, Volume2 } from 'lucide-react'
 import DatePicker from '../common/DatePicker'
 import { courseService } from '../../services/courseService'
 import type { StudentActivity } from '../../types'
@@ -12,11 +12,31 @@ const ACTIVITY_TYPES: Record<string, { label: string; icon: JSX.Element }> = {
   SPEAKING_SESSION_EVALUATED: { label: 'Luyện nói với AI', icon: <Mic size={14} /> },
   SKILL_EXERCISE_COMPLETED: { label: 'Làm bài luyện kỹ năng', icon: <BookOpenText size={14} /> },
   ASSIGNMENT_SUBMITTED: { label: 'Nộp bài tập', icon: <Send size={14} /> },
-  ASSIGNMENT_GRADED: { label: 'Bài tập được chấm', icon: <ClipboardCheck size={14} /> },
   PLACEMENT_COMPLETED: { label: 'Làm bài kiểm tra đầu vào', icon: <GraduationCap size={14} /> },
-  ROADMAP_MODULE_COMPLETED: { label: 'Hoàn thành module lộ trình', icon: <MapIcon size={14} /> },
-  ROADMAP_WEEK_COMPLETED: { label: 'Hoàn thành tuần lộ trình', icon: <MapIcon size={14} /> },
-  ROADMAP_COMPLETED: { label: 'Hoàn thành lộ trình', icon: <Flag size={14} /> },
+}
+
+/** The activities the study time chart counts; a submission or a placement test is shown but not counted. */
+const STUDY_TYPES = new Set(['VOCAB_REVIEWED', 'VOCAB_ROUND_COMPLETED', 'PRONUNCIATION_PRACTICED', 'SPEAKING_SESSION_EVALUATED', 'SKILL_EXERCISE_COMPLETED'])
+
+const SKILL_NAMES: Record<string, string> = {
+  VOCABULARY: 'Từ vựng', SPEAKING: 'Nói', PRONUNCIATION: 'Phát âm', READING: 'Đọc', LISTENING: 'Nghe', GRAMMAR: 'Ngữ pháp',
+}
+type Milestone = NonNullable<StudentActivity['milestones']>[number]
+/** A reached milestone in words, from its type and stored payload. */
+function describeMilestone(milestone: Milestone): { label: string; icon: JSX.Element } {
+  const value = (field: string) => milestone.payload?.[field]
+  switch (milestone.type) {
+    case 'STREAK': return { label: `Học liên tục ${value('streak')} ngày`, icon: <Flame size={15} /> }
+    case 'ACTIVITY_COUNT': return { label: `Đạt ${value('threshold')} hoạt động học`, icon: <Trophy size={15} /> }
+    case 'SKILL_MASTERY': return {
+      label: `${SKILL_NAMES[String(value('skill'))] ?? value('skill')} đạt ${value('threshold')} điểm`,
+      icon: <Award size={15} />,
+    }
+    case 'ROADMAP_MODULE': return { label: `Xong một bài của tuần ${value('weekNumber')} lộ trình`, icon: <MapIcon size={15} /> }
+    case 'ROADMAP_WEEK': return { label: `Hoàn thành tuần ${value('weekNumber')} lộ trình`, icon: <MapIcon size={15} /> }
+    case 'ROADMAP': return { label: 'Hoàn thành toàn bộ lộ trình', icon: <Flag size={15} /> }
+    default: return { label: milestone.type, icon: <Award size={15} /> }
+  }
 }
 
 const PLAN_TYPES: Record<string, { label: string; className: string; icon: JSX.Element }> = {
@@ -79,6 +99,9 @@ export default function StudentActivityCard({ studentId }: { studentId: number }
   }, [studentId, day])
 
   const items = data?.date === day ? data.items : []
+  const milestones = data?.date === day ? data.milestones ?? [] : []
+  const studyCount = items.filter(item => STUDY_TYPES.has(item.type)).length
+  const submittedCount = items.filter(item => item.type === 'ASSIGNMENT_SUBMITTED').length
   const plan = data?.date === day ? data.plan : null
   const planDone = plan?.activities.filter(item => item.isCompleted).length ?? 0
   const isToday = day === today
@@ -140,9 +163,10 @@ export default function StudentActivityCard({ studentId }: { studentId: number }
             )}
 
             <div className="sd-subhead">
-              <h3>Đã làm</h3>
-              <span className="sd-count">{items.length} hoạt động</span>
-              <span className="sd-subhead-meta">{formatNumber(Math.round((data?.totalSeconds ?? 0) / 60))} phút học</span>
+              <h3>Hoạt động đã làm</h3>
+              <span className="sd-count">{studyCount} hoạt động học</span>
+              {submittedCount > 0 && <span className="sd-count">{submittedCount} bài nộp</span>}
+              <span className="sd-subhead-meta">{formatNumber(Math.floor((data?.totalSeconds ?? 0) / 60))} phút học</span>
             </div>
             {items.length === 0 ? (
               <p className="sm-muted">{isToday ? 'Học viên chưa có hoạt động nào hôm nay.' : 'Không có hoạt động nào trong ngày này.'}</p>
@@ -166,6 +190,27 @@ export default function StudentActivityCard({ studentId }: { studentId: number }
                   )
                 })}
               </ol>
+            )}
+
+            <div className="sd-subhead">
+              <h3>Mốc đạt được</h3>
+              <span className="sd-count">{milestones.length} mốc</span>
+            </div>
+            {milestones.length === 0 ? (
+              <p className="sm-muted">{isToday ? 'Hôm nay học viên chưa đạt mốc mới nào.' : 'Không đạt mốc mới nào trong ngày này.'}</p>
+            ) : (
+              <ul className="sd-milestones">
+                {milestones.map(milestone => {
+                  const view = describeMilestone(milestone)
+                  return (
+                    <li key={`${milestone.type}-${milestone.key}`} className="sd-milestone">
+                      <span className="sd-milestone-icon" aria-hidden="true">{view.icon}</span>
+                      <strong>{view.label}</strong>
+                      <span className="sd-activity-time">{time(milestone.achievedAt)}</span>
+                    </li>
+                  )
+                })}
+              </ul>
             )}
           </>
         )}

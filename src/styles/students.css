@@ -2521,7 +2521,8 @@
 
 /* Reading · listening · grammar tab: one clickable card per skill (one brand accent), then the attempts */
 .sd-stats--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.sd-stats .sd-stat--button .sd-stat-bar { display: block; width: 100%; }
+.sd-stats .sd-stat--button .sd-stat-bar,
+.sd-stats--three .sd-stat-bar { display: block; width: 100%; }
 .sd-row--clickable { cursor: pointer; }
 .sd-row--clickable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .sd-skill-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: var(--brand-50); color: var(--brand-600); font-size: 12px; font-weight: 700; white-space: nowrap; }
@@ -2557,3 +2558,30 @@
 .sd-phoneme-meta em { padding: 1px 6px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-size: 10.5px; font-style: normal; font-weight: 700; }
 .sd-phoneme-filter { margin-left: 4px; color: var(--brand-600); }
 .sd-ipa { color: var(--muted); font-family: 'Segoe UI', 'Noto Sans', var(--font-sans); font-weight: 400; }
+
+/* Skill practice cards: attempts, exercises and last submission as chips under the average. */
+.sd-practice-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.sd-practice-chip {
+  display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 9px;
+  border-radius: 999px; background: var(--brand-50); color: var(--brand-600);
+  font-size: 12.5px; font-weight: 600; line-height: 1.4;
+}
+.sd-practice-chip strong { font-size: 14px; font-weight: 800; }
+.sd-practice-last {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+  border: 1px solid #efeeec; border-radius: 999px; color: #475569;
+  font-size: 12.5px; font-weight: 500; line-height: 1.4; white-space: nowrap;
+}
+.sd-practice-last strong { color: #1e293b; font-weight: 700; }
+
+/* Activity card: milestones reached that day, listed apart from the activities. */
+.sd-milestones { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sd-milestone {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 12px;
+  border: 1px solid var(--brand-100, #fde3cf); border-radius: var(--radius); background: var(--brand-50);
+}
+.sd-milestone strong { color: var(--text); font-size: 13px; font-weight: 700; }
+.sd-milestone-icon {
+  display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none;
+  border-radius: 999px; background: #fff; color: var(--brand-600);
+}

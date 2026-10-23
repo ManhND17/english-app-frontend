@@ -11,6 +11,7 @@ const NOTIFICATION_META: Record<NotificationType, { label: string; tone: Notific
   NEW_MATERIAL: { label: 'Tài liệu mới', tone: 'info' },
   STREAK_REMINDER: { label: 'Nhắc học', tone: 'warning' },
   SYSTEM: { label: 'Hệ thống', tone: 'gray' },
+  ANNOUNCEMENT: { label: 'Thông báo chung', tone: 'info' },
 }
 
 const FALLBACK_META = { label: 'Thông báo', tone: 'gray' as NotificationTone }
@@ -20,13 +21,23 @@ export function notificationMeta(notification: AppNotification) {
 }
 
 /**
- * Where clicking a notification leads in the teacher/admin web. A backend `refUrl` wins;
- * otherwise teachers' ASSIGNMENT notifications (new submissions) open the grading page.
+ * Where clicking a notification leads in the teacher/admin web. The backend's target names a route, not a page,
+ * so the web maps the routes it has a page for; a route it does not know (meant for mobile) points nowhere.
+ * Older notifications without a target: teachers' ASSIGNMENT ones (new submissions) open the grading page.
  * `null` = the notification points nowhere and should not look clickable.
  */
 export function notificationTarget(notification: AppNotification): string | null {
-  const ref = notification.refUrl?.trim()
-  if (ref && ref.startsWith('/')) return ref
+  const target = notification.target
+  if (target?.route === 'SUBMISSION') {
+    const query = new URLSearchParams()
+    for (const key of ['courseId', 'assignmentId', 'submissionId']) {
+      if (target[key] != null) query.set(key, String(target[key]))
+    }
+    return `/submissions?${query}`
+  }
+  // A teacher's draft published by an admin.
+  if (target?.route === 'SKILL_EXERCISE_MANAGEMENT') return '/skill-exercises'
+  if (target) return null
   if (notification.type === 'ASSIGNMENT') return '/submissions'
   return null
 }

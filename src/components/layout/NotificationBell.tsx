@@ -117,7 +117,8 @@ export default function NotificationBell() {
         setUnread(count => Math.max(0, count - 1))
       } catch { /* ignore */ }
     }
-    if (target && target.split('?')[0] !== location.pathname) navigate(target)
+    // Compare with the query too: a link to one submission must work while the grading page is already open.
+    if (target && target !== location.pathname + location.search) navigate(target)
   }
 
   const markAllRead = async () => {
