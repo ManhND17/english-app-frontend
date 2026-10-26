@@ -112,31 +112,43 @@
   filter: drop-shadow(0 6px 14px rgba(255, 106, 26, 0.35));
 }
 
-/* Liquid highlight drifting inside the orb */
-.brand-logo-swirl {
-  transform-origin: 20px 20px;
-  animation: brand-swirl 9s linear infinite;
-}
-
-/* Bold "E" for English, with a soft periodic pop */
-.brand-logo-letter {
-  fill: #ffffff;
-  font-family: var(--font-sans);
-  font-size: 20px;
-  font-weight: 800;
+/* The animated mark (LogoMark): the bubble floats, the "N" redraws, a light sweeps the tile, the sparks twinkle.
+   On hover the whole mark lifts a little. */
+.nl-mark-bubble,
+.nl-mark-spark,
+.nl-mark-sweep {
   transform-box: fill-box;
   transform-origin: center;
-  animation: brand-letter 2.6s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
 }
 
-/* AI spark circling the orb */
-.brand-logo-orbit {
-  transform-origin: 20px 20px;
-  animation: brand-orbit 6s linear infinite;
+.nl-mark-bubble {
+  animation: brand-float 3.6s ease-in-out infinite;
 }
 
-.admin-sidebar-header:hover .brand-logo-letter {
-  animation-duration: 1.3s;
+.nl-mark-n {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: brand-draw 7.2s cubic-bezier(.65, 0, .35, 1) infinite;
+}
+
+.nl-mark-sweep {
+  animation: brand-sweep 7.2s ease-in-out infinite;
+}
+
+.nl-mark-spark {
+  animation: brand-spark 2.8s ease-in-out infinite;
+}
+
+.nl-mark-spark--late {
+  animation-delay: 1.4s;
+}
+
+.brand-logo-mark {
+  transition: transform .25s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.admin-sidebar-header:hover .brand-logo-mark {
+  transform: translateY(-1px) rotate(-4deg);
 }
 
 .brand-logo-text {
@@ -155,7 +167,6 @@
 }
 
 .brand-logo-shimmer {
-  margin-left: 4px;
   background: linear-gradient(100deg, #ff8a3d 0%, #ff8a3d 35%, #ffe2c7 50%, #ff8a3d 65%, #e03e00 100%);
   background-size: 250% 100%;
   -webkit-background-clip: text;
@@ -174,18 +185,10 @@
   white-space: nowrap;
 }
 
-@keyframes brand-swirl {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes brand-letter {
-  0%, 70%, 100% { transform: scale(1); }
-  80% { transform: scale(1.12); }
-  90% { transform: scale(0.97); }
-}
-
-@keyframes brand-orbit {
-  to { transform: rotate(360deg); }
+@keyframes brand-spark {
+  0%, 60%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  75% { transform: scale(1.35) rotate(45deg); opacity: .85; }
+  88% { transform: scale(.85) rotate(90deg); opacity: 1; }
 }
 
 @keyframes brand-shimmer {
@@ -193,11 +196,30 @@
   60%, 100% { background-position: 0 0; }
 }
 
+@keyframes brand-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-1.2px) rotate(-3deg); }
+}
+
+/* Draws the "N" in, holds it, then wipes it out and starts again. */
+@keyframes brand-draw {
+  0% { stroke-dashoffset: 1; }
+  14%, 86% { stroke-dashoffset: 0; }
+  96%, 100% { stroke-dashoffset: -1; }
+}
+
+@keyframes brand-sweep {
+  0%, 40% { transform: translateX(0); }
+  70%, 100% { transform: translateX(62px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .brand-logo-swirl,
-  .brand-logo-letter,
-  .brand-logo-orbit,
+  .nl-mark-bubble,
+  .nl-mark-n,
+  .nl-mark-sweep,
+  .nl-mark-spark,
   .brand-logo-shimmer { animation: none; }
+  .brand-logo-mark { transition: none; }
 }
 
 
