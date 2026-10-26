@@ -82,7 +82,7 @@ export default function App() {
         <header className="showcase-header">
           <div className="brand-lockup">
             <span className="brand-mark" aria-hidden="true"><BookOpen size={18} /></span>
-            <span className="brand-title">English App</span>
+            <span className="brand-title">NexLingo</span>
           </div>
           <span className="brand-subtitle">Enterprise English Learning Platform</span>
         </header>

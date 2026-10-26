@@ -8,7 +8,7 @@ export interface BrandLogoProps {
 }
 
 /**
- * Animated English App mark: a liquid-gradient orb with a bold "E" (English) in the centre
+ * Animated NexLingo mark: a liquid-gradient orb with a bold "N" (NexLingo) in the centre
  * that pops softly, and a small spark orbiting it (AI coach).
  * Motion lives in dashboard.css and stops for prefers-reduced-motion.
  */
@@ -19,7 +19,7 @@ export default function BrandLogo({ subtitle, compact = false }: BrandLogoProps)
 
   return (
     <span className="brand-logo">
-      <svg className="brand-logo-mark" viewBox="0 0 40 40" width="36" height="36" role="img" aria-label="English App">
+      <svg className="brand-logo-mark" viewBox="0 0 40 40" width="36" height="36" role="img" aria-label="NexLingo">
         <defs>
           <linearGradient id={fillId} x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor="#ffb36b" />
@@ -39,7 +39,7 @@ export default function BrandLogo({ subtitle, compact = false }: BrandLogoProps)
           </g>
         </g>
 
-        <text className="brand-logo-letter" x="20" y="27" textAnchor="middle">E</text>
+        <text className="brand-logo-letter" x="20" y="27" textAnchor="middle">N</text>
 
         <g className="brand-logo-orbit">
           <circle cx="20" cy="1.9" r="1.9" fill="#ffe7d1" />
@@ -48,7 +48,7 @@ export default function BrandLogo({ subtitle, compact = false }: BrandLogoProps)
 
       {!compact && (
         <span className="brand-logo-text">
-          <strong>English<span className="brand-logo-shimmer">App</span></strong>
+          <strong>Nex<span className="brand-logo-shimmer">Lingo</span></strong>
           <small>{subtitle}</small>
         </span>
       )}
