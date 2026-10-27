@@ -83,7 +83,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
     {
       title: 'HỌC LIỆU & AI',
       items: [
-        { key: 'topics', label: 'Chủ đề từ vựng (Topic)', icon: <Tags size={15} />, apiPath: '/api/v1/topic' },
+        { key: 'topics', label: 'Chủ đề từ vựng', icon: <Tags size={15} />, apiPath: '/api/v1/topic' },
         { key: 'vocabularies', label: 'Kho từ vựng', icon: <BookMarked size={15} />, apiPath: '/api/v1/admin/vocabularies' },
         { key: 'questions', label: 'Ngân hàng câu hỏi', icon: <CircleHelp size={15} />, apiPath: '/api/v1/admin/questions' },
         { key: 'skill-exercises', label: 'Bài luyện kỹ năng', icon: <BookOpen size={15} />, apiPath: '/api/v1/admin/skill-exercises' },

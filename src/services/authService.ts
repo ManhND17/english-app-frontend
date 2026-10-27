@@ -40,10 +40,20 @@ export async function login(email: string, password: string) {
   return session
 }
 
+/** Forgot password, step 1: emails a 6-digit code (same answer whether or not the email is registered). */
 export function forgotPassword(email: string) {
   return api<void>(`/auth/forgot-password?email=${encodeURIComponent(email)}`, { method: 'POST' })
 }
 
+/** Step 2: a correct code is swapped for a reset token valid for `expiresInSeconds`. */
+export function verifyResetOtp(email: string, otp: string) {
+  return api<{ resetToken: string; expiresInSeconds: number }>('/auth/verify-reset-otp', {
+    method: 'POST',
+    body: JSON.stringify({ email, otp }),
+  })
+}
+
+/** Step 3: the token from step 2 sets the new password. */
 export function resetPassword(token: string, newPassword: string) {
   // In the body: a password in the URL would end up in server access logs.
   return api<void>('/auth/reset-password', {

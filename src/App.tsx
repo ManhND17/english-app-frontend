@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { forgotPassword as requestPasswordReset, hasWebSession, login } from './services/authService'
+import { hasWebSession, login } from './services/authService'
 import BrandPanel from './components/login/BrandPanel'
+import ForgotPasswordCard from './components/login/ForgotPasswordCard'
 import LoginForm from './components/login/LoginForm'
 import TransitionVeil from './components/login/TransitionVeil'
 import DashboardPage from './pages/DashboardPage'
@@ -19,6 +20,10 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [veil, setVeil] = useState(false)
+  /** Email to start forgot password with; null while the sign-in card shows. */
+  const [forgotEmail, setForgotEmail] = useState<string | null>(null)
+  /** Filled into the sign-in form after a password reset. */
+  const [resetEmail, setResetEmail] = useState('')
 
   useEffect(() => {
     const onSessionExpired = () => setAuthenticated(false)
@@ -63,22 +68,17 @@ export default function App() {
     }
   }
 
-  async function forgotPassword(email: string) {
-    if (!email) {
-      setNotice('')
-      setError('Nhập email trước, rồi bấm "Quên mật khẩu?".')
-      return
-    }
+  function openForgotPassword(email: string) {
     setError('')
     setNotice('')
-    setBusy(true)
-    try {
-      await requestPasswordReset(email)
-      setNotice('Nếu email đã đăng ký, hướng dẫn đặt lại mật khẩu đã được gửi. Hãy kiểm tra hộp thư (cả thư rác).')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể gửi email khôi phục')
-    } finally {
-      setBusy(false)
+    setForgotEmail(email)
+  }
+
+  function closeForgotPassword(email?: string) {
+    setForgotEmail(null)
+    if (email) {
+      setResetEmail(email)
+      setNotice('Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.')
     }
   }
 
@@ -87,8 +87,10 @@ export default function App() {
     <>
       <main className="nl-stage">
         <BrandPanel />
-        <LoginForm onSubmit={submit} onForgotPassword={forgotPassword} error={error} notice={notice}
-          loading={busy} defaultEmail={remembered} defaultRemember={Boolean(remembered)} />
+        {forgotEmail !== null
+          ? <ForgotPasswordCard defaultEmail={forgotEmail} onClose={closeForgotPassword} />
+          : <LoginForm onSubmit={submit} onForgotPassword={openForgotPassword} error={error} notice={notice}
+            loading={busy} defaultEmail={resetEmail || remembered} defaultRemember={Boolean(remembered)} />}
       </main>
       <TransitionVeil on={veil} durationMs={VEIL_MS} />
     </>
