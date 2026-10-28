@@ -150,8 +150,11 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   // /students/:courseId/:studentId is a student's detail page inside the course.
   const studentRouteMatch = location.pathname.match(/^\/students\/(\d+)\/(\d+)\/?$/)
   const studentRoute = studentRouteMatch ? { courseId: Number(studentRouteMatch[1]), studentId: Number(studentRouteMatch[2]) } : null
+  // /users/:studentId/learning is an admin's view of any student's learning, in a class or not.
+  const learnerRouteMatch = role === 'ADMIN' ? location.pathname.match(/^\/users\/(\d+)\/learning\/?$/) : null
+  const learnerRoute = learnerRouteMatch ? { studentId: Number(learnerRouteMatch[1]) } : null
   const requestedPage = location.pathname.replace(/^\/+|\/+$/g, '') || 'dashboard'
-  const active = studentRoute ? 'students' : courseRoute ? (role === 'TEACHER' ? 'my_courses' : 'courses') : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile' || requestedPage === 'notifications'
+  const active = studentRoute ? 'students' : learnerRoute ? 'users' : courseRoute ? (role === 'TEACHER' ? 'my_courses' : 'courses') : (role === 'TEACHER' && requestedPage === 'courses' ? 'my_courses' : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile' || requestedPage === 'notifications'
     ? requestedPage
     : 'dashboard')
   const setActive = (page: string) => navigate(`/${page}`)
@@ -235,7 +238,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       <section className="admin-main">
         {/* Topbar Header */}
         <header className="admin-topbar">
-          <h1 className="topbar-page-title">{studentRoute ? 'Hồ sơ học viên' : currentItem.label}</h1>
+          <h1 className="topbar-page-title">{studentRoute || learnerRoute ? 'Hồ sơ học viên' : currentItem.label}</h1>
 
           <div className="topbar-actions">
             {/* Component chuyển đổi vai trò dùng chung, không CSS inline */}
@@ -280,6 +283,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         <div className="admin-body">
           {studentRoute ? (
             <StudentDetailPage key={location.pathname} courseId={studentRoute.courseId} studentId={studentRoute.studentId} role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
+          ) : learnerRoute ? (
+            <StudentDetailPage key={location.pathname} studentId={learnerRoute.studentId} role="ADMIN" />
           ) : courseRoute ? (
             <CourseDetailPage key={location.pathname} courseId={courseRoute.id} />
           ) : active === 'dashboard' ? (

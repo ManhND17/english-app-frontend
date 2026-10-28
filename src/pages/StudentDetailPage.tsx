@@ -15,7 +15,7 @@ import StudentSkillPracticeTab from '../components/students/StudentSkillPractice
 import StudentSpeakingTab from '../components/students/StudentSpeakingTab'
 import StudentVocabularyTab from '../components/students/StudentVocabularyTab'
 import { LevelCard, RoadmapCard, StudyTimeCard } from '../components/students/StudentProgressCards'
-import { assignmentProgress, formatAverageScore, isStudentActive, studentInitials, studentName } from '../components/students/studentDisplay'
+import { assignmentProgress, formatAverageScore, isStudentActive } from '../components/students/studentDisplay'
 import { courseService } from '../services/courseService'
 import type { Assignment, Course, CourseStudentDetail, CourseStudentStatus, ProgressRange, TeacherStudentProgress } from '../types'
 import { formatScore, getDeadlineState, moduleTypeLabels } from '../utils/assignment'
@@ -34,13 +34,18 @@ const TABS: { key: Tab; label: string; icon: JSX.Element }[] = [
 ]
 
 export interface StudentDetailPageProps {
-  courseId: number
+  /** Without a course (admin, from user management) the page shows only learning data, not the class parts. */
+  courseId?: number
   studentId: number
   role: 'ADMIN' | 'TEACHER'
 }
 
-/** One student of a course on a full page: profile, enrollment, assignments of the course and learning progress. */
+/**
+ * One student on a full page: profile and learning progress, plus the enrollment and the course's assignments when
+ * opened from a course.
+ */
 export default function StudentDetailPage({ courseId, studentId, role }: StudentDetailPageProps) {
+  const inCourse = courseId !== undefined
   const navigate = useNavigate()
   const [student, setStudent] = useState<CourseStudentDetail | null>(null)
   const [course, setCourse] = useState<Course | null>(null)
@@ -57,7 +62,8 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
   const [isRemoving, setIsRemoving] = useState(false)
   // The open tab lives in the URL (?tab=), so a reload or a shared link keeps it.
   const [searchParams, setSearchParams] = useSearchParams()
-  const tab: Tab = TABS.some(item => item.key === searchParams.get('tab')) ? searchParams.get('tab') as Tab : 'overview'
+  const tabs = inCourse ? TABS : TABS.filter(item => item.key !== 'assignments')
+  const tab: Tab = tabs.some(item => item.key === searchParams.get('tab')) ? searchParams.get('tab') as Tab : 'overview'
   const selectTab = (next: Tab) => setSearchParams(params => {
     const updated = new URLSearchParams(params)
     if (next === 'overview') updated.delete('tab')
@@ -67,6 +73,10 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
 
 
   const loadStudent = useCallback(async () => {
+    if (courseId === undefined) {
+      setLoading(false)
+      return
+    }
     setLoadError('')
     try {
       const [detail, list] = await Promise.all([
@@ -85,6 +95,7 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
   useEffect(() => { void loadStudent() }, [loadStudent])
 
   useEffect(() => {
+    if (courseId === undefined) return
     let cancelled = false
     courseService.getById(courseId)
       .then(result => { if (!cancelled) setCourse(result) })
@@ -101,19 +112,29 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
     return () => { cancelled = true }
   }, [studentId, range])
 
-  if (loading && !student) return <div className="cf-page cf-page--wide"><div className="cc-loading">Đang tải hồ sơ học viên…</div></div>
-  if (!student) return <div className="cf-page cf-page--wide"><MessageComponent inline type="error" message={loadError || 'Không tìm thấy học viên trong khóa học.'} /></div>
+  if (inCourse) {
+    if (loading && !student) return <div className="cf-page cf-page--wide"><div className="cc-loading">Đang tải hồ sơ học viên…</div></div>
+    if (!student) return <div className="cf-page cf-page--wide"><MessageComponent inline type="error" message={loadError || 'Không tìm thấy học viên trong khóa học.'} /></div>
+  } else {
+    if (!progress && !progressError) return <div className="cf-page cf-page--wide"><div className="cc-loading">Đang tải hồ sơ học viên…</div></div>
+    if (!progress) return <div className="cf-page cf-page--wide"><MessageComponent inline type="error" message={progressError} /></div>
+  }
 
-  const active = isStudentActive(student)
-  const done = assignmentProgress(student)
-  const stats = student.studentProgress
-  const info = student.studentInfo
+  // From a course the enrollment row has the profile and stats; without one the progress API carries them.
+  const info = student?.studentInfo ?? progress?.student
+  const stats = student?.studentProgress ?? progress?.stats
+  const displayName = info?.fullName || `Học viên #${studentId}`
+  const nameParts = displayName.trim().split(/\s+/)
+  const initials = (nameParts.length > 1 ? nameParts[0][0] + nameParts[nameParts.length - 1][0] : nameParts[0].slice(0, 2)).toUpperCase()
+  const active = student ? isStudentActive(student) : true
+  const done = student ? assignmentProgress(student) : { done: 0, total: 0, percent: 0 }
   const courseName = course?.name || `Khóa #${courseId}`
   const graded = (assignments ?? []).filter(item => item.mySubmission?.status === 'GRADED').length
   const waiting = (assignments ?? []).filter(item => item.mySubmission && item.mySubmission.status !== 'GRADED').length
   const missing = (assignments ?? []).filter(item => !item.mySubmission && getDeadlineState(item.deadlineAt) === 'overdue').length
 
   const confirmRemove = async () => {
+    if (courseId === undefined) return
     setIsRemoving(true)
     try {
       await courseService.removeStudent(courseId, studentId)
@@ -129,7 +150,7 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
   const onStatusSaved = (status: CourseStudentStatus) => {
     setStudent(current => current ? { ...current, status } : current)
     setEditing(false)
-    setNotice(`Đã chuyển ${studentName(student)} sang trạng thái "${status === 'ACTIVE' ? 'Đang học' : 'Tạm ngưng'}".`)
+    setNotice(`Đã chuyển ${displayName} sang trạng thái "${status === 'ACTIVE' ? 'Đang học' : 'Tạm ngưng'}".`)
   }
 
   return (
@@ -141,12 +162,12 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
         <div className="sd-hero-top">
           {info?.avatarUrl
             ? <img className="sd-avatar-img" src={info.avatarUrl} alt="" />
-            : <span className="sm-avatar sd-avatar" aria-hidden="true">{studentInitials(student)}</span>}
+            : <span className="sm-avatar sd-avatar" aria-hidden="true">{initials}</span>}
           <div className="cm-hero-info">
-            <h1>{studentName(student)}</h1>
+            <h1>{displayName}</h1>
             <span className="cm-drawer-tags">
               <span className="cm-hero-code">HV-{studentId}</span>
-              <StudentStatusBadge active={active} />
+              {inCourse && <StudentStatusBadge active={active} />}
               {progress?.profile?.cefr && <span className="cm-level">CEFR {progress.profile.cefr}</span>}
             </span>
             <ul className="sd-contact">
@@ -154,15 +175,21 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
               <li><Phone size={14} /> {info?.phone || 'Chưa có số điện thoại'}</li>
             </ul>
           </div>
-          <div className="sd-hero-actions">
-            <Button variant="outline" icon={<Pencil size={15} />} onClick={() => setEditing(true)}>Sửa trạng thái</Button>
-            <Button variant="ghost" className="cc-danger-button" icon={<UserMinus size={16} />} onClick={() => setRemoving(true)}>Loại khỏi khóa</Button>
-          </div>
+          {inCourse && (
+            <div className="sd-hero-actions">
+              <Button variant="outline" icon={<Pencil size={15} />} onClick={() => setEditing(true)}>Sửa trạng thái</Button>
+              <Button variant="ghost" className="cc-danger-button" icon={<UserMinus size={16} />} onClick={() => setRemoving(true)}>Loại khỏi khóa</Button>
+            </div>
+          )}
         </div>
         <div className="sd-hero-details">
           <dl className="sd-hero-meta">
-            <div className="sd-hero-meta-course"><dt><GraduationCap size={14} /> Khóa học</dt><dd title={courseName}>{courseName}</dd></div>
-            <div><dt><CalendarDays size={14} /> Ngày tham gia lớp</dt><dd>{formatDate(student.joinedAt)}</dd></div>
+            {student && (
+              <>
+                <div className="sd-hero-meta-course"><dt><GraduationCap size={14} /> Khóa học</dt><dd title={courseName}>{courseName}</dd></div>
+                <div><dt><CalendarDays size={14} /> Ngày tham gia lớp</dt><dd>{formatDate(student.joinedAt)}</dd></div>
+              </>
+            )}
             <div><dt><CalendarDays size={14} /> Tạo tài khoản</dt><dd>{formatDate(info?.createdAt)}</dd></div>
             <div><dt><Clock size={14} /> Học gần nhất</dt><dd>{formatDate(stats?.lastActivityDate)}</dd></div>
             <div><dt><Flame size={14} /> Lượt đóng băng chuỗi</dt><dd>{stats?.streakFreezeCount ?? 0}</dd></div>
@@ -172,7 +199,7 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
 
       <div className="sd-tabs-bar">
         <div className="rs-tabs sd-tabs" role="tablist" aria-label="Thông tin học tập">
-          {TABS.map(item => (
+          {tabs.map(item => (
             <button key={item.key} type="button" role="tab" aria-selected={tab === item.key}
               className={`rs-tab${tab === item.key ? ' rs-tab--active' : ''}`} onClick={() => selectTab(item.key)}>
               {item.icon} {item.label}
@@ -184,6 +211,7 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
       {tab === 'overview' && (
         <div className="sd-tab-body">
           <section className="sd-stats" aria-label="Tổng quan học tập">
+            {student && (<>
             <div className="sd-stat">
               <span className="sd-stat-label">Bài tập đã nộp</span>
               <strong className="sd-stat-value">{done.done}/{done.total}<small>bài</small></strong>
@@ -196,9 +224,10 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
             </div>
             <div className="sd-stat">
               <span className="sd-stat-label">Điểm trung bình</span>
-              <strong className="sd-stat-value">{formatAverageScore(student)}{graded > 0 && <small>/ 100</small>}</strong>
+              <strong className="sd-stat-value">{student && formatAverageScore(student)}{graded > 0 && <small>/ 100</small>}</strong>
               <span className="sd-stat-sub">{graded > 0 ? `Từ ${graded} bài đã chấm` : 'Chưa có bài được chấm'}</span>
             </div>
+            </>)}
             <div className="sd-stat">
               <span className="sd-stat-label">Tổng XP</span>
               <strong className="sd-stat-value">{formatNumber(stats?.totalXp ?? 0)}<small>XP</small></strong>
@@ -224,7 +253,7 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
       {tab === 'pronunciation' && <StudentPronunciationTab studentId={studentId} />}
       {tab === 'speaking' && <StudentSpeakingTab studentId={studentId} />}
       {tab === 'skills' && <StudentSkillPracticeTab studentId={studentId} />}
-      {tab === 'assignments' && (
+      {tab === 'assignments' && student && (
         <div className="sd-tab-body">
           <section className="cc-form-card sd-card sd-card--flush">
             <div className="sd-card-head sd-card-head--padded">
@@ -298,13 +327,13 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
         ) : <section className="cc-form-card sd-card"><p className="sm-muted">{progressError || 'Đang tải trình độ và lộ trình…'}</p></section>
       )}
 
-      {editing && (
+      {editing && student && courseId !== undefined && (
         <EditStudentStatusModal student={student} courseId={courseId} onClose={() => setEditing(false)} onSaved={onStatusSaved} />
       )}
       <ConfirmDeleteModal
         isOpen={removing}
         title="Loại học viên khỏi khóa"
-        itemName={`${studentName(student)} khỏi khóa "${courseName}"`}
+        itemName={`${displayName} khỏi khóa "${courseName}"`}
         isDeleting={isRemoving}
         onConfirm={() => void confirmRemove()}
         onCancel={() => { if (!isRemoving) setRemoving(false) }}

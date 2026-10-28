@@ -968,6 +968,7 @@ export interface TeacherStudentProgress {
     longestStreak?: number | null
     totalStudyMinutes?: number | null
     lastActivityDate?: string | null
+    streakFreezeCount?: number | null
   } | null
   profile?: {
     cefr?: string | null

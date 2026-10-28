@@ -1,5 +1,6 @@
 import { FormEvent, memo, useCallback, useEffect, useState } from 'react'
-import { GraduationCap, Lock, Pencil, RefreshCw, Search, Shield, Trash2, Unlock, UserCheck, UserPlus, Users, X } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { GraduationCap, LineChart, Lock, Pencil, RefreshCw, Search, Shield, Trash2, Unlock, UserCheck, UserPlus, Users, X } from 'lucide-react'
 import Button from '../components/common/Button'
 import Pagination from '../components/common/Pagination'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -16,6 +17,7 @@ export interface UserManagementPageProps {
 }
 
 function UserManagementPage({ canManage = true }: UserManagementPageProps) {
+  const navigate = useNavigate()
   const [users, setUsers] = useState<UserProfile[]>([])
   const [keywordInput, setKeywordInput] = useState('')
   const [keyword, setKeyword] = useState('')
@@ -258,6 +260,10 @@ function UserManagementPage({ canManage = true }: UserManagementPageProps) {
                   {canManage && (
                     <td>
                       <div className="sm-actions-wrap">
+                        {user.role === 'STUDENT' && (
+                          <Button variant="ghost" size="icon" className="app-btn--sm" title="Hồ sơ học tập" aria-label="Hồ sơ học tập"
+                            onClick={() => navigate(`/users/${user.id}/learning`)}><LineChart size={15} /></Button>
+                        )}
                         <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa thông tin" aria-label="Chỉnh sửa thông tin" onClick={() => openEditModal(user)}><Pencil size={15} /></Button>
                         <Button variant="ghost" size="icon" className="app-btn--sm" title={user.isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản'} aria-label={user.isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản'} onClick={() => void handleToggleActive(user)}>
                           {user.isActive ? <Lock size={15} /> : <Unlock size={15} />}
