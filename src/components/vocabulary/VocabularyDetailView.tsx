@@ -125,7 +125,7 @@ export default function VocabularyDetailView({ vocabulary, topics, onPlay }: Voc
           <ol className="ai-vr-dialogue">
             {dialogue.map((item, index) => (
               <li key={index}>
-                <b>{item.speaker || '·'}</b>
+                <b title={item.speaker || undefined}>{item.speaker || '·'}</b>
                 <div><strong>{item.text}</strong>{item.vi && <span>{item.vi}</span>}</div>
               </li>
             ))}

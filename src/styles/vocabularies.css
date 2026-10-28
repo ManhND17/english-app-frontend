@@ -1043,9 +1043,15 @@
 .ai-vr-list span, .ai-vr-dialogue span, .ai-vr-chips span { color: var(--muted); font-size: 12.5px; }
 .ai-vr-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ai-vr-chips li { display: flex; flex-direction: column; gap: 1px; padding: 6px 11px; border: 1px solid var(--border); border-radius: var(--radius); background: #fbfdff; }
-.ai-vr-dialogue { display: flex; flex-direction: column; gap: 8px; }
-.ai-vr-dialogue li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: start; }
-.ai-vr-dialogue b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--brand-50); color: var(--brand-600); font-size: 12px; }
+/* Speakers are names ("Advisor", "PhD Student"), not single letters: one shared label column sized to the
+   longest name (capped), each name in a pill on one line, the line and its translation beside it. */
+.ai-vr-dialogue { display: grid; grid-template-columns: fit-content(140px) minmax(0, 1fr); gap: 10px 10px; align-items: start; }
+.ai-vr-dialogue li { display: contents; }
+.ai-vr-dialogue b {
+  justify-self: start; max-width: 140px; overflow: hidden; padding: 2px 10px; border-radius: 999px;
+  background: var(--brand-50); color: var(--brand-600); font-size: 12px; font-weight: 700; line-height: 20px;
+  text-overflow: ellipsis; white-space: nowrap;
+}
 @media (max-width: 640px) {
   .ai-vr-hero { grid-template-columns: 1fr; }
   .ai-vr-image { width: 100%; height: 200px; }
