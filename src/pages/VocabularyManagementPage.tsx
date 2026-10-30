@@ -1,5 +1,6 @@
-import { FormEvent, memo, useCallback, useEffect, useState } from 'react'
-import { AlertCircle, BookMarked, CheckCircle2, Edit3, ExternalLink, Eye, FileEdit, Image as ImageIcon, Maximize2, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2, Volume2, X } from 'lucide-react'
+import { ChangeEvent, FormEvent, memo, useCallback, useEffect, useRef, useState } from 'react'
+import { AlertCircle, BookMarked, CheckCircle2, Eye, FileEdit, Image as ImageIcon, ImageUp, Languages, Link2, MessagesSquare, NotebookPen, Pencil, Plus, Quote, RefreshCw, Search, Sparkles, Trash2, Volume2, Wand2, X } from 'lucide-react'
+import SelectMenu from '../components/common/SelectMenu'
 import Button from '../components/common/Button'
 import Pagination from '../components/common/Pagination'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -7,6 +8,7 @@ import ImageLightboxModal from '../components/common/ImageLightboxModal'
 import KpiCard from '../components/common/KpiCard'
 import MessageComponent from '../components/MessageComponent'
 import { vocabularyService } from '../services/vocabularyService'
+import { uploadService } from '../services/uploadService'
 import { topicService } from '../services/topicService'
 import type { CefrLevel, Topic, Vocabulary, VocabularyPayload, VocabularyStatus } from '../types'
 import { optimizedImageUrl } from '../utils/image'
@@ -107,6 +109,60 @@ function VocabThumbnail({ imageUrl, word, onClick }: VocabThumbnailProps) {
   )
 }
 
+
+/** What one AI run fills in, shown in the generate dialog so the admin sees what they get for one word. */
+const AI_OUTPUTS = [
+  { icon: Languages, label: 'Nghĩa tiếng Việt' },
+  { icon: Volume2, label: 'IPA & audio phát âm' },
+  { icon: NotebookPen, label: 'Ghi chú cách dùng' },
+  { icon: Quote, label: 'Câu ví dụ' },
+  { icon: Link2, label: 'Cụm từ đi kèm' },
+  { icon: MessagesSquare, label: 'Hội thoại mẫu' },
+  { icon: ImageIcon, label: 'Ảnh minh họa' },
+]
+/** One editable line of the examples / collocations / dialogue lists. */
+type EditRow = { speaker: string; text: string; vi: string }
+
+/**
+ * The three JSON list columns. Rows are read whatever key style they were stored with (AI writes en/vi,
+ * the API returns sentence/translationVi…) and written back in the API's own keys, which the backend also reads.
+ */
+const LIST_FIELDS: Record<'exampleSentencesJson' | 'collocationJson' | 'dialogueJson', { text: string[]; vi: string[]; write: (r: EditRow) => Record<string, string> }> = {
+  exampleSentencesJson: { text: ['sentence', 'en'], vi: ['translationVi', 'vi'], write: (r: EditRow) => ({ sentence: r.text, translationVi: r.vi }) },
+  collocationJson: { text: ['phrase', 'collocation'], vi: ['meaningVi', 'vi'], write: (r: EditRow) => ({ phrase: r.text, meaningVi: r.vi }) },
+  dialogueJson: { text: ['text', 'en', 'sentence'], vi: ['translationVi', 'vi'], write: (r: EditRow) => ({ speaker: r.speaker, text: r.text, translationVi: r.vi }) },
+}
+type ListField = keyof typeof LIST_FIELDS
+
+function readRows(json: string | null | undefined, field: ListField): EditRow[] {
+  let value: unknown
+  try { value = JSON.parse(json || '[]') } catch { return [] }
+  if (!Array.isArray(value)) return []
+  const pick = (row: Record<string, unknown>, keys: string[]) => String(keys.map(key => row[key]).find(item => typeof item === 'string') ?? '')
+  return value
+    .filter((row): row is Record<string, unknown> => row !== null && typeof row === 'object')
+    .map(row => ({ speaker: String(row.speaker ?? ''), text: pick(row, LIST_FIELDS[field].text), vi: pick(row, LIST_FIELDS[field].vi) }))
+}
+
+/** The list as it is saved: blank lines dropped. */
+function cleanList(json: string | null | undefined, field: ListField) {
+  return JSON.stringify(readRows(json, field).filter(row => row.text.trim()).map(row => LIST_FIELDS[field].write({
+    speaker: row.speaker.trim(), text: row.text.trim(), vi: row.vi.trim(),
+  })))
+}
+
+const STATUS_CHOICES: { value: VocabularyStatus; label: string }[] = [
+  { value: 'DRAFT', label: 'Bản nháp' },
+  { value: 'PENDING_REVIEW', label: 'Chờ duyệt' },
+  { value: 'PUBLISHED', label: 'Đã xuất bản' },
+]
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+const AI_CEFR_LEVELS: { value: CefrLevel; hint: string }[] = [
+  { value: 'A1', hint: 'Mới bắt đầu' }, { value: 'A2', hint: 'Sơ cấp' }, { value: 'B1', hint: 'Trung cấp' },
+  { value: 'B2', hint: 'Trung cao cấp' }, { value: 'C1', hint: 'Cao cấp' }, { value: 'C2', hint: 'Thành thạo' },
+]
+
 function VocabularyManagementPage({ canManage = true }: VocabularyManagementPageProps) {
   const [vocabularies, setVocabularies] = useState<Vocabulary[]>([])
   const [topics, setTopics] = useState<Topic[]>([])
@@ -163,6 +219,8 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
     dialogueJson: '[]',
   })
   const [saving, setSaving] = useState(false)
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const imageInput = useRef<HTMLInputElement>(null)
 
   // Modal Xóa
   const [deletingVocab, setDeletingVocab] = useState<Vocabulary | null>(null)
@@ -336,6 +394,36 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
     setIsFormModalOpen(true)
   }
 
+  function listRows(field: ListField) {
+    return readRows(form[field], field)
+  }
+
+  function setListRows(field: ListField, rows: EditRow[]) {
+    setForm(prev => ({ ...prev, [field]: JSON.stringify(rows.map(LIST_FIELDS[field].write)) }))
+  }
+
+  function patchListRow(field: ListField, index: number, patch: Partial<EditRow>) {
+    setListRows(field, listRows(field).map((row, at) => at === index ? { ...row, ...patch } : row))
+  }
+
+  async function handleImagePicked(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) { setError('Vui lòng chọn file ảnh (JPG, PNG, WebP…).'); return }
+    if (file.size > MAX_IMAGE_BYTES) { setError('Ảnh tối đa 5 MB.'); return }
+    setUploadingImage(true)
+    try {
+      const { url } = await uploadService.image(file)
+      setForm(prev => ({ ...prev, imageUrl: url }))
+      setImageLoadError(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không tải được ảnh lên.')
+    } finally {
+      setUploadingImage(false)
+    }
+  }
+
   async function handleSaveForm(e: FormEvent) {
     e.preventDefault()
     setSaving(true)
@@ -344,9 +432,9 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
     try {
       const payload: VocabularyPayload = {
         ...form,
-        exampleSentencesJson: form.exampleSentencesJson || '[]',
-        collocationJson: form.collocationJson || '[]',
-        dialogueJson: form.dialogueJson || '[]',
+        exampleSentencesJson: cleanList(form.exampleSentencesJson, 'exampleSentencesJson'),
+        collocationJson: cleanList(form.collocationJson, 'collocationJson'),
+        dialogueJson: cleanList(form.dialogueJson, 'dialogueJson'),
       }
       const saved = editingVocab
         ? await vocabularyService.update(editingVocab.id, payload)
@@ -440,7 +528,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
             </Button>
             {canManage && (
               <>
-                <Button variant="secondary" icon={<Sparkles size={16} />} onClick={openAiModal}>Sinh bằng AI</Button>
+                <Button variant="secondary" className="ai-entry-btn" icon={<Sparkles size={16} />} onClick={openAiModal}>Sinh bằng AI</Button>
                 <Button variant="primary" icon={<Plus size={16} />} onClick={openCreateModal}>Thêm từ vựng</Button>
               </>
             )}
@@ -547,7 +635,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
                 <X size={18} />
               </button>
             </div>
-            <div className="tm-modal-body ai-vocab-body">
+            <div className="tm-modal-body ai-vocab-body vf-canvas">
               {viewLoading && <p className="ai-vr-missing">Đang tải đầy đủ thông tin…</p>}
               <VocabularyDetailView vocabulary={viewingVocab} topics={topics} onPlay={playAudio} />
             </div>
@@ -568,20 +656,22 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
       {isAiModalOpen && (
         <div className="tm-overlay" role="dialog" aria-modal="true" aria-labelledby="ai-vocab-title">
           <div className="tm-modal tm-modal-lg ai-vocab-modal">
-            <div className="tm-modal-header">
-              <div className="tm-modal-title-row">
-                <span className="ai-modal-badge"><Sparkles size={14} /> Gemini · Pollinations · ElevenLabs</span>
+            <div className="ai-hero">
+              <span className="ai-hero-icon" aria-hidden="true"><Sparkles size={22} /></span>
+              <div className="ai-hero-text">
                 <h2 id="ai-vocab-title" className="tm-modal-title">{aiGeneratedResult ? 'Từ vựng AI vừa tạo' : 'Sinh từ vựng bằng AI'}</h2>
+                <p>{aiGeneratedResult
+                  ? 'Đã lưu bản nháp. Kiểm tra lại rồi xuất bản cho học viên.'
+                  : 'Chỉ cần một từ: AI soạn trọn bộ nội dung học, ảnh và audio cho bạn.'}</p>
               </div>
-              <button type="button" className="tm-icon-btn" aria-label="Đóng" onClick={closeAiModal} disabled={isGeneratingAi}>
+              <button type="button" className="ai-hero-close" aria-label="Đóng" onClick={closeAiModal} disabled={isGeneratingAi}>
                 <X size={18} />
               </button>
             </div>
 
             {aiGeneratedResult ? (
               <>
-                <div className="tm-modal-body ai-vocab-body">
-                  <p className="ai-vr-saved">Đã lưu vào kho ở trạng thái <strong>Bản nháp</strong>: học viên chưa thấy từ này cho tới khi bạn xuất bản.</p>
+                <div className="tm-modal-body ai-vocab-body vf-canvas">
                   <VocabularyDetailView vocabulary={aiGeneratedResult} topics={topics} onPlay={playAudio} />
                 </div>
                 <div className="modal-actions">
@@ -593,49 +683,60 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
             ) : (
               <form onSubmit={handleGenerateAi}>
                 <div className="tm-modal-body ai-vocab-body">
-                  <p className="tm-modal-desc">
-                    Nhập một từ tiếng Anh, chọn chủ đề và trình độ. AI tạo phiên âm IPA, nghĩa tiếng Việt, ghi chú cách dùng,
-                    câu ví dụ, cụm từ đi kèm, hội thoại mẫu, ảnh minh họa và audio phát âm, rồi lưu thành bản nháp để bạn duyệt.
-                  </p>
-
-                  <div className="modal-form-grid">
-                    <div className="modal-form-group">
-                      <label className="modal-form-label" htmlFor="ai-word">Từ tiếng Anh *</label>
-                      <input id="ai-word" type="text" className="modal-form-input" placeholder="Ví dụ: resilient, innovative, dilemma..."
+                  <div className="ai-word-field">
+                    <label className="modal-form-label" htmlFor="ai-word">Từ tiếng Anh <span className="cf-required">*</span></label>
+                    <div className="ai-word-input">
+                      <Wand2 size={20} aria-hidden="true" />
+                      <input id="ai-word" type="text" placeholder="resilient, innovative, dilemma…" autoComplete="off"
                         value={aiWord} onChange={(e) => setAiWord(e.target.value)} required disabled={isGeneratingAi} autoFocus />
-                    </div>
-                    <div className="modal-form-group">
-                      <label className="modal-form-label" htmlFor="ai-topic">Chủ đề *</label>
-                      <select id="ai-topic" className="modal-form-select" value={aiTopicId} onChange={(e) => setAiTopicId(Number(e.target.value))} disabled={isGeneratingAi}>
-                        {topics.map(t => <option key={t.id} value={t.id}>{t.nameEn} ({t.nameVi})</option>)}
-                      </select>
-                    </div>
-                    <div className="modal-form-group full-width">
-                      <label className="modal-form-label" htmlFor="ai-cefr">Trình độ (CEFR) *</label>
-                      <select id="ai-cefr" className="modal-form-select" value={aiCefr} onChange={(e) => setAiCefr(e.target.value as CefrLevel)} disabled={isGeneratingAi}>
-                        <option value="A1">A1 · Mới bắt đầu</option>
-                        <option value="A2">A2 · Sơ cấp</option>
-                        <option value="B1">B1 · Trung cấp</option>
-                        <option value="B2">B2 · Trung cao cấp</option>
-                        <option value="C1">C1 · Cao cấp</option>
-                        <option value="C2">C2 · Thành thạo</option>
-                      </select>
                     </div>
                   </div>
 
-                  {isGeneratingAi && (
-                    <div className="ai-loading-indicator">
-                      <Sparkles size={32} className="ai-spin-icon" />
-                      <strong>AI đang tạo từ "{aiWord.trim()}"…</strong>
-                      <span className="profile-form-hint">Chạy song song: nội dung (Gemini) · ảnh minh họa (Pollinations) · audio (ElevenLabs). Thường mất 10–40 giây.</span>
+                  <div className="ai-options">
+                    <div className="modal-form-group">
+                      <span className="modal-form-label">Chủ đề <span className="cf-required">*</span></span>
+                      <SelectMenu
+                        block
+                        label="Chủ đề"
+                        disabled={isGeneratingAi}
+                        options={topics.map(t => ({ value: t.id, label: t.nameVi, hint: t.nameEn }))}
+                        value={aiTopicId}
+                        onChange={value => { if (value !== '') setAiTopicId(value) }}
+                      />
+                    </div>
+                    <div className="modal-form-group">
+                      <span className="modal-form-label">Trình độ CEFR <span className="cf-required">*</span></span>
+                      <div className="ai-cefr" role="radiogroup" aria-label="Trình độ CEFR">
+                        {AI_CEFR_LEVELS.map(level => (
+                          <button key={level.value} type="button" role="radio" aria-checked={aiCefr === level.value} title={level.hint}
+                            className={aiCefr === level.value ? 'ai-cefr--active' : undefined} disabled={isGeneratingAi}
+                            onClick={() => setAiCefr(level.value)}>{level.value}</button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {isGeneratingAi ? (
+                    <div className="ai-progress" role="status">
+                      <strong><Sparkles size={16} className="ai-spin-icon" /> AI đang tạo từ vựng “{aiWord.trim()}”…</strong>
+                      <i className="ai-progress-bar" aria-hidden="true" />
+                      <span className="profile-form-hint">Thường mất 10–40 giây, vui lòng không đóng cửa sổ.</span>
+                    </div>
+                  ) : (
+                    <div className="ai-outputs">
+                      <span className="ai-outputs-title">AI sẽ tạo cho bạn</span>
+                      <ul>
+                        {AI_OUTPUTS.map(({ icon: Icon, label }) => <li key={label}><Icon size={14} />{label}</li>)}
+                      </ul>
                     </div>
                   )}
                   {aiError && !isGeneratingAi && <div className="cc-modal-error" role="alert">{aiError}</div>}
                 </div>
 
-                <div className="modal-actions">
+                <div className="modal-actions ai-actions">
+                  <span className="ai-actions-note">Lưu thành bản nháp, học viên chưa thấy cho tới khi bạn xuất bản.</span>
                   <Button type="button" variant="secondary" onClick={closeAiModal} disabled={isGeneratingAi}>Đóng</Button>
-                  <Button type="submit" variant="primary" className="vocab-btn-ai" loading={isGeneratingAi} loadingText="Đang tạo..." disabled={!aiWord.trim()} icon={<Sparkles size={15} />}>
+                  <Button type="submit" variant="primary" loading={isGeneratingAi} loadingText="Đang tạo..." disabled={!aiWord.trim()} icon={<Sparkles size={15} />}>
                     Sinh với AI
                   </Button>
                 </div>
@@ -647,261 +748,192 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
 
       {/* Modal Thêm / Sửa thủ công */}
       {isFormModalOpen && (
-        <div className="tm-overlay" role="dialog" aria-modal="true">
-          <div className="tm-modal tm-modal-lg">
+        <div className="tm-overlay" role="dialog" aria-modal="true" aria-labelledby="vocab-form-title">
+          <div className="tm-modal tm-modal-lg ai-vocab-modal vf-modal">
             <div className="tm-modal-header">
-              <h2 className="tm-modal-title">{editingVocab ? `Sửa từ vựng: ${editingVocab.word}` : 'Thêm từ vựng mới'}</h2>
-              <button
-                type="button"
-                className="tm-icon-btn"
-                onClick={() => setIsFormModalOpen(false)}
-              >
+              <div className="tm-modal-title-row">
+                <h2 id="vocab-form-title" className="tm-modal-title">{editingVocab ? 'Sửa từ vựng' : 'Thêm từ vựng mới'}</h2>
+                {editingVocab && <span className="vf-word-chip">{editingVocab.word}</span>}
+              </div>
+              <button type="button" className="tm-icon-btn" aria-label="Đóng" onClick={() => setIsFormModalOpen(false)} disabled={saving}>
                 <X size={18} />
               </button>
             </div>
 
             <form onSubmit={handleSaveForm}>
-              <div className="tm-modal-body">
+              <div className="tm-modal-body ai-vocab-body vf-canvas">
                 {editingVocab?.playable === false && (
                   <div className="vocab-playable-warning" role="status">
                     <AlertCircle size={16} />
-                    <span>
-                      Mini-game chưa chơi được từ này: thiếu <strong>{missingForGamesText(editingVocab)}</strong>.
-                      Bổ sung rồi lưu lại để học viên chơi được và giáo viên giao được trong bài tập.
-                    </span>
+                    <span>Mini-game chưa chơi được từ này: thiếu <strong>{missingForGamesText(editingVocab)}</strong>.</span>
                   </div>
                 )}
-                <div className="modal-form-grid">
-                  <div className="modal-form-group">
-                    <label className="modal-form-label">Từ vựng tiếng Anh *</label>
-                    <input
-                      type="text"
-                      className="modal-form-input"
-                      placeholder="resilient"
-                      value={form.word}
-                      onChange={(e) => setForm(prev => ({ ...prev, word: e.target.value }))}
-                      required
-                    />
-                  </div>
 
-                  <div className="modal-form-group">
-                    <label className="modal-form-label">Phiên âm IPA</label>
-                    <input
-                      type="text"
-                      className="modal-form-input"
-                      placeholder="/rɪˈzɪl.jənt/"
-                      value={form.ipaTranscription || ''}
-                      onChange={(e) => setForm(prev => ({ ...prev, ipaTranscription: e.target.value }))}
-                    />
-                  </div>
+                <section className="vf-section">
+                  <h3><BookMarked size={15} /> Thông tin cơ bản</h3>
+                  <div className="vf-basic">
+                    <div className="vf-image">
+                      <button type="button" className={`vf-image-box${imageLoadError ? ' vf-image-box--error' : ''}`}
+                        disabled={!form.imageUrl || imageLoadError} title={form.imageUrl && !imageLoadError ? 'Bấm để xem ảnh lớn' : undefined}
+                        onClick={() => form.imageUrl && setLightboxImageUrl(form.imageUrl)}>
+                        {form.imageUrl && !imageLoadError
+                          ? <img key={form.imageUrl} src={optimizedImageUrl(form.imageUrl, 'card')} alt="Ảnh minh họa" decoding="async" onError={() => setImageLoadError(true)} />
+                          : imageLoadError ? <><AlertCircle size={22} /><small>Không tải được ảnh</small></>
+                          : <><ImageIcon size={26} /><small>Chưa có ảnh</small></>}
+                      </button>
+                      <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={event => void handleImagePicked(event)} />
+                      <div className="vf-image-actions">
+                        <Button type="button" variant="outline" size="sm" icon={<ImageUp size={14} />} loading={uploadingImage} loadingText="Đang tải…"
+                          onClick={() => imageInput.current?.click()}>{form.imageUrl ? 'Đổi ảnh' : 'Tải ảnh'}</Button>
+                        {form.imageUrl && !uploadingImage && (
+                          <Button type="button" variant="ghost" size="icon" className="app-btn--sm cc-danger-button" aria-label="Bỏ ảnh" title="Bỏ ảnh"
+                            onClick={() => { setForm(prev => ({ ...prev, imageUrl: '' })); setImageLoadError(false) }}><Trash2 size={14} /></Button>
+                        )}
+                      </div>
+                    </div>
 
-                  <div className="modal-form-group">
-                    <label className="modal-form-label">Chủ đề (Topic) *</label>
-                    <select
-                      className="modal-form-select"
-                      value={form.topicId}
-                      onChange={(e) => setForm(prev => ({ ...prev, topicId: Number(e.target.value) }))}
-                    >
-                      {topics.map(t => (
-                        <option key={t.id} value={t.id}>{t.nameEn} ({t.nameVi})</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="modal-form-group">
-                    <label className="modal-form-label">Cấp độ CEFR *</label>
-                    <select
-                      className="modal-form-select"
-                      value={form.cefrLevel}
-                      onChange={(e) => setForm(prev => ({ ...prev, cefrLevel: e.target.value as CefrLevel }))}
-                    >
-                      <option value="A1">A1</option>
-                      <option value="A2">A2</option>
-                      <option value="B1">B1</option>
-                      <option value="B2">B2</option>
-                      <option value="C1">C1</option>
-                      <option value="C2">C2</option>
-                    </select>
-                  </div>
-
-                  <div className="modal-form-group full-width">
-                    <label className="modal-form-label">Nghĩa tiếng Việt *</label>
-                    <input
-                      type="text"
-                      className="modal-form-input"
-                      placeholder="Kiên cường, phục hồi nhanh..."
-                      value={form.definitionVi}
-                      onChange={(e) => setForm(prev => ({ ...prev, definitionVi: e.target.value }))}
-                      required
-                    />
-                  </div>
-
-                  <div className="modal-form-group full-width">
-                    <label className="modal-form-label">Ghi chú ngữ cảnh & sắc thái</label>
-                    <input
-                      type="text"
-                      className="modal-form-input"
-                      placeholder="Dùng trong văn phong trang trọng, mô tả tính cách..."
-                      value={form.nuanceNote || ''}
-                      onChange={(e) => setForm(prev => ({ ...prev, nuanceNote: e.target.value }))}
-                    />
-                  </div>
-
-                  <div className="modal-form-group full-width">
-                    <label className="modal-form-label">Link Ảnh minh họa (URL)</label>
-                    <input
-                      type="url"
-                      className="modal-form-input"
-                      placeholder="https://example.com/image.jpg"
-                      value={form.imageUrl || ''}
-                      onChange={(e) => {
-                        setForm(prev => ({ ...prev, imageUrl: e.target.value }))
-                        setImageLoadError(false)
-                      }}
-                    />
-                    {form.imageUrl && (
-                      <div className="vocab-form-preview-card--image">
-                        <div
-                          className={`vocab-preview-img-box--clickable ${imageLoadError ? 'has-error' : ''}`}
-                          onClick={() => !imageLoadError && form.imageUrl && setLightboxImageUrl(form.imageUrl)}
-                          title={imageLoadError ? 'Link ảnh không hợp lệ hoặc lỗi tải' : 'Bấm vào để xem ảnh lớn'}
-                        >
-                          {!imageLoadError ? (
-                            <>
-                              <img
-                                key={form.imageUrl}
-                                src={optimizedImageUrl(form.imageUrl, 'thumb')}
-                                decoding="async"
-                                alt="Xem trước ảnh"
-                                className="vocab-preview-img"
-                                onError={() => setImageLoadError(true)}
-                              />
-                              <div className="vocab-preview-img-hover-hint">
-                                <Eye size={20} />
-                              </div>
-                            </>
-                          ) : (
-                            <div className="vocab-img-error-box" title="Ảnh lỗi không tải được">
-                              <AlertCircle size={22} color="#dc2626" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="vocab-image-actions">
-                          {imageLoadError ? (
-                            <span className="profile-form-hint profile-form-hint--error">
-                              ⚠️ Không tải được ảnh từ link này (kiểm tra lại URL hoặc quyền truy cập)
-                            </span>
-                          ) : (
-                            <span className="profile-form-hint">
-                              Xem trước ảnh minh họa (Bấm vào ảnh để phóng to)
-                            </span>
-                          )}
-                          <div className="users-row-actions">
-                            {!imageLoadError && (
-                              <button
-                                type="button"
-                                className="vocab-btn-view-large"
-                                onClick={() => form.imageUrl && setLightboxImageUrl(form.imageUrl)}
-                              >
-                                <Maximize2 size={13} />
-                                <span>Phóng to xem ảnh</span>
-                              </button>
-                            )}
-                            <a
-                              href={form.imageUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="vocab-btn-view-large"
-                              title="Mở trong tab mới"
-                            >
-                              <ExternalLink size={13} />
-                              <span>Mở link gốc</span>
-                            </a>
-                          </div>
+                    <div className="modal-form-grid">
+                      <div className="modal-form-group">
+                        <label className="modal-form-label" htmlFor="vf-word">Từ tiếng Anh <span className="cf-required">*</span></label>
+                        <input id="vf-word" type="text" className="modal-form-input" placeholder="resilient" required
+                          value={form.word} onChange={(e) => setForm(prev => ({ ...prev, word: e.target.value }))} />
+                      </div>
+                      <div className="modal-form-group">
+                        <label className="modal-form-label" htmlFor="vf-ipa">Phiên âm IPA</label>
+                        <input id="vf-ipa" type="text" className="modal-form-input" placeholder="/rɪˈzɪl.jənt/"
+                          value={form.ipaTranscription || ''} onChange={(e) => setForm(prev => ({ ...prev, ipaTranscription: e.target.value }))} />
+                      </div>
+                      <div className="modal-form-group">
+                        <span className="modal-form-label">Chủ đề <span className="cf-required">*</span></span>
+                        <SelectMenu block label="Chủ đề" options={topics.map(t => ({ value: t.id, label: t.nameVi, hint: t.nameEn }))}
+                          value={form.topicId} onChange={value => { if (value !== '') setForm(prev => ({ ...prev, topicId: value })) }} />
+                      </div>
+                      <div className="modal-form-group">
+                        <span className="modal-form-label">Trình độ CEFR <span className="cf-required">*</span></span>
+                        <div className="ai-cefr" role="radiogroup" aria-label="Trình độ CEFR">
+                          {AI_CEFR_LEVELS.map(level => (
+                            <button key={level.value} type="button" role="radio" aria-checked={form.cefrLevel === level.value} title={level.hint}
+                              className={form.cefrLevel === level.value ? 'ai-cefr--active' : undefined}
+                              onClick={() => setForm(prev => ({ ...prev, cefrLevel: level.value }))}>{level.value}</button>
+                          ))}
                         </div>
                       </div>
-                    )}
-                  </div>
-
-                  {/* 2 Link Audio nằm trên cùng 1 hàng */}
-                  <div className="modal-form-group">
-                    <label className="modal-form-label">Link Âm thanh Anh - Mỹ (Audio US URL)</label>
-                    <input
-                      type="url"
-                      className="modal-form-input"
-                      placeholder="https://example.com/audio_us.mp3"
-                      value={form.audioUsUrl || ''}
-                      onChange={(e) => setForm(prev => ({ ...prev, audioUsUrl: e.target.value }))}
-                    />
-                    {form.audioUsUrl && (
-                      <div className="vocab-form-preview-card">
-                        <button
-                          type="button"
-                          className="vocab-preview-audio-test"
-                          onClick={() => playAudio(form.audioUsUrl)}
-                        >
-                          <Volume2 size={14} />
-                          <span>Nghe thử Audio US (Mỹ)</span>
-                        </button>
+                      <div className="modal-form-group full-width">
+                        <label className="modal-form-label" htmlFor="vf-definition">Nghĩa tiếng Việt <span className="cf-required">*</span></label>
+                        <input id="vf-definition" type="text" className="modal-form-input" placeholder="Kiên cường, phục hồi nhanh…" required
+                          value={form.definitionVi} onChange={(e) => setForm(prev => ({ ...prev, definitionVi: e.target.value }))} />
                       </div>
-                    )}
-                  </div>
-
-                  <div className="modal-form-group">
-                    <label className="modal-form-label">Link Âm thanh Anh - Anh (Audio UK URL)</label>
-                    <input
-                      type="url"
-                      className="modal-form-input"
-                      placeholder="https://example.com/audio_uk.mp3"
-                      value={form.audioUkUrl || ''}
-                      onChange={(e) => setForm(prev => ({ ...prev, audioUkUrl: e.target.value }))}
-                    />
-                    {form.audioUkUrl && (
-                      <div className="vocab-form-preview-card">
-                        <button
-                          type="button"
-                          className="vocab-preview-audio-test"
-                          onClick={() => playAudio(form.audioUkUrl)}
-                        >
-                          <Volume2 size={14} />
-                          <span>Nghe thử Audio UK (Anh)</span>
-                        </button>
+                      <div className="modal-form-group full-width">
+                        <label className="modal-form-label" htmlFor="vf-nuance">Ghi chú cách dùng</label>
+                        <textarea id="vf-nuance" rows={2} className="modal-form-input vf-textarea" placeholder="Văn phong, sắc thái, lỗi hay gặp…"
+                          value={form.nuanceNote || ''} onChange={(e) => setForm(prev => ({ ...prev, nuanceNote: e.target.value }))} />
                       </div>
-                    )}
+                    </div>
                   </div>
+                </section>
 
-                  <div className="modal-form-group full-width">
-                    <label className="modal-form-label">Trạng thái từ vựng</label>
-                    <select
-                      className="modal-form-select"
-                      value={form.status}
-                      onChange={(e) => setForm(prev => ({ ...prev, status: e.target.value as VocabularyStatus }))}
-                    >
-                      <option value="PUBLISHED">Đã xuất bản (Published)</option>
-                      <option value="PENDING_REVIEW">Chờ duyệt (Pending Review)</option>
-                      <option value="DRAFT">Bản nháp (Draft)</option>
-                    </select>
+                <section className="vf-section">
+                  <h3><Volume2 size={15} /> Ảnh &amp; phát âm</h3>
+                  <div className="modal-form-grid">
+                    <div className="modal-form-group full-width">
+                      <label className="modal-form-label" htmlFor="vf-image-url">Link ảnh minh họa</label>
+                      <input id="vf-image-url" type="url" className="modal-form-input" placeholder="https://… (hoặc dùng nút Tải ảnh ở trên)"
+                        value={form.imageUrl || ''} onChange={(e) => { setForm(prev => ({ ...prev, imageUrl: e.target.value })); setImageLoadError(false) }} />
+                    </div>
+                    {([['audioUsUrl', 'Audio Anh - Mỹ (US)'], ['audioUkUrl', 'Audio Anh - Anh (UK)']] as const).map(([key, label]) => (
+                      <div className="modal-form-group" key={key}>
+                        <label className="modal-form-label" htmlFor={`vf-${key}`}>{label}</label>
+                        <div className="vf-audio-input">
+                          <input id={`vf-${key}`} type="url" className="modal-form-input" placeholder="https://….mp3"
+                            value={form[key] || ''} onChange={(e) => setForm(prev => ({ ...prev, [key]: e.target.value }))} />
+                          <Button type="button" variant="outline" size="icon" aria-label={`Nghe thử ${label}`} title="Nghe thử"
+                            disabled={!form[key]} onClick={() => playAudio(form[key])}><Volume2 size={15} /></Button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                </div>
+                </section>
+
+                  <section className="vf-section">
+                    <div className="vf-section-head">
+                      <h3><Quote size={15} /> Câu ví dụ <span>{listRows('exampleSentencesJson').length}</span></h3>
+                      <Button type="button" variant="ghost" size="sm" icon={<Plus size={14} />}
+                        onClick={() => setListRows('exampleSentencesJson', [...listRows('exampleSentencesJson'), { speaker: '', text: '', vi: '' }])}>Thêm câu</Button>
+                    </div>
+                    {listRows('exampleSentencesJson').length === 0 ? <p className="vf-empty">Chưa có. Bấm "Thêm câu" để bổ sung.</p> : (
+                      <ol className="vf-rows">
+                        {listRows('exampleSentencesJson').map((row, index) => (
+                          <li key={index}>
+                            <input className="modal-form-input" value={row.text} placeholder="She stayed resilient after the setback." aria-label="Tiếng Anh"
+                              onChange={(e) => patchListRow('exampleSentencesJson', index, { text: e.target.value })} />
+                            <input className="modal-form-input" value={row.vi} placeholder="Nghĩa tiếng Việt" aria-label="Nghĩa tiếng Việt"
+                              onChange={(e) => patchListRow('exampleSentencesJson', index, { vi: e.target.value })} />
+                            <Button type="button" variant="ghost" size="icon" className="app-btn--sm cc-danger-button" aria-label="Xóa dòng" title="Xóa dòng"
+                              onClick={() => setListRows('exampleSentencesJson', listRows('exampleSentencesJson').filter((_, at) => at !== index))}><Trash2 size={14} /></Button>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </section>
+                  <section className="vf-section">
+                    <div className="vf-section-head">
+                      <h3><Link2 size={15} /> Cụm từ đi kèm <span>{listRows('collocationJson').length}</span></h3>
+                      <Button type="button" variant="ghost" size="sm" icon={<Plus size={14} />}
+                        onClick={() => setListRows('collocationJson', [...listRows('collocationJson'), { speaker: '', text: '', vi: '' }])}>Thêm cụm từ</Button>
+                    </div>
+                    {listRows('collocationJson').length === 0 ? <p className="vf-empty">Chưa có. Bấm "Thêm cụm từ" để bổ sung.</p> : (
+                      <ol className="vf-rows">
+                        {listRows('collocationJson').map((row, index) => (
+                          <li key={index}>
+                            <input className="modal-form-input" value={row.text} placeholder="resilient economy" aria-label="Tiếng Anh"
+                              onChange={(e) => patchListRow('collocationJson', index, { text: e.target.value })} />
+                            <input className="modal-form-input" value={row.vi} placeholder="nền kinh tế vững vàng" aria-label="Nghĩa tiếng Việt"
+                              onChange={(e) => patchListRow('collocationJson', index, { vi: e.target.value })} />
+                            <Button type="button" variant="ghost" size="icon" className="app-btn--sm cc-danger-button" aria-label="Xóa dòng" title="Xóa dòng"
+                              onClick={() => setListRows('collocationJson', listRows('collocationJson').filter((_, at) => at !== index))}><Trash2 size={14} /></Button>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </section>
+                  <section className="vf-section">
+                    <div className="vf-section-head">
+                      <h3><MessagesSquare size={15} /> Hội thoại mẫu <span>{listRows('dialogueJson').length}</span></h3>
+                      <Button type="button" variant="ghost" size="sm" icon={<Plus size={14} />}
+                        onClick={() => setListRows('dialogueJson', [...listRows('dialogueJson'), { speaker: listRows('dialogueJson').length % 2 === 0 ? 'A' : 'B', text: '', vi: '' }])}>Thêm lượt</Button>
+                    </div>
+                    {listRows('dialogueJson').length === 0 ? <p className="vf-empty">Chưa có. Bấm "Thêm lượt" để bổ sung.</p> : (
+                      <ol className="vf-rows vf-rows--dialogue">
+                        {listRows('dialogueJson').map((row, index) => (
+                          <li key={index}>
+                            <input className="modal-form-input vf-speaker" value={row.speaker} placeholder="A" aria-label="Người nói"
+                              onChange={(e) => patchListRow('dialogueJson', index, { speaker: e.target.value })} />
+                            <input className="modal-form-input" value={row.text} placeholder="How do you stay so calm?" aria-label="Tiếng Anh"
+                              onChange={(e) => patchListRow('dialogueJson', index, { text: e.target.value })} />
+                            <input className="modal-form-input" value={row.vi} placeholder="Nghĩa tiếng Việt" aria-label="Nghĩa tiếng Việt"
+                              onChange={(e) => patchListRow('dialogueJson', index, { vi: e.target.value })} />
+                            <Button type="button" variant="ghost" size="icon" className="app-btn--sm cc-danger-button" aria-label="Xóa dòng" title="Xóa dòng"
+                              onClick={() => setListRows('dialogueJson', listRows('dialogueJson').filter((_, at) => at !== index))}><Trash2 size={14} /></Button>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </section>
               </div>
 
-              <div className="modal-actions">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setIsFormModalOpen(false)}
-                  disabled={saving}
-                >
-                  Hủy
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  loading={saving}
-                  loadingText="Đang lưu..."
-                >
-                  Lưu từ vựng
-                </Button>
+              <div className="modal-actions vf-actions">
+                <div className="vf-status" role="radiogroup" aria-label="Trạng thái">
+                  <span>Trạng thái</span>
+                  {STATUS_CHOICES.map(choice => (
+                    <button key={choice.value} type="button" role="radio" aria-checked={form.status === choice.value}
+                      className={`vf-status-btn vf-status-btn--${choice.value.toLowerCase()}${form.status === choice.value ? ' vf-status-btn--active' : ''}`}
+                      onClick={() => setForm(prev => ({ ...prev, status: choice.value }))}>
+                      <i aria-hidden="true" />{choice.label}
+                    </button>
+                  ))}
+                </div>
+                <Button type="button" variant="secondary" onClick={() => setIsFormModalOpen(false)} disabled={saving}>Hủy</Button>
+                <Button type="submit" variant="primary" loading={saving} loadingText="Đang lưu..." disabled={uploadingImage}>Lưu từ vựng</Button>
               </div>
             </form>
           </div>
