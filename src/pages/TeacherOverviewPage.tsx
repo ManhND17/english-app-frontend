@@ -1,29 +1,25 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlarmClock, ArrowDownRight, ArrowRight, ArrowUpRight, Award, BookOpenCheck, BookOpenText, CheckCircle2, ChevronRight, ClipboardList, FileCheck, FileUp, GraduationCap, Headphones, Hourglass, Mic, RefreshCw, Sparkles, SpellCheck, Target, TrendingUp, UploadCloud, UserPlus, Users, Volume2, Zap } from 'lucide-react'
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { CheckCircle2, FileUp, UploadCloud, UserPlus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import ColumnChart, { type ColumnDatum } from '../components/charts/ColumnChart'
 import AnimatedNumber from '../components/common/AnimatedNumber'
-import KpiCard from '../components/common/KpiCard'
-import { courseInitials, coursePhase } from '../components/courses/courseDisplay'
-import ParticleField from '../components/login/ParticleField'
+import { coursePhase } from '../components/courses/courseDisplay'
+import ScoreDistributionCard from '../components/assignments/ScoreDistributionCard'
 import MessageComponent from '../components/MessageComponent'
 import { loadTeacherDashboard, type TeacherCourseSummary } from '../services/teacherDashboardService'
-import { teacherDashboardInsights, type ActivityDay, type ActivityType, type AtRiskStudent, type CommonMistakes, type FinalResult, type RecentActivity, type SkillSummary } from '../services/teacherDashboardInsightsService'
-import { optimizedImageUrl } from '../utils/image'
-import type { Assignment, Course, ModuleType } from '../types'
+import { teacherDashboardInsights, type ActivityDay, type ActivityType, type AtRiskStudent, type RecentActivity, type SkillSummary } from '../services/teacherDashboardInsightsService'
+import type { Assignment, Course } from '../types'
 import { moduleTypeLabels } from '../utils/assignment'
-import '../styles/kpi.css'
 import '../styles/charts.css'
+import '../styles/admin-dashboard.css'
 import '../styles/teacher-overview.css'
-import '../styles/admin-aurora.css'
 
 const WEEK_DAYS = 7
-const LIST_LIMIT = 5
+const LIST_LIMIT = 4
 const ACTIVITY_DAYS = 14
-const FEED_LIMIT = 6
+const FEED_LIMIT = 8
 const DUE_SOON_DAYS = 3
 const DAY_MS = 24 * 60 * 60 * 1000
-const WEEKDAY_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 
 type AssignmentRow = { assignment: Assignment; course: Course; pending: number; late: number }
 type DueRow = { assignment: Assignment; course: Course; deadline: Date; submitted: number; expected: number }
@@ -32,35 +28,26 @@ type Insights = {
   skills: SkillSummary[]
   atRisk: AtRiskStudent[]
   feed: RecentActivity[]
-  finals: FinalResult[]
-  mistakes: CommonMistakes
 }
-const EMPTY_INSIGHTS: Insights = { activity: [], skills: [], atRisk: [], feed: [], finals: [], mistakes: { words: [], phonemes: [] } }
+const EMPTY_INSIGHTS: Insights = { activity: [], skills: [], atRisk: [], feed: [] }
 
-const SKILL_ICONS: Record<ModuleType, JSX.Element> = {
-  PRONUNCIATION: <Volume2 size={16} />,
-  VOCABULARY: <BookOpenCheck size={16} />,
-  SPEAKING: <Mic size={16} />,
-  READING: <BookOpenText size={16} />,
-  LISTENING: <Headphones size={16} />,
-  GRAMMAR: <SpellCheck size={16} />,
+const FEED_TYPES: Record<ActivityType, { icon: JSX.Element; label: string }> = {
+  SUBMITTED: { icon: <FileUp size={15} />, label: 'Nộp bài' },
+  GRADED: { icon: <CheckCircle2 size={15} />, label: 'Đã chấm' },
+  ENROLLED: { icon: <UserPlus size={15} />, label: 'Vào lớp' },
+  MATERIAL_UPLOADED: { icon: <UploadCloud size={15} />, label: 'Tài liệu' },
 }
 
-const SKILL_TONES: Record<ModuleType, string> = {
-  PRONUNCIATION: 'violet',
-  VOCABULARY: 'emerald',
-  SPEAKING: 'brand',
-  READING: 'blue',
-  LISTENING: 'cyan',
-  GRAMMAR: 'amber',
+/** "34 phút trước" today, "Hôm qua 14:20", else "28/10 14:20". */
+function feedTime(iso: string, today: Date) {
+  const day = startOfDay(new Date(iso))
+  const diff = Math.round((today.getTime() - day.getTime()) / DAY_MS)
+  if (diff <= 0) return `${ago(iso)} trước`
+  if (diff === 1) return `Hôm qua ${clock(iso)}`
+  return `${dayMonth(day)} ${clock(iso)}`
 }
 
-const ACTIVITY_META: Record<ActivityType, { icon: JSX.Element; verb: string }> = {
-  SUBMITTED: { icon: <FileUp size={14} />, verb: 'đã nộp' },
-  GRADED: { icon: <CheckCircle2 size={14} />, verb: 'đã được chấm' },
-  ENROLLED: { icon: <UserPlus size={14} />, verb: 'đã tham gia lớp' },
-  MATERIAL_UPLOADED: { icon: <UploadCloud size={14} />, verb: 'tài liệu mới' },
-}
+const clock = (iso: string) => new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 
 const REASON_LABELS: Record<AtRiskStudent['reason'], string> = {
   NO_PLAN: 'Hết gói',
@@ -68,6 +55,7 @@ const REASON_LABELS: Record<AtRiskStudent['reason'], string> = {
   LOW_SCORE: 'Điểm thấp',
   LATE_SUBMISSIONS: 'Nộp trễ',
 }
+const REASON_CHIPS: Record<AtRiskStudent['reason'], string> = { NO_PLAN: 'red', INACTIVE: 'amber', LOW_SCORE: 'red', LATE_SUBMISSIONS: 'red' }
 
 function riskDetail(student: AtRiskStudent) {
   switch (student.reason) {
@@ -85,12 +73,8 @@ function dueText(deadline: Date) {
 }
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
-
-const parseLocalDate = (value: string) => {
-  const [y, m, d] = value.split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
-
+const parseLocalDate = (value: string) => { const [y, m, d] = value.split('-').map(Number); return new Date(y, m - 1, d) }
+const dayMonth = (date: Date) => new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(date)
 const initials = (name: string) => {
   const parts = name.trim().split(/\s+/)
   return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2)).toUpperCase()
@@ -103,11 +87,11 @@ function greeting(hour = new Date().getHours()) {
   return 'Chào buổi tối'
 }
 
-function relativeTime(iso: string) {
+function ago(iso: string) {
   const minutes = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60_000))
-  if (minutes < 60) return `${minutes} phút trước`
+  if (minutes < 60) return `${minutes} phút`
   const hours = Math.round(minutes / 60)
-  return hours < 24 ? `${hours} giờ trước` : `${Math.round(hours / 24)} ngày trước`
+  return hours < 24 ? `${hours} giờ` : `${Math.round(hours / 24)} ngày`
 }
 
 export default function TeacherOverviewPage() {
@@ -117,8 +101,10 @@ export default function TeacherOverviewPage() {
   const [insights, setInsights] = useState<Insights | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
 
   const load = useCallback(async () => {
+    setRefreshKey(key => key + 1)
     setLoading(true)
     setError('')
     try {
@@ -126,13 +112,12 @@ export default function TeacherOverviewPage() {
       setSummaries(data.courses)
       if (data.failedCourses > 0) setError(`Không tải được dữ liệu của ${data.failedCourses} khóa học.`)
 
+      // Each panel has its own request: one failing leaves its panel empty, not the whole page.
       const results = await Promise.allSettled([
         teacherDashboardInsights.submissionActivity(ACTIVITY_DAYS),
         teacherDashboardInsights.skillSummary(),
         teacherDashboardInsights.atRiskStudents(LIST_LIMIT),
         teacherDashboardInsights.recentActivity(FEED_LIMIT),
-        teacherDashboardInsights.finalAssessments(LIST_LIMIT),
-        teacherDashboardInsights.commonMistakes(),
       ] as const)
       const value = <T,>(result: PromiseSettledResult<T>, fallback: T) => (result.status === 'fulfilled' ? result.value : fallback)
       setInsights({
@@ -140,8 +125,6 @@ export default function TeacherOverviewPage() {
         skills: value(results[1], EMPTY_INSIGHTS.skills),
         atRisk: value(results[2], EMPTY_INSIGHTS.atRisk),
         feed: value(results[3], EMPTY_INSIGHTS.feed),
-        finals: value(results[4], EMPTY_INSIGHTS.finals),
-        mistakes: value(results[5], EMPTY_INSIGHTS.mistakes),
       })
       if (results.some(result => result.status === 'rejected')) setError('Không tải được một số số liệu tổng quan.')
     } catch (err) {
@@ -151,21 +134,17 @@ export default function TeacherOverviewPage() {
     }
   }, [])
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  useEffect(() => { void load() }, [load])
 
   const today = useMemo(() => startOfDay(new Date()), [])
   const view = useMemo(() => {
     const activeCourses = summaries.filter(item => item.course.isActive)
-    const rows: AssignmentRow[] = summaries.flatMap(item =>
-      item.assignments.map(assignment => ({
-        assignment,
-        course: item.course,
-        pending: Math.max(0, (assignment.submissionStats?.submittedCount ?? 0) - (assignment.submissionStats?.gradedCount ?? 0)),
-        late: assignment.submissionStats?.lateCount ?? 0,
-      }))
-    )
+    const rows: AssignmentRow[] = summaries.flatMap(item => item.assignments.map(assignment => ({
+      assignment,
+      course: item.course,
+      pending: Math.max(0, (assignment.submissionStats?.submittedCount ?? 0) - (assignment.submissionStats?.gradedCount ?? 0)),
+      late: assignment.submissionStats?.lateCount ?? 0,
+    })))
     const expected = rows.reduce((sum, row) => sum + (row.assignment.submissionStats?.activeStudents ?? 0), 0)
     const submitted = rows.reduce((sum, row) => sum + (row.assignment.submissionStats?.submittedCount ?? 0), 0)
     const now = Date.now()
@@ -181,7 +160,6 @@ export default function TeacherOverviewPage() {
       .filter(row => row.deadline.getTime() > now && row.deadline.getTime() <= now + DUE_SOON_DAYS * DAY_MS)
       .sort((a, b) => a.deadline.getTime() - b.deadline.getTime())
       .slice(0, LIST_LIMIT)
-
     return {
       activeCourses,
       activeStudents: summaries.reduce((sum, item) => sum + item.activeStudents, 0),
@@ -190,257 +168,180 @@ export default function TeacherOverviewPage() {
       submitRate: expected > 0 ? Math.round((submitted / expected) * 100) : null,
       submitted,
       expected,
-      toGrade: rows.filter(row => row.pending > 0).sort((a, b) => b.late - a.late || b.pending - a.pending).slice(0, LIST_LIMIT),
       dueSoon,
     }
   }, [summaries])
 
   const chart = useMemo(() => {
     const activity = insights?.activity ?? []
-    const todayKey = today.getTime()
     const data: ColumnDatum[] = activity.map(day => {
       const date = parseLocalDate(day.date)
-      const isToday = date.getTime() === todayKey
+      const isToday = date.getTime() === today.getTime()
       return {
         key: day.date,
-        label: `${WEEKDAY_SHORT[date.getDay()]} ${date.getDate()}`,
+        label: dayMonth(date),
         value: day.submitted,
-        tone: isToday ? 'brand' : 'blue',
-        details: [
-          `Đã chấm: ${day.graded}`,
-          `Học viên tự học: ${day.activeLearners} · ${day.studyMinutes} phút`,
-          new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(date),
-        ],
+        details: [`Đã chấm: ${day.graded}`, `Học viên tự học: ${day.activeLearners} · ${day.studyMinutes} phút`, dayMonth(date)],
         highlight: isToday,
       }
     })
     const thisWeek = activity.slice(-WEEK_DAYS).reduce((sum, day) => sum + day.submitted, 0)
     const lastWeek = activity.slice(-WEEK_DAYS * 2, -WEEK_DAYS).reduce((sum, day) => sum + day.submitted, 0)
     const delta = lastWeek > 0 ? Math.round(((thisWeek - lastWeek) / lastWeek) * 100) : null
-    const studyMinutes = activity.slice(-WEEK_DAYS).reduce((sum, day) => sum + day.studyMinutes, 0)
-    return { data, thisWeek, delta, studyMinutes }
+    return { data, thisWeek, delta }
   }, [insights, today])
 
-  const openGrading = (row: AssignmentRow) => navigate(`/submissions?courseId=${row.course.id}&assignmentId=${row.assignment.id}`)
+  const skills = useMemo(() => {
+    const all = insights?.skills ?? []
+    return {
+      scored: all.filter(skill => skill.averageScore !== null).sort((a, b) => (b.averageScore ?? 0) - (a.averageScore ?? 0)),
+      empty: all.filter(skill => skill.averageScore === null).map(skill => moduleTypeLabels[skill.moduleType]),
+    }
+  }, [insights])
+
+  const openFeedItem = (item: RecentActivity) => {
+    if (item.type === 'ENROLLED') navigate(`/students?courseId=${item.courseId}`)
+    else if (item.type === 'MATERIAL_UPLOADED') navigate(`/resources?courseId=${item.courseId}&tab=materials`)
+    else navigate(`/submissions?courseId=${item.courseId}`)
+  }
+
   const todayText = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date())
+  const atRiskCount = insights?.atRisk.length ?? 0
+  const summary = loading
+    ? 'Đang tổng hợp dữ liệu lớp học…'
+    : `${view.pendingTotal > 0 ? `Có ${view.pendingTotal} bài nộp đang chờ chấm.` : 'Không có bài nào chờ chấm.'}`
+      + (view.dueSoon.length || atRiskCount
+        ? ` Hôm nay tập trung vào ${[view.dueSoon.length ? `${view.dueSoon.length} hạn nộp` : '', atRiskCount ? `${atRiskCount} học viên cần chú ý` : ''].filter(Boolean).join(' và ')}.`
+        : '')
 
   return (
-    <div className="to-page">
+    <div className="ad-page">
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
 
-      <section className="to-hero">
-        <ParticleField />
-        <div className="to-hero-glow to-hero-glow--one" aria-hidden="true" />
-        <div className="to-hero-glow to-hero-glow--two" aria-hidden="true" />
-
-        <div className="to-hero-main">
-          <div className="to-hero-chips">
-            <span className="to-hero-pill to-hero-pill--live">
-              <i aria-hidden="true" />
-              <span>Teacher Studio · Live</span>
-            </span>
-            <span className="to-hero-pill">
-              <Zap size={12} aria-hidden="true" />
-              <span>{todayText}</span>
-            </span>
-          </div>
-          <h1>{greeting()}, <span>{name}</span></h1>
-          <p>
-            {loading ? 'Đang tổng hợp dữ liệu lớp học…'
-              : view.pendingTotal > 0 ? <>Bạn có <b>{view.pendingTotal} bài nộp</b> đang chờ chấm.</>
-              : 'Mọi bài nộp đã được chấm. Chúc bạn một ngày dạy học hiệu quả!'}
-          </p>
+      {/* ── Header ── */}
+      <header className="ad-header">
+        <div className="ad-header-main">
+          <span className="ad-date">{todayText}</span>
+          <h1>{greeting()}, {name}</h1>
+          <p>{summary}</p>
         </div>
+        <nav className="ad-header-actions" aria-label="Lối tắt">
+          <button type="button" className="ad-btn ad-btn--primary"
+            onClick={() => navigate(view.activeCourses[0] ? `/assignments?courseId=${view.activeCourses[0].course.id}&new=1` : '/assignments')}>Giao bài tập</button>
+          <button type="button" className="ad-btn" onClick={() => navigate('/submissions')}>Chấm bài</button>
+          <button type="button" className="ad-btn" onClick={() => navigate('/resources?tab=materials')}>Tải tài liệu</button>
+        </nav>
+      </header>
 
-        <div className="to-hero-actions">
-          <button
-            type="button"
-            className="to-hero-btn to-hero-btn--primary"
-            onClick={() => navigate(view.activeCourses[0] ? `/assignments?courseId=${view.activeCourses[0].course.id}&new=1` : '/assignments')}
-          >
-            <ClipboardList size={15} />
-            <span>Giao bài tập</span>
-          </button>
-          <button type="button" className="to-hero-btn" onClick={() => navigate('/submissions')}>
-            <FileCheck size={15} />
-            <span>Chấm bài</span>
-          </button>
-          <button type="button" className="to-hero-btn" onClick={() => navigate('/resources?tab=materials')}>
-            <UploadCloud size={15} />
-            <span>Tải tài liệu</span>
-          </button>
-          <button
-            type="button"
-            className="to-hero-btn to-hero-btn--icon"
-            title="Làm mới"
-            aria-label="Làm mới"
-            disabled={loading}
-            onClick={() => void load()}
-          >
-            <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
-          </button>
-        </div>
-      </section>
-
-      <div className="sm-kpi-grid">
-        <KpiCard
-          variant="vivid"
-          tone="blue"
-          icon={<GraduationCap size={19} />}
-          label="Khóa học phụ trách"
-          value={loading ? '…' : <AnimatedNumber value={summaries.length} />}
-          badge={!loading ? `${view.activeCourses.length} đang mở` : undefined}
-          sub="Các lớp được phân công giảng dạy"
-          onClick={() => navigate('/courses')}
-        />
-        <KpiCard
-          variant="vivid"
-          tone="cyan"
-          icon={<Users size={19} />}
-          label="Học viên đang học"
-          value={loading ? '…' : <AnimatedNumber value={view.activeStudents} />}
-          sub="Tổng sĩ số học viên active"
-          onClick={() => navigate('/students')}
-        />
-        <KpiCard
-          variant="vivid"
-          tone="amber"
-          icon={<Hourglass size={19} />}
-          label="Bài cần chấm"
-          value={loading ? '…' : <AnimatedNumber value={view.pendingTotal} />}
-          badge={!loading && view.lateTotal > 0 ? `${view.lateTotal} nộp trễ` : undefined}
-          badgeTone={view.lateTotal > 0 ? 'warn' : 'neutral'}
-          sub={view.lateTotal > 0 ? `Ưu tiên xử lý ${view.lateTotal} bài trễ hạn` : 'Bài nộp đang chờ phản hồi'}
-          onClick={() => navigate('/submissions')}
-        />
-        <KpiCard
-          variant="vivid"
-          tone="emerald"
-          icon={<TrendingUp size={19} />}
-          label="Tỷ lệ nộp bài"
-          value={loading ? '…' : view.submitRate === null ? '—' : <AnimatedNumber value={view.submitRate} suffix="%" />}
-          sub={view.expected > 0 ? `${view.submitted}/${view.expected} lượt hoàn thành` : 'Chưa giao bài tập'}
+      {/* ── Figures ── */}
+      <div className="ad-kpis">
+        <Kpi label="Khóa học phụ trách" value={loading ? '…' : <AnimatedNumber value={summaries.length} />}
+          sub={`${view.activeCourses.length} khóa đang mở`} onClick={() => navigate('/courses')} />
+        <Kpi label="Học viên đang học" value={loading ? '…' : <AnimatedNumber value={view.activeStudents} />}
+          sub="Tổng các lớp phụ trách" onClick={() => navigate('/students')} />
+        <Kpi label="Bài cần chấm" value={loading ? '…' : <AnimatedNumber value={view.pendingTotal} />}
+          sub={view.lateTotal > 0 ? `${view.lateTotal} bài nộp trễ` : 'Bài nộp chưa có điểm'} onClick={() => navigate('/submissions')} />
+        <Kpi label="Tỷ lệ nộp bài" value={loading ? '…' : view.submitRate === null ? '—' : <AnimatedNumber value={view.submitRate} suffix="%" />}
           progress={view.submitRate ?? undefined}
-          onClick={() => navigate('/assignments')}
-        />
+          sub={view.expected > 0 ? `${view.submitted}/${view.expected} lượt nộp` : 'Chưa giao bài tập'} onClick={() => navigate('/assignments')} />
       </div>
 
-      <div className="to-grid">
-        <section className="to-panel to-span-8">
-          <PanelHead icon={<TrendingUp size={17} />} tone="blue" title="Hoạt động nộp bài" subtitle={`${ACTIVITY_DAYS} ngày gần nhất`} />
-          {loading || !insights ? <PanelSkeleton rows={1} tall /> : (
+      <div className="ad-grid">
+        {/* ── Submissions per day ── */}
+        <section className="ad-panel ad-span-7">
+          <PanelHead title="Hoạt động nộp bài" note={`${ACTIVITY_DAYS} ngày gần nhất`} />
+          {loading || !insights ? <Skeleton rows={1} tall /> : (
             <>
-              <div className="to-chart-summary">
-                <span className="to-chart-total">{chart.thisWeek}</span>
-                <span className="to-chart-caption">bài nộp ghi nhận trong 7 ngày qua</span>
-                {chart.delta !== null && (
-                  <span className={`to-delta${chart.delta >= 0 ? ' to-delta--up' : ' to-delta--down'}`}>
-                    {chart.delta >= 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
-                    {Math.abs(chart.delta)}% so với tuần trước
-                  </span>
-                )}
-                <span className="to-chart-caption to-chart-study">· học viên tự học {chart.studyMinutes} phút</span>
+              <p className="td-chart-summary">
+                <b>{chart.thisWeek}</b>
+                <span>bài nộp trong 7 ngày qua</span>
+                {chart.delta !== null && <span className={chart.delta >= 0 ? 'td-up' : 'td-down'}>· {chart.delta >= 0 ? '+' : ''}{chart.delta}% so với tuần trước</span>}
+              </p>
+              <div className="td-activity-chart">
+                <ColumnChart data={chart.data} title="Số bài nộp theo ngày" valueLabel="bài nộp" labelEvery={7} tone="brand" height={190} />
               </div>
-              <ColumnChart data={chart.data} title="Số bài nộp theo ngày" valueLabel="bài nộp" labelEvery={2} tone="blue" />
             </>
           )}
         </section>
 
-        <section className="to-panel to-span-4">
-          <PanelHead icon={<Sparkles size={17} />} tone="violet" title="Năng lực học viên" subtitle="Điểm TB bài đã chấm, 30 ngày" />
-          {loading || !insights ? <PanelSkeleton rows={3} /> : insights.skills.every(skill => skill.averageScore === null) ? <PanelEmpty text="Chưa có bài nào được chấm trong 30 ngày." /> : (
-            <ul className="to-skills">
-              {[...insights.skills].sort((a, b) => b.attempts - a.attempts).map(skill => {
-                const score = skill.averageScore
-                const delta = score !== null && skill.previousAverage !== null ? score - skill.previousAverage : null
-                return (
-                  <li key={skill.moduleType} className={score === null ? 'to-skill--empty' : undefined}>
-                    <div className="to-skill-head">
-                      <span className="to-skill-icon" aria-hidden="true">{SKILL_ICONS[skill.moduleType]}</span>
-                      <span className="to-skill-name"><strong>{moduleTypeLabels[skill.moduleType]}</strong><small>{score === null ? 'Chưa có dữ liệu' : `${skill.attempts} lượt chấm`}</small></span>
-                      {score !== null && <span className="to-skill-score">{score}<small>/100</small></span>}
-                    </div>
-                    {score !== null && (
-                      <div className="to-meter" role="meter" aria-valuenow={score} aria-valuemin={0} aria-valuemax={100} aria-label={moduleTypeLabels[skill.moduleType]}>
-                        <i style={{ width: `${score}%` }} />
-                      </div>
-                    )}
-                    {delta !== null && (
-                      <span className={`to-delta${delta >= 0 ? ' to-delta--up' : ' to-delta--down'}`}>
-                        {delta >= 0 ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}{delta >= 0 ? '+' : ''}{delta} điểm so với 30 ngày trước
-                      </span>
-                    )}
+        {/* ── Skill averages ── */}
+        <section className="ad-panel ad-span-5">
+          <PanelHead title="Năng lực học viên" note="Điểm TB · 30 ngày" />
+          {loading || !insights ? <Skeleton rows={4} /> : skills.scored.length === 0 ? <Empty text="Chưa có bài nào được chấm trong 30 ngày." /> : (
+            <>
+              <ul className="td-skills">
+                {skills.scored.map(skill => (
+                  <li key={skill.moduleType} title={`${skill.attempts} lượt chấm`}>
+                    <span className="td-skill-main">
+                      <strong>{moduleTypeLabels[skill.moduleType]}</strong>
+                      <span className="ad-meter"><i style={{ width: `${skill.averageScore}%` }} /></span>
+                    </span>
+                    <b>{skill.averageScore}</b>
                   </li>
-                )
-              })}
-            </ul>
+                ))}
+              </ul>
+              {skills.empty.length > 0 && <p className="td-footnote">{skills.empty.join(' và ')}: chưa có dữ liệu</p>}
+            </>
           )}
         </section>
 
-        {/* ── Waiting for grading ── */}
-        <section className="to-panel to-span-4">
-          <PanelHead icon={<FileCheck size={17} />} tone="brand" title="Chờ chấm điểm" actionLabel="Xem tất cả" onAction={() => navigate('/submissions')} />
-          {loading ? (
-            <PanelSkeleton rows={4} />
-          ) : view.toGrade.length === 0 ? (
-            <PanelEmpty icon={<CheckCircle2 size={22} />} text="Tuyệt vời! Không còn bài nào chờ chấm." />
-          ) : (
-            <ul className="to-list">
-              {view.toGrade.map(row => (
+        {/* ── Score distribution, with its own class and day filters ── */}
+        <ScoreDistributionCard className="ad-panel ad-span-12" courses={summaries.map(item => item.course)} refreshKey={refreshKey} />
+
+        {/* ── My classes ── */}
+        <section className="ad-panel ad-span-12">
+          <PanelHead title="Lớp học của tôi" actionLabel="Tất cả khóa học" onAction={() => navigate('/courses')} />
+          {loading ? <Skeleton rows={2} /> : summaries.length === 0 ? <Empty text="Bạn chưa được phân công phụ trách khóa học nào." /> : (
+            <div className="td-courses">
+              {summaries.map(item => {
+                const phase = coursePhase(item.course)
+                const tone = phase.phase === 'running' ? 'green' : 'amber'
+                return (
+                  <button key={item.course.id} type="button" className="td-course"
+                    onClick={() => navigate(`/courses/${item.course.id}`, { state: { course: item.course } })}>
+                    <strong title={item.course.name}>{item.course.name}</strong>
+                    <small>{[item.course.cefrTarget ? `CEFR ${item.course.cefrTarget}` : null, `${item.activeStudents} học viên`, item.assignments.length ? `${item.assignments.length} bài tập` : null].filter(Boolean).join(' · ')}</small>
+                    <span className="ad-meter"><i style={{ width: `${phase.percent}%` }} /></span>
+                    <span className={`ad-chip ad-chip--${tone}`}>{phase.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* ── Due soon ── */}
+        <section className="ad-panel ad-span-6">
+          <PanelHead title="Sắp đến hạn" actionLabel="Bài tập" onAction={() => navigate('/assignments')} />
+          {loading ? <Skeleton rows={3} /> : view.dueSoon.length === 0 ? <Empty text={`Không có bài nào hết hạn trong ${DUE_SOON_DAYS} ngày tới.`} /> : (
+            <ul className="ad-list">
+              {view.dueSoon.map(row => (
                 <li key={row.assignment.id}>
-                  <button type="button" className="to-row" onClick={() => openGrading(row)}>
-                    <span className="to-count">{row.pending}</span>
-                    <span className="to-row-main">
+                  <button type="button" className="ad-row" onClick={() => navigate(`/submissions?courseId=${row.course.id}&assignmentId=${row.assignment.id}`)}>
+                    <span className="ad-row-main">
                       <strong title={row.assignment.title}>{row.assignment.title}</strong>
-                      <small>{row.course.name}</small>
+                      <small>{row.course.name} · {dueText(row.deadline)}</small>
                     </span>
-                    {row.late > 0 && <span className="to-tag to-tag--warn">{row.late} trễ</span>}
-                    <ChevronRight size={16} className="to-row-arrow" aria-hidden="true" />
+                    <span className="ad-chip">{row.submitted}/{row.expected} nộp</span>
                   </button>
                 </li>
               ))}
-            </ul>
-          )}
-        </section>
-
-        {/* ── Due soon (from the assignments already loaded) ── */}
-        <section className="to-panel to-span-4">
-          <PanelHead icon={<AlarmClock size={17} />} tone="amber" title="Sắp đến hạn" subtitle={`${DUE_SOON_DAYS} ngày tới`} actionLabel="Bài tập" onAction={() => navigate('/assignments')} />
-          {loading ? <PanelSkeleton rows={4} /> : view.dueSoon.length === 0 ? <PanelEmpty text={`Không có bài nào hết hạn trong ${DUE_SOON_DAYS} ngày tới.`} /> : (
-            <ul className="to-list">
-              {view.dueSoon.map(row => {
-                const rate = row.expected > 0 ? Math.round((row.submitted / row.expected) * 100) : 0
-                return (
-                  <li key={row.assignment.id}>
-                    <button type="button" className="to-row" onClick={() => navigate(`/submissions?courseId=${row.course.id}&assignmentId=${row.assignment.id}`)}>
-                      <span className="to-row-main">
-                        <strong title={row.assignment.title}>{row.assignment.title}</strong>
-                        <small>{row.course.name} · {dueText(row.deadline)}</small>
-                        <span className="sm-progress to-due-progress"><span className="sm-progress-track"><i style={{ width: `${rate}%` }} /></span></span>
-                      </span>
-                      <span className={`to-tag${rate < 50 ? ' to-tag--warn' : ' to-tag--ok'}`}>{row.submitted}/{row.expected} nộp</span>
-                    </button>
-                  </li>
-                )
-              })}
             </ul>
           )}
         </section>
 
         {/* ── Students needing attention ── */}
-        <section className="to-panel to-span-4">
-          <PanelHead icon={<Users size={17} />} tone="rose" title="Học viên cần chú ý" actionLabel="Học viên" onAction={() => navigate('/students')} />
-          {loading || !insights ? <PanelSkeleton rows={4} /> : insights.atRisk.length === 0 ? <PanelEmpty icon={<CheckCircle2 size={22} />} text="Tất cả học viên đang theo kịp tiến độ." /> : (
-            <ul className="to-list">
+        <section className="ad-panel ad-span-6">
+          <PanelHead title="Học viên cần chú ý" actionLabel="Xem tất cả" onAction={() => navigate('/students')} />
+          {loading || !insights ? <Skeleton rows={4} /> : insights.atRisk.length === 0 ? <Empty text="Tất cả học viên đang theo kịp tiến độ." /> : (
+            <ul className="ad-list">
               {insights.atRisk.map(student => (
                 <li key={student.studentId}>
-                  <button type="button" className="to-row" onClick={() => navigate(`/students/${student.courseId}/${student.studentId}`)}>
-                    <Avatar name={student.fullName} url={student.avatarUrl} />
-                    <span className="to-row-main">
-                      <strong>{student.fullName}</strong>
-                      <small title={riskDetail(student)}>{student.courseName} · {riskDetail(student)}</small>
-                    </span>
-                    <span className={`to-tag to-tag--${student.reason.toLowerCase()}`}>{REASON_LABELS[student.reason]}</span>
+                  <button type="button" className="ad-row" title={`${student.courseName} · ${riskDetail(student)}`}
+                    onClick={() => navigate(`/students/${student.courseId}/${student.studentId}`)}>
+                    <span className="td-avatar" aria-hidden="true">{initials(student.fullName)}</span>
+                    <span className="ad-row-main"><strong>{student.fullName}</strong></span>
+                    <span className={`ad-chip ad-chip--${REASON_CHIPS[student.reason]}`}>{REASON_LABELS[student.reason]}</span>
                   </button>
                 </li>
               ))}
@@ -448,137 +349,27 @@ export default function TeacherOverviewPage() {
           )}
         </section>
 
-        {/* ── What the class gets wrong ── */}
-        <section className="to-panel to-span-8">
-          <PanelHead icon={<Target size={17} />} tone="rose" title="Lỗi phổ biến của lớp" subtitle="Gợi ý nội dung cần ôn lại" />
-          {loading || !insights ? <PanelSkeleton rows={3} /> : (
-            <div className="to-mistakes">
-              <div>
-                <h3>Từ vựng hay sai</h3>
-                {insights.mistakes.words.length === 0 ? <p className="to-mistakes-empty">Chưa có dữ liệu.</p> : (
-                  <ol className="to-mistake-list">
-                    {insights.mistakes.words.map(word => {
-                      const total = word.incorrect + word.correct
-                      return (
-                        <li key={word.vocabularyId}>
-                          <span className="to-row-main">
-                            <strong>{word.word}</strong>
-                            <small title={word.definitionVi}>{word.definitionVi}</small>
-                          </span>
-                          <span className="to-mistake-stat">
-                            <b>{word.incorrect} lần sai</b>
-                            <small>{word.students} học viên{total > 0 ? ` · đúng ${Math.round((word.correct / total) * 100)}%` : ''}</small>
-                          </span>
-                        </li>
-                      )
-                    })}
-                  </ol>
-                )}
-              </div>
-              <div>
-                <h3>Âm phát âm yếu (30 ngày)</h3>
-                {insights.mistakes.phonemes.length === 0 ? <p className="to-mistakes-empty">Chưa có dữ liệu.</p> : (
-                  <ol className="to-mistake-list">
-                    {insights.mistakes.phonemes.map(phoneme => (
-                      <li key={phoneme.symbol}>
-                        <span className="to-phoneme">/{phoneme.symbol}/</span>
-                        <span className="to-row-main">
-                          <span className="sm-progress"><span className="sm-progress-track"><i style={{ width: `${phoneme.averageScore}%` }} /></span></span>
-                          <small>{phoneme.practiceCount} lượt luyện</small>
-                        </span>
-                        <span className="to-mistake-stat"><b>{phoneme.averageScore}/100</b></span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* ── Recent final assessments ── */}
-        <section className="to-panel to-span-4">
-          <PanelHead icon={<Award size={17} />} tone="emerald" title="Kết quả cuối khóa" subtitle="Mới nhất" />
-          {loading || !insights ? <PanelSkeleton rows={4} /> : insights.finals.length === 0 ? <PanelEmpty text="Chưa có học viên nào làm bài kiểm tra cuối khóa." /> : (
-            <ul className="to-list">
-              {insights.finals.map(result => (
-                <li key={result.assessmentId}>
-                  <button type="button" className="to-row" onClick={() => navigate(`/students/${result.courseId}/${result.studentId}`)}>
-                    <Avatar name={result.fullName} url={result.avatarUrl} />
-                    <span className="to-row-main">
-                      <strong>{result.fullName}</strong>
-                      <small>{result.courseName} · {relativeTime(result.completedAt)}</small>
-                    </span>
-                    {result.skipped ? <span className="to-tag to-tag--inactive">Bỏ qua</span> : (
-                      <span className="to-cefr">
-                        {result.cefrBefore && <><span>{result.cefrBefore}</span><ArrowRight size={12} aria-hidden="true" /></>}
-                        <b className={result.cefrBefore && result.cefrAfter > result.cefrBefore ? 'to-cefr--up' : undefined}>{result.cefrAfter}</b>
-                      </span>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {/* ── Courses ── */}
-        <section className="to-panel to-span-8">
-          <PanelHead icon={<GraduationCap size={17} />} tone="blue" title="Lớp học của tôi" actionLabel="Tất cả khóa học" onAction={() => navigate('/courses')} />
-          {loading ? (
-            <PanelSkeleton rows={2} tall />
-          ) : summaries.length === 0 ? (
-            <PanelEmpty text="Bạn chưa được phân công phụ trách khóa học nào." />
-          ) : (
-            <div className="to-courses">
-              {summaries.map(item => {
-                const phase = coursePhase(item.course)
-                return (
-                  <button
-                    key={item.course.id}
-                    type="button"
-                    className={`to-course${item.course.isActive ? '' : ' to-course--inactive'}`}
-                    onClick={() => navigate(`/courses/${item.course.id}`, { state: { course: item.course } })}
-                  >
-                    <span className="to-course-top">
-                      <span className="cm-course-tile" aria-hidden="true">{courseInitials(item.course)}</span>
-                      <span className="to-course-name">
-                        <strong title={item.course.name}>{item.course.name}</strong>
-                        <small>{item.course.cefrTarget ? `CEFR ${item.course.cefrTarget}` : 'Chưa đặt trình độ'} · {item.course.isActive ? 'Đang mở' : 'Tạm ngưng'}</small>
-                      </span>
-                    </span>
-                    <span className="to-course-stats">
-                      <span><b>{item.activeStudents}</b>học viên</span>
-                      <span><b>{item.assignments.length}</b>bài tập</span>
-                      <span className={item.pendingGrading > 0 ? 'to-course-pending' : ''}><b>{item.pendingGrading}</b>chờ chấm</span>
-                    </span>
-                    <span className="to-course-phase">
-                      <span className="sm-progress"><span className="sm-progress-track"><i style={{ width: `${phase.percent}%` }} /></span></span>
-                      <small className={`cm-phase cm-phase--${phase.phase}`}>{phase.label}</small>
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* ── Recent activity ── */}
-        <section className="to-panel to-span-4">
-          <PanelHead icon={<Sparkles size={17} />} tone="amber" title="Hoạt động gần đây" />
-          {loading || !insights ? <PanelSkeleton rows={5} /> : insights.feed.length === 0 ? <PanelEmpty text="Chưa có hoạt động nào." /> : (
-            <ol className="to-feed">
+        {/* ── Recent activity: full width, events side by side ── */}
+        <section className="ad-panel ad-span-12">
+          <PanelHead title="Hoạt động gần đây" actionLabel="Xem nhật ký học tập" onAction={() => navigate('/learning-log')} />
+          {loading || !insights ? <Skeleton rows={2} /> : insights.feed.length === 0 ? <Empty text="Chưa có hoạt động nào." /> : (
+            <ol className="td-feed-grid">
               {insights.feed.map((item, index) => (
                 <li key={`${item.type}-${item.occurredAt}-${index}`}>
-                  <span className={`to-feed-icon to-feed-icon--${item.type.toLowerCase()}`} aria-hidden="true">{ACTIVITY_META[item.type].icon}</span>
-                  <span className="to-feed-text">
-                    {item.type === 'MATERIAL_UPLOADED'
-                      ? <><b>{item.title}</b> được tải lên lớp {item.courseName}</>
-                      : item.type === 'ENROLLED'
-                        ? <><b>{item.actorName}</b> {ACTIVITY_META[item.type].verb} {item.courseName}</>
-                        : <><b>{item.actorName}</b> {ACTIVITY_META[item.type].verb} “{item.title}”</>}
-                  </span>
-                  <small className="to-feed-time">{relativeTime(item.occurredAt)}</small>
+                  <button type="button" className={`td-feed-card td-feed-item--${item.type.toLowerCase()}`} onClick={() => openFeedItem(item)}>
+                    <span className="td-feed-card-top">
+                      <span className="td-feed-icon" aria-hidden="true">{FEED_TYPES[item.type].icon}</span>
+                      <span className="td-feed-tag">{FEED_TYPES[item.type].label}</span>
+                      <time dateTime={item.occurredAt} title={clock(item.occurredAt)}>{feedTime(item.occurredAt, today)}</time>
+                    </span>
+                    <span className="td-feed-text">
+                      {item.type === 'SUBMITTED' && <><b>{item.actorName}</b> đã nộp <em>{item.title}</em></>}
+                      {item.type === 'GRADED' && <>Đã chấm bài <em>{item.title}</em> của <b>{item.actorName}</b></>}
+                      {item.type === 'ENROLLED' && <><b>{item.actorName}</b> vừa tham gia lớp</>}
+                      {item.type === 'MATERIAL_UPLOADED' && <>Tài liệu <em>{item.title}</em> được tải lên</>}
+                    </span>
+                    <span className="td-feed-course" title={item.courseName}>{item.courseName}</span>
+                  </button>
                 </li>
               ))}
             </ol>
@@ -589,43 +380,35 @@ export default function TeacherOverviewPage() {
   )
 }
 
-interface PanelHeadProps {
-  icon: JSX.Element
-  title: string
-  subtitle?: string
-  tone?: 'brand' | 'blue' | 'emerald' | 'violet' | 'amber' | 'rose'
-  actionLabel?: string
-  onAction?: () => void
+function Kpi({ label, value, sub, progress, onClick }: { label: string; value: ReactNode; sub: string; progress?: number; onClick: () => void }) {
+  return (
+    <button type="button" className="ad-kpi" onClick={onClick}>
+      <span className="ad-kpi-label">{label}</span>
+      <span className="ad-kpi-value">{value}</span>
+      {progress !== undefined && <span className="ad-meter td-kpi-meter"><i style={{ width: `${Math.min(100, progress)}%` }} /></span>}
+      <span className="ad-kpi-sub">{sub}</span>
+    </button>
+  )
 }
 
-function PanelHead({ icon, title, subtitle, tone = 'brand', actionLabel, onAction }: PanelHeadProps) {
+function PanelHead({ title, note, actionLabel, onAction }: { title: string; note?: string; actionLabel?: string; onAction?: () => void }) {
   return (
-    <div className="to-panel-head">
-      <h2>
-        <span className={`to-panel-icon to-panel-icon--${tone}`} aria-hidden="true">{icon}</span>
-        <span className="to-panel-title">
-          <span>{title}</span>
-          {subtitle && <small>{subtitle}</small>}
-        </span>
-      </h2>
-      {actionLabel && onAction && <button type="button" className="cm-link-button" onClick={onAction}>{actionLabel}</button>}
+    <div className="ad-panel-head">
+      <h2>{title}</h2>
+      {actionLabel && onAction
+        ? <button type="button" className="ad-link" onClick={onAction}>{actionLabel}</button>
+        : note && <span className="ad-note">{note}</span>}
     </div>
   )
 }
 
-function Avatar({ name, url }: { name: string; url?: string | null }) {
-  return url
-    ? <img className="sm-avatar user-avatar-img" src={optimizedImageUrl(url, 'thumb')} alt="" loading="lazy" decoding="async" />
-    : <span className="sm-avatar" aria-hidden="true">{initials(name)}</span>
+function Empty({ text }: { text: string }) {
+  return <p className="ad-empty">{text}</p>
 }
 
-function PanelEmpty({ text, icon }: { text: string; icon?: JSX.Element }) {
-  return <p className="to-empty">{icon}{text}</p>
-}
-
-function PanelSkeleton({ rows, tall = false }: { rows: number; tall?: boolean }) {
+function Skeleton({ rows, tall = false }: { rows: number; tall?: boolean }) {
   return (
-    <div className="to-skeleton" aria-hidden="true">
+    <div className="ad-skeleton" aria-hidden="true">
       {Array.from({ length: rows }, (_, index) => <span key={index} className={tall ? 'is-tall' : ''} />)}
     </div>
   )

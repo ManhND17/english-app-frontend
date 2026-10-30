@@ -163,6 +163,7 @@
 .to-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
 .to-span-4 { grid-column: span 4; }
 .to-span-6 { grid-column: span 6; }
+.to-span-12 { grid-column: 1 / -1; }
 .to-span-8 { grid-column: span 8; }
 
 .to-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px 22px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
@@ -298,3 +299,131 @@
 @media (max-width: 860px) {
   .to-mistakes { grid-template-columns: 1fr; }
 }
+
+/* Score distribution: class filter, then five headline numbers above the bands */
+.to-dist-filter { width: 220px; max-width: 100%; }
+.to-dist-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.to-dist-stats div { padding: 8px 10px; border-radius: 10px; background: #faf9f7; }
+.to-dist-stats dt { color: var(--muted); font-size: 11.5px; }
+.to-dist-stats dd { margin: 2px 0 0; color: var(--text); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.to-dist-weak dd { color: var(--danger); }
+@media (max-width: 640px) {
+  .to-dist-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ── Teacher overview in the admin overview look (ad-* in admin-dashboard.css); td-* are its own parts ── */
+.td-chart-summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin: -4px 0 0; color: var(--muted); font-size: 13px; }
+.td-chart-summary b { color: var(--text); font-size: 30px; font-weight: 700; line-height: 1; }
+.td-up { color: #15803d; font-weight: 600; }
+.td-down { color: var(--danger); font-weight: 600; }
+/* Days before today in a light tint, today in full orange */
+.td-activity-chart .column-chart-col:not(.is-highlight) .column-chart-bar { opacity: .42; }
+
+.td-skills { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.td-skills li { display: flex; align-items: flex-end; gap: 12px; padding: 10px 0; }
+.td-skills li + li { border-top: 1px solid #f1f0ee; }
+.td-skills li:first-child { padding-top: 0; }
+.td-skill-main { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 0; }
+.td-skill-main strong { color: var(--text); font-size: 14px; font-weight: 600; }
+.td-skills li > b { min-width: 28px; color: var(--text); font-size: 15px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.td-footnote { margin: 0; color: var(--muted); font-size: 12.5px; }
+
+.td-avatar {
+  display: grid; flex: 0 0 34px; place-items: center; height: 34px; border-radius: 50%;
+  background: var(--brand-50); color: var(--brand-600); font-size: 12.5px; font-weight: 700;
+}
+.td-kpi-meter { margin: 4px 0 2px; }
+
+.td-courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.td-course {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; padding: 14px 16px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer;
+  transition: border-color .15s ease;
+}
+.td-course:hover { border-color: #fdba74; }
+.td-course strong { max-width: 100%; overflow: hidden; color: var(--text); font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.td-course small { color: var(--muted); font-size: 12.5px; }
+.td-course .ad-meter { width: 100%; }
+
+.td-cefr { display: inline-flex; flex-shrink: 0; align-items: center; gap: 4px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+
+/* Score distribution card on the grading page (ScoreDistributionCard) */
+.td-dist-card { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; }
+.td-dist-card .cm-section-title { flex-wrap: wrap; }
+.td-dist-scope { color: var(--muted); font-size: 12.5px; font-weight: 400; }
+/* Numbers in a column on the left, the bands on the right: the chart keeps its proportions and fills the card
+   instead of shrinking to its max height in the middle of a wide row. */
+.td-dist-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: center; }
+.td-dist-stats { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0; }
+.td-dist-stats div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.td-dist-chart .column-chart svg { max-height: 260px; }
+.td-dist-stats div { padding: 8px 10px; border-radius: 10px; background: #faf9f7; }
+.td-dist-stats dt { color: var(--muted); font-size: 11.5px; }
+.td-dist-stats dd { margin: 2px 0 0; color: var(--text); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.td-dist-weak dd { color: var(--danger); }
+@media (max-width: 860px) {
+  .td-dist-body { grid-template-columns: 1fr; }
+  .td-dist-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Recent activity: day headings, a thin timeline, one tinted bubble per kind of event */
+.td-feed { display: flex; flex-direction: column; gap: 14px; }
+.td-feed-day { display: block; margin-bottom: 6px; color: #64748b; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.td-feed-day::first-letter { text-transform: uppercase; }
+.td-feed ol { position: relative; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.td-feed ol::before { content: ''; position: absolute; top: 18px; bottom: 18px; left: 17px; width: 2px; border-radius: 2px; background: #f1f0ee; }
+.td-feed-item {
+  position: relative; display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 8px 6px 8px 0;
+  border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  transition: background .15s ease;
+}
+.td-feed-item:hover { background: #fcfaf8; }
+.td-feed-icon {
+  position: relative; z-index: 1; display: grid; flex: 0 0 36px; place-items: center; height: 36px; border-radius: 50%;
+  border: 3px solid var(--surface); background: var(--brand-50); color: var(--brand);
+}
+.td-feed-item--graded .td-feed-icon { background: #dcfce7; color: #15803d; }
+.td-feed-item--enrolled .td-feed-icon { background: #e0f2fe; color: #0369a1; }
+.td-feed-item--material_uploaded .td-feed-icon { background: #f3e8ff; color: #7e22ce; }
+.td-feed-body { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; padding-top: 2px; }
+.td-feed-text { color: #475569; font-size: 13.5px; line-height: 1.45; }
+.td-feed-text b { color: var(--text); font-weight: 600; }
+.td-feed-text em { color: var(--text); font-style: normal; font-weight: 500; }
+.td-feed-meta { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; }
+.td-feed-meta > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-feed-tag { flex-shrink: 0; padding: 1px 7px; border-radius: 999px; background: #f4f4f5; color: #475569; font-size: 11px; font-weight: 600; }
+.td-feed-item time { flex-shrink: 0; padding-top: 3px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.td-feed-item:hover .td-feed-text b, .td-feed-item:hover .td-feed-text em { color: var(--brand-600); }
+
+/* Score distribution range: three presets, then a from → to pair of date pickers */
+.td-dist-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+.td-dist-head .cm-section-title { margin: 0; }
+.td-dist-range { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--muted); }
+.td-dist-range > button {
+  height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+  color: #475569; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.td-dist-range > button:hover { border-color: #fdba74; }
+.td-dist-range > button.is-active { border-color: var(--brand); background: var(--brand-50); color: var(--brand-600); }
+.td-dist-date { width: 150px; }
+
+/* Recent activity across the full width: one small card per event */
+.td-feed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.td-feed-card {
+  display: flex; flex-direction: column; gap: 8px; width: 100%; height: 100%; padding: 12px 14px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.td-feed-card:hover { border-color: #fdba74; box-shadow: 0 4px 14px rgba(15, 23, 42, .05); }
+.td-feed-card-top { display: flex; align-items: center; gap: 8px; }
+.td-feed-card .td-feed-icon { flex: 0 0 30px; height: 30px; border: 0; }
+.td-feed-card time { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.td-feed-course { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.td-feed-card:hover .td-feed-text b, .td-feed-card:hover .td-feed-text em { color: var(--brand-600); }
+.td-dist-course { width: 220px; max-width: 100%; }
+
+/* The same timeline on the admin overview: kinds of system event */
+.td-feed-item--user_joined .td-feed-icon { background: #e0f2fe; color: #0369a1; }
+.td-feed-item--subscription_active .td-feed-icon { background: #fef3c7; color: #b45309; }
+.td-feed-item--course_created .td-feed-icon { background: var(--brand-50); color: var(--brand); }
+.td-feed-item--announcement_sent .td-feed-icon { background: #f3e8ff; color: #7e22ce; }

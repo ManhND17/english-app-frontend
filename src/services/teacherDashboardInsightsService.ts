@@ -67,6 +67,18 @@ export interface CommonMistakes {
   phonemes: { symbol: string; averageScore: number; practiceCount: number }[]
 }
 
+export interface ScoreDistribution {
+  /** The range actually used, 'YYYY-MM-DD' (the server orders, caps and defaults it). */
+  from: string
+  to: string
+  /** Five bands, [from, to] inclusive: 0–49, 50–64, 65–79, 80–89, 90–100. */
+  buckets: { from: number; to: number; count: number }[]
+  submissions: number
+  students: number
+  average: number | null
+  median: number | null
+}
+
 export const teacherDashboardInsights = {
   submissionActivity: (days = 14) => api<ActivityDay[]>(`/teacher/dashboard/submission-activity?days=${days}`),
   skillSummary: () => api<SkillSummary[]>('/teacher/dashboard/skill-summary'),
@@ -74,4 +86,13 @@ export const teacherDashboardInsights = {
   recentActivity: (limit = 8) => api<RecentActivity[]>(`/teacher/dashboard/recent-activity?limit=${limit}`),
   finalAssessments: (limit = 5) => api<FinalResult[]>(`/teacher/dashboard/final-assessments?limit=${limit}`),
   commonMistakes: () => api<CommonMistakes>('/teacher/dashboard/common-mistakes'),
+  /** Graded scores between two days (default the last 30); all the teacher's classes, or one. */
+  scoreDistribution: (params: { courseId?: number | ''; from?: string; to?: string } = {}) => {
+    const query = new URLSearchParams()
+    if (params.courseId) query.set('courseId', String(params.courseId))
+    if (params.from) query.set('from', params.from)
+    if (params.to) query.set('to', params.to)
+    const text = query.toString()
+    return api<ScoreDistribution>(`/teacher/dashboard/score-distribution${text ? `?${text}` : ''}`)
+  },
 }
