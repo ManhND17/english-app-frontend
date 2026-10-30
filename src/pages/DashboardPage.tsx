@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, Megaphone, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, Megaphone, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, User, UserCircle, Users, Volume2, NotebookTabs } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
@@ -20,6 +20,7 @@ import StudentManagementPage from './StudentManagementPage'
 import SubmissionGradingPage from './SubmissionGradingPage'
 import SubscriptionManagementPage from './SubscriptionManagementPage'
 import TeacherOverviewPage from './TeacherOverviewPage'
+import LearningLogPage from './LearningLogPage'
 import TopicManagementPage from './TopicManagementPage'
 import UserManagementPage from './UserManagementPage'
 import VocabularyManagementPage from './VocabularyManagementPage'
@@ -110,6 +111,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       items: [
         { key: 'my_courses', label: 'Khóa học phụ trách', icon: <GraduationCap size={15} />, apiPath: '/api/v1/teacher/courses' },
         { key: 'students', label: 'Danh sách học viên', icon: <Users size={15} />, apiPath: '/api/v1/teacher/courses/{id}/students' },
+        { key: 'learning-log', label: 'Nhật ký học tập', icon: <NotebookTabs size={15} />, apiPath: '/api/v1/teacher/students/learning-log' },
         { key: 'resources', label: 'Tài liệu & lộ trình', icon: <FileText size={15} />, apiPath: '/api/v1/courses/{id}/materials' },
       ],
     },
@@ -319,6 +321,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <AssignmentManagementPage />
           ) : active === 'submissions' && role === 'TEACHER' ? (
             <SubmissionGradingPage />
+          ) : active === 'learning-log' && role === 'TEACHER' ? (
+            <LearningLogPage />
           ) : active === 'questions' ? (
             <PlacementQuestionManagementPage canManage={role === 'ADMIN'} onNavigate={setActive} />
           ) : active === 'subscriptions' && role === 'ADMIN' ? (

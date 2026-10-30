@@ -2620,3 +2620,29 @@
 
 /* "Xem thêm" under the done activities (two rows shown until expanded) */
 .sd-show-more { display: flex; align-items: center; gap: 4px; width: fit-content; margin: 10px auto 0; }
+
+/* Learning log (LearningLogPage): two filter rows, then the table */
+.ll-filters { padding: 12px 14px; }
+/* Everything on one row on a wide screen; the three dropdowns shrink first, then the row wraps */
+.ll-filter-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ll-select { flex: 1 1 170px; min-width: 150px; max-width: 240px; }
+.ll-presets { display: flex; gap: 6px; }
+.ll-presets button {
+  height: 34px; padding: 0 10px; white-space: nowrap; border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+  color: #475569; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.ll-presets button:hover { border-color: #fdba74; }
+.ll-presets button.is-active { border-color: var(--brand); background: var(--brand-50); color: var(--brand-600); }
+.ll-date { width: 138px; }
+.ll-arrow { color: var(--muted); }
+/* The refresh button closes the row on the right */
+.ll-filter-row > .app-btn:last-child { margin-left: auto; }
+.ll-row { cursor: pointer; }
+.ll-kind { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: var(--brand-50); color: var(--brand-600); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ll-kind--vocab_round_completed { background: #fef3c7; color: #92400e; }
+.ll-kind--pronunciation_practiced { background: #f3e8ff; color: #7e22ce; }
+.ll-kind--speaking_session_evaluated { background: #e0f2fe; color: #0369a1; }
+.ll-kind--skill_exercise_completed { background: #dcfce7; color: #15803d; }
+.ll-kind--placement_completed, .ll-kind--final_test_completed { background: #f1f5f9; color: #334155; }
+.ll-title { max-width: 280px; overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+.ll-score { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
