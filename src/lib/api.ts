@@ -55,10 +55,12 @@ async function refreshAccessToken(): Promise<string | null> {
   }
 
   if (!refreshInFlight) {
-    refreshInFlight = fetch(
-      `${API_URL}/auth/refresh-token?refreshToken=${encodeURIComponent(refreshToken)}`,
-      { method: 'POST' }
-    )
+    // In the body, not the URL: a long-lived token in the query string ends up in server and proxy logs.
+    refreshInFlight = fetch(`${API_URL}/auth/refresh-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    })
       .then(async (response) => {
         if (!response.ok) {
           return null

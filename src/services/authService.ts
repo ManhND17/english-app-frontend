@@ -29,7 +29,8 @@ export async function login(email: string, password: string) {
   })
   if (!isWebRole(session.role)) {
     // Do not keep a student session in the browser; revoke its refresh token on the server too.
-    await api<void>(`/auth/logout?refreshToken=${encodeURIComponent(session.refreshToken)}`, { method: 'POST' }).catch(() => undefined)
+    await api<void>('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken: session.refreshToken }) })
+      .catch(() => undefined)
     throw new Error('Trang quản trị chỉ dành cho giáo viên và quản trị viên. Học viên vui lòng dùng ứng dụng trên điện thoại.')
   }
   localStorage.setItem('english-app.accessToken', session.accessToken)
@@ -79,7 +80,7 @@ export async function logout() {
   const refreshToken = localStorage.getItem('english-app.refreshToken')
   try {
     if (refreshToken) {
-      await api<void>(`/auth/logout?refreshToken=${encodeURIComponent(refreshToken)}`, { method: 'POST' })
+      await api<void>('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) })
     }
   } catch {
     // Ngay cả khi server lỗi hoặc hết hạn token, ta vẫn dọn dẹp local session
