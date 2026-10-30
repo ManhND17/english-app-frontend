@@ -1,0 +1,136 @@
+.ao-page,
+.to-page {
+  --aurora-glass: rgba(255, 255, 255, 0.84);
+  --aurora-border: rgba(255, 255, 255, 0.92);
+  --aurora-ring: rgba(15, 23, 42, 0.065);
+  --aurora-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.04), 0 14px 30px -16px rgba(30, 27, 75, 0.14);
+  --aurora-shadow-md: 0 4px 10px rgba(15, 23, 42, 0.05), 0 26px 46px -20px rgba(30, 27, 75, 0.24);
+  --aurora-radius: 24px;
+  --aurora-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  isolation: isolate;
+}
+
+.ao-page::before,
+.to-page::before {
+  content: '';
+  position: absolute;
+  inset: -32px -32px -24px;
+  z-index: -2;
+  background:
+    radial-gradient(640px 420px at 4% 2%, rgba(255, 106, 26, 0.2), transparent 68%),
+    radial-gradient(620px 420px at 96% 6%, rgba(122, 92, 240, 0.2), transparent 68%),
+    radial-gradient(680px 460px at 50% 48%, rgba(6, 182, 212, 0.14), transparent 70%),
+    radial-gradient(560px 400px at 8% 92%, rgba(16, 185, 129, 0.15), transparent 70%),
+    radial-gradient(560px 400px at 94% 92%, rgba(236, 72, 153, 0.14), transparent 70%);
+  pointer-events: none;
+}
+
+.ao-page::after,
+.to-page::after {
+  content: '';
+  position: absolute;
+  inset: -24px -24px -16px;
+  z-index: -1;
+  background-image: radial-gradient(circle, rgba(16, 21, 30, 0.085) 1.1px, transparent 1.1px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(88% 85% at 50% 45%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(88% 85% at 50% 45%, #000 35%, transparent 100%);
+  pointer-events: none;
+}
+
+.ao-panel:not(.ao-panel--dark),
+.to-panel {
+  background:
+    radial-gradient(280px circle at var(--panel-x, 90%) var(--panel-y, 0%), rgba(124, 58, 237, 0.07), transparent 72%),
+    var(--aurora-glass);
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius);
+  box-shadow: var(--aurora-shadow-sm), 0 0 0 1px var(--aurora-ring);
+  backdrop-filter: blur(16px) saturate(150%);
+  transition: box-shadow 0.28s var(--aurora-ease), transform 0.28s var(--aurora-ease);
+}
+
+.ao-panel:hover,
+.to-panel:hover {
+  box-shadow: var(--aurora-shadow-md), 0 0 0 1px rgba(124, 58, 237, 0.16);
+}
+
+.ao-panel--dark {
+  border-radius: var(--aurora-radius);
+}
+
+.to-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #22d3ee 0%, #34d399 42%, #ff7a18 100%);
+  z-index: 2;
+}
+
+.to-hero .nl-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+}
+
+.to-hero-actions {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes ao-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ao-hero,
+.to-hero,
+.ao-alert-strip,
+.ao-page .kpi-card,
+.to-page .kpi-card,
+.ao-bento > .ao-panel,
+.to-grid > .to-panel {
+  animation: ao-rise 0.62s var(--aurora-ease) backwards;
+}
+
+.kpi-grid > :nth-child(2),
+.sm-kpi-grid > :nth-child(2) { animation-delay: 0.06s; }
+.kpi-grid > :nth-child(3),
+.sm-kpi-grid > :nth-child(3) { animation-delay: 0.12s; }
+.kpi-grid > :nth-child(4),
+.sm-kpi-grid > :nth-child(4) { animation-delay: 0.18s; }
+.ao-bento > :nth-child(2),
+.to-grid > :nth-child(2) { animation-delay: 0.08s; }
+.ao-bento > :nth-child(3),
+.to-grid > :nth-child(3) { animation-delay: 0.15s; }
+.ao-bento > :nth-child(4),
+.to-grid > :nth-child(4) { animation-delay: 0.22s; }
+.ao-bento > :nth-child(5),
+.to-grid > :nth-child(5) { animation-delay: 0.29s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ao-hero,
+  .to-hero,
+  .ao-alert-strip,
+  .ao-page .kpi-card,
+  .to-page .kpi-card,
+  .ao-bento > .ao-panel,
+  .to-grid > .to-panel {
+    animation: none;
+  }
+  .ao-panel,
+  .to-panel {
+    transition: none;
+  }
+}
