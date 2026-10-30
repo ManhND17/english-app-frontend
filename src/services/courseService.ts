@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { Assignment, Course, CoursePayload, CourseStudentDetail, CourseStudentStatus, CourseStudentSummary, PageResponse, ProgressRange, StudentActivity, TeacherStudentProgress, UserSummary } from '../types'
+import type { Assignment, Course, CoursePayload, CourseStudentDetail, CourseStudentStatus, CourseStudentSummary, FinalAssessment, PageResponse, ProgressRange, StudentActivity, TeacherStudentProgress, UserSummary } from '../types'
 
 export interface CourseListParams {
   page?: number
@@ -123,4 +123,7 @@ export const courseService = {
 
   getStudentProgress: (studentId: number, range: ProgressRange = '30d') =>
     api<TeacherStudentProgress>(`/teacher/students/${studentId}/progress?range=${range}`),
+  /** End-of-roadmap reports of a student, newest first. */
+  getStudentFinalAssessments: (studentId: number) =>
+    api<FinalAssessment[]>(`/teacher/students/${studentId}/final-assessments`),
 }

@@ -9,6 +9,7 @@ import DeadlineBadge from '../components/assignments/DeadlineBadge'
 import SubmissionStatusBadge from '../components/assignments/SubmissionStatusBadge'
 import EditStudentStatusModal from '../components/students/EditStudentStatusModal'
 import StudentStatusBadge from '../components/students/StudentStatusBadge'
+import FinalAssessmentCard from '../components/students/FinalAssessmentCard'
 import StudentActivityCard from '../components/students/StudentActivityCard'
 import StudentPronunciationTab from '../components/students/StudentPronunciationTab'
 import StudentSkillPracticeTab from '../components/students/StudentSkillPracticeTab'
@@ -322,6 +323,7 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
         progress ? (
           <div className="sd-level-layout">
             <LevelCard data={progress} />
+            <FinalAssessmentCard studentId={studentId} />
             <RoadmapCard data={progress} />
           </div>
         ) : <section className="cc-form-card sd-card"><p className="sm-muted">{progressError || 'Đang tải trình độ và lộ trình…'}</p></section>

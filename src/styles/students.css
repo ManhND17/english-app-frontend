@@ -2585,3 +2585,31 @@
   display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none;
   border-radius: 999px; background: #fff; color: var(--brand-600);
 }
+
+/* End-of-roadmap report (FinalAssessmentCard) */
+.fa-card .sd-card-head { gap: 12px; flex-wrap: wrap; }
+.fa-select { padding: 6px 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 8px; background: var(--surface, #fff); font: inherit; font-size: 13px; }
+.fa-overall { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 12px; }
+.fa-cefr { display: inline-flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 700; color: var(--muted, #64748b); }
+.fa-cefr strong { color: var(--brand, #e03e00); font-size: 28px; }
+.fa-overview { display: flex; gap: 20px; flex-wrap: wrap; margin: 0; }
+.fa-overview dt { font-size: 12px; color: var(--muted, #64748b); }
+.fa-overview dd { margin: 2px 0 0; font-weight: 700; }
+.fa-table { width: 100%; margin: 8px 0 16px; }
+.fa-table small { color: var(--muted, #64748b); font-weight: 400; }
+.fa-row--practice td { color: var(--muted, #64748b); }
+.fa-after { white-space: nowrap; }
+.fa-after svg { vertical-align: middle; margin-left: 4px; }
+.fa-up { color: #15803d; }
+.fa-down { color: #b42318; }
+.fa-low { color: #b45309; }
+.fa-summary { margin: 0 0 12px; line-height: 1.6; }
+.fa-source { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: #f3e8ff; color: #7e22ce; font-size: 11px; font-weight: 600; vertical-align: middle; }
+.fa-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.fa-subtitle { margin: 0 0 6px; font-size: 14px; }
+.fa-subtitle--good { color: #15803d; }
+.fa-subtitle--weak { color: #b45309; }
+.fa-list { margin: 0; padding-left: 18px; line-height: 1.55; }
+.fa-list li + li { margin-top: 6px; }
+.fa-advice { display: block; color: var(--muted, #64748b); font-size: 13px; }
+.fa-next { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed var(--border, #e5e7eb); font-size: 13.5px; }

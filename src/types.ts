@@ -1050,3 +1050,41 @@ export interface AssignmentReminderResult {
   skippedCount: number
   announcement?: Announcement | null
 }
+
+/** One skill row of an end-of-roadmap report (GET /teacher/students/{id}/final-assessments). */
+export interface FinalAssessmentSkill {
+  skill: string
+  /** false for speaking: not in the test, from practice only */
+  inTest: boolean
+  cefrBefore?: string | null
+  cefrAfter?: string | null
+  scoreBefore?: number | null
+  scoreAfter?: number | null
+  levelGain?: number | null
+  practiceScore?: number | null
+  evidence: number
+  lowEvidence: boolean
+}
+
+export interface FinalAssessment {
+  id: number
+  roadmapVersion: number
+  status: 'PENDING' | 'READY'
+  skipped: boolean
+  placementSkipped: boolean
+  cefrBefore?: string | null
+  cefrAfter: string
+  skills: FinalAssessmentSkill[]
+  overview: { weeks: number; studyMinutes: number; activeDays: number; activities: number }
+  strengths: string[]
+  weaknesses: string[]
+  feedback?: {
+    summary: string
+    strengths: { skill: string; text: string }[]
+    weaknesses: { skill: string; text: string; advice: string }[]
+  } | null
+  feedbackSource?: 'AI' | 'TEMPLATE' | null
+  recommendation: { rule?: string; targetCefr?: string; focusSkills?: string[]; dailyStudyMinutes?: number | null }
+  nextRoadmapVersion?: number | null
+  completedAt: string
+}

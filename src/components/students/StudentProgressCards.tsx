@@ -19,7 +19,7 @@ export const RANGES: { value: ProgressRange; label: string }[] = [
   { value: '90d', label: '90 ngày' },
 ]
 
-const skillLabel = (skill: string) => SKILL_LABELS[skill] ?? skill
+export const skillLabel = (skill: string) => SKILL_LABELS[skill] ?? skill
 const score = (value?: number | null) => value == null ? '—' : Number(value).toFixed(1)
 
 function TrendIcon({ trend }: { trend?: string | null }) {
