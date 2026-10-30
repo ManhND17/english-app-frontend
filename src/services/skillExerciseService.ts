@@ -66,12 +66,13 @@ export const skillExerciseService = {
     api<SkillExerciseDetail>(`/admin/skill-exercises/${id}/audio`, { method: 'POST' }),
 
   /** Published exercises a teacher can assign; the teacher catalog, not the admin list. */
-  catalog: (params: { skill?: PracticeSkill; cefr?: CefrLevel | ''; topicId?: number; grammarPointId?: number; page?: number; size?: number } = {}) => {
+  catalog: (params: { skill?: PracticeSkill; cefr?: CefrLevel | ''; topicId?: number; grammarPointId?: number; keyword?: string; page?: number; size?: number } = {}) => {
     const query = new URLSearchParams({ page: String(params.page ?? 0), size: String(params.size ?? 100) })
     if (params.skill) query.set('skill', params.skill)
     if (params.cefr) query.set('cefr', params.cefr)
     if (params.topicId) query.set('topicId', String(params.topicId))
     if (params.grammarPointId) query.set('grammarPointId', String(params.grammarPointId))
+    if (params.keyword?.trim()) query.set('keyword', params.keyword.trim())
     return api<PageResponse<SkillExerciseCatalogItem>>(`/teacher/skill-exercises?${query}`)
   },
 

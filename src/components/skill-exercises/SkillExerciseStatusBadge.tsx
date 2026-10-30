@@ -13,7 +13,7 @@ export const statusLabels: Record<ExerciseStatus, string> = {
 }
 
 export const originLabels: Record<ExerciseOrigin, string> = {
-  AI: 'Gemini',
+  AI: 'AI',
   MANUAL: 'Thủ công',
 }
 

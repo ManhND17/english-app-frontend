@@ -69,7 +69,7 @@ export default function SkillExerciseGenerateModal({ topics, grammarPoints, onCl
   return (
     <div className="se-modal-backdrop" role="presentation" onMouseDown={event => !busy && event.target === event.currentTarget && onClose()}>
       <section className="se-modal" role="dialog" aria-modal="true" aria-labelledby="se-generate-title">
-        <header className="se-modal-header"><div><p className="se-eyebrow">Gemini + kiểm tra chất lượng</p><h2 id="se-generate-title">Sinh bản nháp bằng AI</h2></div><Button size="icon" variant="ghost" disabled={busy} onClick={onClose} icon={<X size={19} />} aria-label="Đóng" /></header>
+        <header className="se-modal-header"><div><h2 id="se-generate-title">Sinh bản nháp bằng AI</h2></div><Button size="icon" variant="ghost" disabled={busy} onClick={onClose} icon={<X size={19} />} aria-label="Đóng" /></header>
         <form onSubmit={submit}>
           <div className="se-modal-body">
             <div className="se-form-grid">
@@ -82,7 +82,7 @@ export default function SkillExerciseGenerateModal({ topics, grammarPoints, onCl
               )}
               <label className="se-field"><span>Số bản nháp</span><select value={count} onChange={event => setCount(Number(event.target.value))}><option value={1}>1 bài</option><option value={2}>2 bài</option><option value={3}>3 bài</option></select></label>
             </div>
-            <p className="se-help">Mỗi bài sai schema hoặc validator sẽ được Gemini sửa tự động một lần. Với bài Nghe, backend tiếp tục sinh audio sau khi lưu draft.</p>
+            <p className="se-help">Bài chưa đạt yêu cầu sẽ được AI tự sửa một lần. Với bài Nghe, audio được tạo sau khi lưu bản nháp.</p>
             {error && <div className="se-inline-error">{error}</div>}
             {result && (
               <section className="se-generation-result" aria-live="polite">

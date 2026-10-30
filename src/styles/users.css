@@ -321,3 +321,123 @@
 
 /* User list avatar photo: same size and shape as the initials avatar of the shared list rows. */
 .sm-avatar.user-avatar-img { padding: 0; object-fit: cover; }
+
+/* Edit-user modal: identity block (avatar, name, email, created date, picture buttons) above the fields */
+.tm-modal.um-edit-modal { max-width: 560px; }
+.um-edit-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.um-edit-identity-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.um-edit-identity-meta strong { font-size: 1rem; overflow-wrap: anywhere; }
+.um-edit-identity-meta > span:not(.profile-form-hint) { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.um-edit-identity-meta .profile-avatar-actions { margin-top: 6px; }
+.um-edit-since { font-size: 0.8rem !important; }
+
+.modal-form-input.modal-form-input--invalid,
+.modal-form-input.modal-form-input--invalid:focus { border-color: var(--danger); }
+
+/* Status dot shown inside the status dropdown */
+.um-status-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+.um-status-dot--locked { background: var(--danger); }
+
+/* Heads-up when the role changes or the account gets locked */
+.um-edit-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--warning-50);
+  color: var(--warning);
+  font-size: 0.85rem;
+}
+.um-edit-warnings p { margin: 0; display: flex; gap: 8px; align-items: flex-start; }
+.um-edit-warnings svg { flex: 0 0 auto; margin-top: 2px; }
+
+@media (max-width: 560px) {
+  .tm-modal.um-edit-modal .modal-form-grid { grid-template-columns: 1fr; }
+  .um-edit-identity { flex-direction: column; align-items: center; text-align: center; }
+  .um-edit-identity-meta { align-items: center; }
+}
+
+/* Create-user modal: role cards, password rules */
+.um-role-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 6px 0 18px;
+}
+.um-role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.um-role-card svg { color: var(--muted); }
+.um-role-card strong { font-size: 0.875rem; }
+.um-role-card small { color: var(--muted); font-size: 0.75rem; line-height: 1.35; }
+.um-role-card:hover { border-color: var(--brand); }
+.um-role-card--active { border-color: var(--brand); background: var(--brand-50); box-shadow: 0 0 0 1px var(--brand) inset; }
+.um-role-card--active svg { color: var(--brand); }
+
+.um-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.um-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.um-link-btn:hover { color: var(--brand-600); }
+.modal-form-input.um-password-input { width: 100%; padding-right: 44px; box-sizing: border-box; }
+
+.um-password-rules {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px 12px;
+  margin: 4px 0 2px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.um-password-rules li { display: flex; align-items: center; gap: 6px; }
+.um-password-rule--ok { color: #16a34a; }
+.um-rule-dot { width: 6px; height: 6px; margin: 0 3.5px; border-radius: 50%; background: currentColor; opacity: .5; }
+
+/* Rows open on double click (student -> learning profile, others -> edit) */
+.um-row--clickable { cursor: pointer; user-select: none; }
+
+@media (max-width: 560px) {
+  .um-role-cards, .um-password-rules { grid-template-columns: 1fr; }
+}

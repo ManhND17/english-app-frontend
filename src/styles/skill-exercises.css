@@ -165,8 +165,8 @@
 .se-field select:disabled { background: #f1f5f9; color: #64748b; }
 
 .se-item-list { display: flex; flex-direction: column; gap: 14px; }
-.se-item-editor { border: 1px solid #dbe3ec; border-radius: 11px; overflow: hidden; background: #fbfdff; }
-.se-item-editor > header { display: grid; grid-template-columns: auto minmax(180px, 260px) 1fr; align-items: center; gap: 12px; padding: 10px 13px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+.se-item-editor { border: 1px solid var(--border); border-radius: 11px; overflow: hidden; background: var(--surface); }
+.se-item-editor > header { display: grid; grid-template-columns: auto minmax(180px, 260px) 1fr; align-items: center; gap: 12px; padding: 10px 13px; border-bottom: 1px solid var(--border); background: var(--bg); }
 .se-item-editor > header strong { color: #0f172a; }
 .se-item-editor > header > select { height: 33px; }
 .se-item-editor > .se-form-grid { padding: 14px; }
@@ -292,3 +292,93 @@
 @media (max-width: 720px) {
   .sr-match, .sr-item-answers { grid-template-columns: 1fr; }
 }
+
+/* Editor: skill, CEFR, topic and duration on one row; segmented choices; option letters that pick the answer */
+.se-meta-grid { grid-template-columns: auto auto minmax(200px, 1fr) 150px; }
+.se-skill-fixed {
+  display: inline-flex; align-items: center; gap: 6px; height: var(--control-height); padding: 0 12px;
+  border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--bg);
+  color: var(--text); font-weight: 500; white-space: nowrap;
+}
+.se-skill-fixed svg { color: var(--brand); }
+.se-segmented button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.se-editor-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.se-editor-title h2 { margin: 0 !important; }
+.se-version-chip { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; background: #f1f5f9; color: #475569; font-size: 11.5px; font-weight: 750; white-space: nowrap; }
+.se-back-icon {
+  display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface);
+  color: #475569; cursor: pointer;
+}
+.se-back-icon:hover { border-color: var(--brand); color: var(--brand-600); }
+
+.se-segmented { display: flex; flex-wrap: wrap; gap: 6px; }
+.se-segmented button {
+  min-width: 44px; height: var(--control-height); padding: 0 12px;
+  border: 1px solid #cbd5e1; border-radius: var(--control-radius); background: var(--surface);
+  color: #334155; font: inherit; font-weight: 500; cursor: pointer;
+}
+.se-segmented button:hover:not(:disabled) { border-color: #fb923c; }
+.se-segmented button.se-segmented--active { border-color: var(--brand); background: var(--brand-50); color: var(--brand-600); box-shadow: 0 0 0 1px var(--brand) inset; }
+.se-segmented button:disabled { opacity: .4; cursor: not-allowed; }
+
+.se-input-suffix { position: relative; }
+.se-input-suffix input { padding-right: 46px !important; }
+.se-input-suffix em { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-style: normal; font-weight: 400; pointer-events: none; }
+
+.se-field-foot { display: flex; justify-content: space-between; gap: 12px; }
+.se-count--warn { color: var(--warning) !important; font-weight: 650 !important; }
+
+.se-item-editor > header { display: flex; flex-wrap: wrap; }
+.se-item-editor > header .se-item-actions { margin-left: auto; }
+.se-item-number { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-50); color: var(--brand-600); font-weight: 700; font-size: 13px; }
+.se-item-type { flex: 0 1 240px; min-width: 180px; }
+.se-item-missing { display: inline-flex; align-items: center; gap: 4px; color: var(--warning); font-size: 12px; font-weight: 650; }
+.se-item-editor--incomplete { border-color: #fcd34d; }
+.se-item-editor--incomplete .se-item-number { background: var(--warning-50); color: var(--warning); }
+
+.se-option-field { grid-template-columns: 38px 1fr; }
+.se-option-key {
+  display: grid; place-items: center; height: var(--control-height); border: 1px solid transparent;
+  border-radius: 7px; background: var(--bg); border-color: var(--border); color: #475569; font: inherit; font-weight: 600; cursor: pointer;
+}
+.se-option-key:hover { border-color: var(--ok); color: var(--ok); }
+.se-option-field--correct .se-option-key { background: var(--ok); border-color: var(--ok); color: #fff; }
+.se-option-field--correct input { border-color: var(--ok) !important; box-shadow: 0 0 0 1px var(--ok) inset; }
+/* The chosen true / false answer is green like the correct multiple-choice option */
+.se-segmented--answer button.se-segmented--active { border-color: var(--ok); background: var(--ok-50); color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
+
+/* Folding a question down to one line */
+.se-section-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.se-collapse-toggle svg { transition: transform .15s; }
+.se-item-editor--collapsed .se-collapse-toggle svg { transform: rotate(-90deg); }
+.se-item-editor--collapsed > header { border-bottom: 0; }
+.se-item-summary {
+  display: block; width: 100%; padding: 0 14px 12px 53px; border: 0; background: var(--bg);
+  color: #475569; font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.se-item-summary:hover { color: var(--text); }
+
+.se-footer-summary { color: var(--muted); font-size: 13px; white-space: nowrap; }
+/* Title, progress and save stay in view under the app top bar (60px) while the questions scroll */
+.se-editor > .se-editor-header {
+  position: sticky; top: 60px; z-index: 20; align-items: center;
+  margin: -8px -4px 0; padding: 10px 4px; background: var(--admin-body-bg, var(--bg));
+  border-bottom: 1px solid var(--border);
+}
+
+@media (max-width: 1100px) {
+  .se-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .se-meta-grid { grid-template-columns: 1fr; }
+  .se-item-type { flex: 1 1 0; }
+  .se-options-editor { grid-template-columns: 1fr; }
+}
+
+/* Labels stay semi-bold; what the author types (and the field hints) is regular weight. */
+.se-field input,
+.se-field select,
+.se-field textarea { font-weight: 400; }
+.se-field > span:first-child { font-weight: 600; }
