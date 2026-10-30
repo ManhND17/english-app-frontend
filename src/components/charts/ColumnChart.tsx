@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { type CSSProperties, useId, useMemo, useState } from 'react'
 
 export type ChartTone = 'brand' | 'blue' | 'emerald' | 'violet' | 'amber' | 'rose' | 'cyan' | 'slate'
 
@@ -21,19 +21,19 @@ export interface ColumnChartProps {
 }
 
 const VIEW_WIDTH = 680
-const PAD = { top: 16, right: 10, bottom: 28, left: 36 }
-const MAX_BAR = 38
-const RADIUS = 6
+const PAD = { top: 20, right: 12, bottom: 30, left: 36 }
+const MAX_BAR = 44
+const RADIUS = 9
 
-const TONE_GRADIENTS: Record<ChartTone, [string, string]> = {
-  brand: ['#ff8a3d', '#e03e00'],
-  blue: ['#60a5fa', '#2563eb'],
-  emerald: ['#34d399', '#059669'],
-  violet: ['#a78bfa', '#7c3aed'],
-  amber: ['#fbbf24', '#d97706'],
-  rose: ['#fb7185', '#e11d48'],
-  cyan: ['#22d3ee', '#0891b2'],
-  slate: ['#94a3b8', '#475569'],
+const TONE_GRADIENTS: Record<ChartTone, [string, string, string]> = {
+  brand: ['#ffb067', '#ff6a1a', '#e03e00'],
+  blue: ['#7dd3fc', '#3b82f6', '#1d4ed8'],
+  emerald: ['#6ee7b7', '#10b981', '#047857'],
+  violet: ['#d8b4fe', '#8b5cf6', '#6d28d9'],
+  amber: ['#fde047', '#f59e0b', '#b45309'],
+  rose: ['#fda4af', '#f43f5e', '#be123c'],
+  cyan: ['#67e8f9', '#06b6d4', '#0e7490'],
+  slate: ['#cbd5e1', '#64748b', '#334155'],
 }
 
 function niceMax(value: number) {
@@ -56,7 +56,7 @@ export default function ColumnChart({
   data,
   title,
   valueLabel,
-  height = 204,
+  height = 240,
   labelEvery = 1,
   tone = 'brand',
 }: ColumnChartProps) {
@@ -64,11 +64,12 @@ export default function ColumnChart({
   const [active, setActive] = useState<number | null>(null)
   const plotWidth = VIEW_WIDTH - PAD.left - PAD.right
   const plotHeight = height - PAD.top - PAD.bottom
+  const baselineY = PAD.top + plotHeight
   const max = useMemo(() => niceMax(Math.max(0, ...data.map(item => item.value))), [data])
   const ticks = [0, 0.25, 0.5, 0.75, 1].map(ratio => Math.round(max * ratio))
   const band = data.length > 0 ? plotWidth / data.length : plotWidth
   const barWidth = Math.min(MAX_BAR, band * 0.56)
-  const y = (value: number) => PAD.top + plotHeight - (value / max) * plotHeight
+  const y = (value: number) => baselineY - (value / max) * plotHeight
   const activeItem = active === null ? null : data[active]
 
   return (
@@ -77,21 +78,24 @@ export default function ColumnChart({
         <svg viewBox={`0 0 ${VIEW_WIDTH} ${height}`} role="img" aria-label={title}>
           <defs>
             {(Object.keys(TONE_GRADIENTS) as ChartTone[]).map(key => {
-              const [topColor, bottomColor] = TONE_GRADIENTS[key]
+              const [topColor, midColor, bottomColor] = TONE_GRADIENTS[key]
               return (
                 <linearGradient key={key} id={`${chartId}-${key}`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={topColor} />
+                  <stop offset="48%" stopColor={midColor} />
                   <stop offset="100%" stopColor={bottomColor} />
                 </linearGradient>
               )
             })}
           </defs>
+
           {ticks.map((tick, idx) => (
             <g key={`${idx}-${tick}`}>
               <line className="column-chart-grid" x1={PAD.left} x2={VIEW_WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} />
               <text className="column-chart-tick" x={PAD.left - 8} y={y(tick)} dy="0.32em" textAnchor="end">{tick}</text>
             </g>
           ))}
+
           {data.map((item, index) => {
             const x = PAD.left + index * band + (band - barWidth) / 2
             const top = y(item.value)
@@ -109,16 +113,22 @@ export default function ColumnChart({
                 onBlur={() => setActive(null)}
               >
                 <rect className="column-chart-hit" x={PAD.left + index * band} y={PAD.top} width={band} height={plotHeight} />
-                <path
-                  className="column-chart-bar"
-                  fill={`url(#${chartId}-${barTone})`}
-                  d={columnPath(x, top, barWidth, PAD.top + plotHeight - top)}
-                />
+                <rect className="column-chart-slot" x={x} y={PAD.top} width={barWidth} height={plotHeight} rx={RADIUS} />
+                <g
+                  className="column-chart-grow"
+                  style={{ '--bar-delay': `${index * 55}ms`, transformOrigin: `${x + barWidth / 2}px ${baselineY}px` } as CSSProperties}
+                >
+                  <path
+                    className={`column-chart-bar column-chart-bar--${barTone}`}
+                    fill={`url(#${chartId}-${barTone})`}
+                    d={columnPath(x, top, barWidth, baselineY - top)}
+                  />
+                </g>
                 {item.value > 0 && data.length <= 8 && (
                   <text
                     className="column-chart-val"
                     x={PAD.left + index * band + band / 2}
-                    y={Math.max(12, top - 6)}
+                    y={Math.max(13, top - 7)}
                     textAnchor="middle"
                   >
                     {item.value}

@@ -16,20 +16,21 @@ export interface DonutChartProps {
   centerValue?: string
   title: string
   unit?: string
+  surface?: 'light' | 'dark'
 }
 
-const SIZE = 188
+const SIZE = 192
 const STROKE = 24
 const HOVER_STROKE = 29
 const RADIUS = (SIZE - HOVER_STROKE) / 2
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 const TONE_STOPS: Record<ChartTone, [string, string]> = {
-  brand: ['#fdba74', '#ea580c'],
+  brand: ['#ffb067', '#ea580c'],
   blue: ['#93c5fd', '#2563eb'],
   emerald: ['#6ee7b7', '#059669'],
-  violet: ['#c4b5fd', '#7c3aed'],
-  amber: ['#fcd34d', '#d97706'],
+  violet: ['#ddd6fe', '#8b5cf6'],
+  amber: ['#fde68a', '#f59e0b'],
   rose: ['#fda4af', '#e11d48'],
   cyan: ['#67e8f9', '#0891b2'],
   slate: ['#cbd5e1', '#64748b'],
@@ -41,17 +42,20 @@ export default function DonutChart({
   centerValue,
   title,
   unit = '',
+  surface = 'light',
 }: DonutChartProps) {
   const chartId = useId().replace(/:/g, '')
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
   const total = segments.reduce((sum, seg) => sum + Math.max(0, seg.value), 0)
   const activeSegment = segments.find(seg => seg.key === hoveredKey) ?? null
+  const positiveCount = segments.filter(seg => seg.value > 0).length
 
   let cumulativeFraction = 0
   const arcs = segments.map(seg => {
     const safeValue = Math.max(0, seg.value)
     const fraction = total > 0 ? safeValue / total : 0
-    const dashLength = Math.max(0, fraction * CIRCUMFERENCE - (segments.filter(s => s.value > 0).length > 1 && fraction > 0.015 ? 3 : 0))
+    const gap = positiveCount > 1 && fraction > 0.02 ? 4 : 0
+    const dashLength = Math.max(0, fraction * CIRCUMFERENCE - gap)
     const dashOffset = -cumulativeFraction * CIRCUMFERENCE
     cumulativeFraction += fraction
     return {
@@ -66,10 +70,12 @@ export default function DonutChart({
   const displayCenterValue = activeSegment
     ? `${formatNumber(activeSegment.value)}${unit ? ` ${unit}` : ''}`
     : (centerValue ?? `${formatNumber(total)}${unit ? ` ${unit}` : ''}`)
-  const displayCenterLabel = activeSegment ? `${activeSegment.label} · ${arcs.find(a => a.key === activeSegment.key)?.percent ?? 0}%` : centerLabel
+  const displayCenterLabel = activeSegment
+    ? `${activeSegment.label} · ${arcs.find(a => a.key === activeSegment.key)?.percent ?? 0}%`
+    : centerLabel
 
   return (
-    <div className="donut-chart">
+    <div className={`donut-chart${surface === 'dark' ? ' donut-chart--dark' : ''}`}>
       <div className="donut-chart-ring-wrap">
         <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="donut-chart-svg" role="img" aria-label={title}>
           <defs>
@@ -85,7 +91,7 @@ export default function DonutChart({
             cy={SIZE / 2}
             r={RADIUS}
             fill="none"
-            stroke="#f1f5f9"
+            className="donut-chart-track"
             strokeWidth={STROKE}
           />
           {total > 0 && arcs.map(arc => {
@@ -103,9 +109,9 @@ export default function DonutChart({
                 strokeWidth={isHovered ? HOVER_STROKE : STROKE}
                 strokeDasharray={arc.dashArray}
                 strokeDashoffset={arc.dashOffset}
-                strokeLinecap="butt"
+                strokeLinecap="round"
                 transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
-                className={`donut-chart-arc${isDimmed ? ' is-dimmed' : ''}`}
+                className={`donut-chart-arc donut-chart-arc--${arc.tone}${isDimmed ? ' is-dimmed' : ''}`}
                 tabIndex={0}
                 role="button"
                 aria-label={`${arc.label}: ${formatNumber(arc.value)} (${arc.percent}%)`}
@@ -146,4 +152,3 @@ export default function DonutChart({
     </div>
   )
 }
-

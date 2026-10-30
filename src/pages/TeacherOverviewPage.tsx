@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, BookOpenCheck, BookOpenText, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, FileCheck, FileUp, GraduationCap, Headphones, Hourglass, Mic, RefreshCw, Sparkles, SpellCheck, TrendingUp, UploadCloud, UserPlus, Users, Volume2, Zap } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import ColumnChart, { type ColumnDatum } from '../components/charts/ColumnChart'
+import AnimatedNumber from '../components/common/AnimatedNumber'
 import KpiCard from '../components/common/KpiCard'
 import { courseInitials, coursePhase } from '../components/courses/courseDisplay'
+import ParticleField from '../components/login/ParticleField'
 import MessageComponent from '../components/MessageComponent'
 import {
   loadTeacherDashboard,
@@ -200,13 +202,13 @@ export default function TeacherOverviewPage() {
   const dayLessons = view.lessons.filter(row => row.date.getTime() === selectedDay)
   const openGrading = (row: AssignmentRow) => navigate(`/submissions?courseId=${row.course.id}&assignmentId=${row.assignment.id}`)
   const todayText = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date())
-  const dash = (value: number | string) => (loading ? '…' : String(value))
 
   return (
     <div className="to-page">
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
 
       <section className="to-hero">
+        <ParticleField />
         <div className="to-hero-glow to-hero-glow--one" aria-hidden="true" />
         <div className="to-hero-glow to-hero-glow--two" aria-hidden="true" />
 
@@ -268,37 +270,41 @@ export default function TeacherOverviewPage() {
 
       <div className="sm-kpi-grid">
         <KpiCard
+          variant="vivid"
           tone="blue"
-          icon={<GraduationCap size={18} />}
+          icon={<GraduationCap size={19} />}
           label="Khóa học phụ trách"
-          value={dash(summaries.length)}
+          value={loading ? '…' : <AnimatedNumber value={summaries.length} />}
           badge={!loading ? `${view.activeCourses.length} đang mở` : undefined}
           sub="Các lớp được phân công giảng dạy"
           onClick={() => navigate('/courses')}
         />
         <KpiCard
+          variant="vivid"
           tone="cyan"
-          icon={<Users size={18} />}
+          icon={<Users size={19} />}
           label="Học viên đang học"
-          value={dash(view.activeStudents)}
+          value={loading ? '…' : <AnimatedNumber value={view.activeStudents} />}
           sub="Tổng sĩ số học viên active"
           onClick={() => navigate('/students')}
         />
         <KpiCard
+          variant="vivid"
           tone="amber"
-          icon={<Hourglass size={18} />}
+          icon={<Hourglass size={19} />}
           label="Bài cần chấm"
-          value={dash(view.pendingTotal)}
+          value={loading ? '…' : <AnimatedNumber value={view.pendingTotal} />}
           badge={!loading && view.lateTotal > 0 ? `${view.lateTotal} nộp trễ` : undefined}
           badgeTone={view.lateTotal > 0 ? 'warn' : 'neutral'}
           sub={view.lateTotal > 0 ? `Ưu tiên xử lý ${view.lateTotal} bài trễ hạn` : 'Bài nộp đang chờ phản hồi'}
           onClick={() => navigate('/submissions')}
         />
         <KpiCard
+          variant="vivid"
           tone="emerald"
-          icon={<TrendingUp size={18} />}
+          icon={<TrendingUp size={19} />}
           label="Tỷ lệ nộp bài"
-          value={loading ? '…' : view.submitRate === null ? '—' : `${view.submitRate}%`}
+          value={loading ? '…' : view.submitRate === null ? '—' : <AnimatedNumber value={view.submitRate} suffix="%" />}
           sub={view.expected > 0 ? `${view.submitted}/${view.expected} lượt hoàn thành` : 'Chưa giao bài tập'}
           progress={view.submitRate ?? undefined}
           onClick={() => navigate('/assignments')}
