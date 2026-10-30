@@ -10,6 +10,15 @@
   border: 0;
 }
 
+/* A table ignores height and overflow, so the charts' screen-reader tables kept their full height: placed at the
+   bottom of a page they stretched it below the layout (a blank band under the sidebar). As a block they collapse. */
+table.visually-hidden {
+  display: block;
+  top: 0;
+  left: 0;
+  clip-path: inset(50%);
+}
+
 .column-chart,
 .area-chart {
   margin: 0;

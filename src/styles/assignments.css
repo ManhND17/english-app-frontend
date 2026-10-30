@@ -806,3 +806,25 @@
   font-size: 12.5px;
   font-weight: 600;
 }
+
+/* ── Grading page (SubmissionGradingPage): filters on top, figures, submissions beside who has not submitted ── */
+.gp-toolbar { padding: 0; }
+.gp-toolbar .sm-list-toolbar { border-bottom: 0; }
+.gp-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.gp-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 12px; }
+.gp-card-head h3 { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin: 0; color: var(--text); font-size: 15px; font-weight: 700; }
+.gp-card-head h3 small { overflow: hidden; color: var(--muted); font-size: 13px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.gp-pending { display: flex; flex-direction: column; }
+.gp-hint { margin: 0; padding: 0 18px 18px; color: var(--muted); font-size: 13px; }
+.gp-pending-list { display: flex; flex-direction: column; margin: 0; padding: 0 10px 10px; list-style: none; }
+.gp-pending-list li { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-top: 1px solid #f1f0ee; }
+.gp-pending-list .sm-avatar { flex-shrink: 0; }
+.gp-pending-meta { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.gp-pending-meta strong { overflow: hidden; color: var(--text); font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.gp-pending-meta small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) {
+  .gp-main { grid-template-columns: 1fr; }
+}
+/* Six students first; the full list scrolls inside the card instead of stretching the page */
+.gp-pending-list--all { max-height: 460px; overflow-y: auto; }
+.gp-pending-more { align-self: center; margin: 0 0 14px; }

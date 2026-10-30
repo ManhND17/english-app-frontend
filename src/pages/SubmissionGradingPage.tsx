@@ -20,6 +20,9 @@ import { formatDateTime } from '../utils/format'
 import { toast } from '../lib/toast'
 import ScrollArea from '../components/common/ScrollArea'
 
+/** Students shown in "Chưa nộp" before "Xem thêm". */
+const PENDING_PREVIEW = 6
+
 const initials = (name: string) => { const parts = name.trim().split(/\s+/); return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2)).toUpperCase() }
 
 export default function SubmissionGradingPage() {
@@ -45,6 +48,7 @@ export default function SubmissionGradingPage() {
   const [wordProgress, setWordProgress] = useState<VocabularyAssignmentProgress | null>(null)
   const [pendingStudents, setPendingStudents] = useState<PendingStudent[] | null>(null)
   const [remindingId, setRemindingId] = useState<number | null>(null)
+  const [showAllPending, setShowAllPending] = useState(false)
   const [reminderOpen, setReminderOpen] = useState(false)
 
   useEffect(() => {
@@ -108,7 +112,6 @@ export default function SubmissionGradingPage() {
   useEffect(() => { void loadSubmissions() }, [loadSubmissions])
 
   const assignment = assignments.find(item => item.id === assignmentId)
-  const stats = assignment?.submissionStats
   const vocabularyAssignment = assignment?.moduleType === 'VOCABULARY'
 
   const loadWordProgress = useCallback(async () => {
@@ -136,6 +139,8 @@ export default function SubmissionGradingPage() {
 
   // Every type of assignment lists who has not submitted; a word-list one adds each student's progress.
   const notSubmitted = pendingStudents ?? []
+  const visiblePending = showAllPending ? notSubmitted : notSubmitted.slice(0, PENDING_PREVIEW)
+  useEffect(() => { setShowAllPending(false) }, [assignmentId])
   const progressOf = (studentId: number) => wordProgress?.students.find(student => student.studentId === studentId)
 
   async function remindOne(student: PendingStudent) {
@@ -161,6 +166,7 @@ export default function SubmissionGradingPage() {
     void loadWordProgress()
   }
 
+  const stats = assignment?.submissionStats
   const busy = loading || loadingAssignments
   const pending = stats ? Math.max(0, stats.submittedCount - stats.gradedCount) : 0
   const statusOptions = useMemo<SelectMenuOption<AssignmentSubmissionStatus>[]>(() => [
@@ -180,14 +186,8 @@ export default function SubmissionGradingPage() {
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
       <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
-      <div className="sm-kpi-grid">
-        <KpiCard icon={<Inbox size={18} />} progress={stats && stats.activeStudents > 0 ? stats.submittedCount / stats.activeStudents * 100 : undefined} label="Đã nộp" value={stats ? `${stats.submittedCount}/${stats.activeStudents}` : '—'} sub="Trên số học viên đang học" />
-        <KpiCard icon={<Hourglass size={18} />} label="Chờ chấm" value={stats ? String(pending) : '—'} sub={stats && stats.lateCount > 0 ? `Trong đó ${stats.lateCount} bài nộp trễ` : 'Bài nộp chưa có điểm'} />
-        <KpiCard icon={<CheckCircle2 size={18} />} progress={stats && stats.submittedCount > 0 ? stats.gradedCount / stats.submittedCount * 100 : undefined} label="Đã chấm" value={stats ? String(stats.gradedCount) : '—'} sub="Đã gửi điểm" />
-        <KpiCard icon={<UserX size={18} />} label="Chưa nộp" value={stats ? String(stats.notSubmittedCount) : '—'} sub="Học viên" />
-      </div>
-
-      <section className="sm-card sm-list-card">
+      {/* ── Course, assignment and status first: everything below follows them ── */}
+      <section className="sm-card gp-toolbar">
         <div className="sm-list-toolbar">
           <div className="sm-toolbar-filters as-grading-filters">
             <CourseSelect courses={courses} value={courseId} onChange={value => { setPage(0); setAssignmentId(''); setCourseId(value) }} />
@@ -213,7 +213,20 @@ export default function SubmissionGradingPage() {
             </Button>
           </div>
         </div>
+      </section>
 
+      <div className="sm-kpi-grid">
+        <KpiCard icon={<Inbox size={18} />} progress={stats && stats.activeStudents > 0 ? stats.submittedCount / stats.activeStudents * 100 : undefined} label="Đã nộp" value={stats ? `${stats.submittedCount}/${stats.activeStudents}` : '—'} sub="Trên số học viên đang học" />
+        <KpiCard icon={<Hourglass size={18} />} label="Chờ chấm" value={stats ? String(pending) : '—'} sub={stats && stats.lateCount > 0 ? `Trong đó ${stats.lateCount} bài nộp trễ` : 'Bài nộp chưa có điểm'} />
+        <KpiCard icon={<CheckCircle2 size={18} />} progress={stats && stats.submittedCount > 0 ? stats.gradedCount / stats.submittedCount * 100 : undefined} label="Đã chấm" value={stats ? String(stats.gradedCount) : '—'} sub="Đã gửi điểm" />
+        <KpiCard icon={<UserX size={18} />} label="Chưa nộp" value={stats ? String(stats.notSubmittedCount) : '—'} sub="Học viên" />
+      </div>
+
+      <div className="gp-main">
+        <section className="sm-card sm-list-card gp-submissions">
+          <div className="gp-card-head">
+            <h3>Bài nộp{assignment && <small> · {assignment.title}</small>}</h3>
+          </div>
         <ScrollArea direction="horizontal" className="sm-table-wrap">
           <table className="sm-table sm-student-table as-table">
             <thead>
@@ -271,74 +284,60 @@ export default function SubmissionGradingPage() {
         </ScrollArea>
 
         {assignmentId !== '' && totalElements > 0 && <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="bài nộp" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />}
-      </section>
+        </section>
 
-      {pendingStudents && (
-        <section className="sm-card sm-list-card as-pending-card">
-          <div className="as-pending-head">
-            <h3>Chưa nộp <span className={`as-missing-count${notSubmitted.length === 0 ? ' as-missing-count--none' : ''}`}>{notSubmitted.length}</span></h3>
+        {/* ── Who has not submitted, with a reminder each ── */}
+        <section className="sm-card gp-pending">
+          <div className="gp-card-head">
+            <h3>Chưa nộp {pendingStudents && <span className={`as-missing-count${notSubmitted.length === 0 ? ' as-missing-count--none' : ''}`}>{notSubmitted.length}</span>}</h3>
             {notSubmitted.length > 0 && (
-              <Button variant="outline" size="sm" icon={<BellRing size={14} />} onClick={() => setReminderOpen(true)}>
-                Nhắc tất cả
-              </Button>
+              <Button variant="outline" size="sm" icon={<BellRing size={14} />} onClick={() => setReminderOpen(true)}>Nhắc tất cả</Button>
             )}
           </div>
-          <ScrollArea direction="horizontal" className="sm-table-wrap">
-            <table className="sm-table sm-student-table as-table">
-              <thead>
-                <tr>
-                  <th>Học viên</th>
-                  {wordProgress && <th>Số từ đã xong</th>}
-                  {wordProgress && <th>Cần chơi lại</th>}
-                  {wordProgress && <th>Chơi gần nhất</th>}
-                  <th className="sm-col-actions">Nhắc</th>
-                </tr>
-              </thead>
-              <tbody>
-                {notSubmitted.length === 0 ? (
-                  <tr><td colSpan={wordProgress ? 5 : 2}><div className="sm-empty"><CheckCircle2 size={32} /><strong>Tất cả học viên đã nộp bài</strong><span>Không còn học viên nào chưa nộp bài tập này.</span></div></td></tr>
-                ) : notSubmitted.map(student => {
-                  const progress = progressOf(student.studentId)
-                  const percent = wordProgress && progress && wordProgress.total > 0 ? Math.round(progress.done / wordProgress.total * 100) : 0
-                  return (
-                    <tr key={student.studentId} className="sm-row">
-                      <td>
-                        <div className="sm-student-cell as-student-static">
-                          <span className="sm-avatar" aria-hidden="true">{initials(student.fullName)}</span>
-                          <span className="sm-student-meta"><strong>{student.fullName}</strong><span>{student.email}</span></span>
-                        </div>
-                      </td>
-                      {wordProgress && (
-                        <td>
-                          <div className="sm-progress" title={`${progress?.done ?? 0}/${wordProgress.total} từ`}>
-                            <div className="sm-progress-track"><i style={{ width: `${percent}%` }} /></div>
+          {!pendingStudents ? (
+            <p className="gp-hint">Chọn bài tập để xem học viên chưa nộp.</p>
+          ) : notSubmitted.length === 0 ? (
+            <div className="sm-empty"><CheckCircle2 size={28} /><strong>Tất cả học viên đã nộp bài</strong></div>
+          ) : (
+            <>
+            <ul className={`gp-pending-list${showAllPending ? ' gp-pending-list--all' : ''}`}>
+              {visiblePending.map(student => {
+                const progress = progressOf(student.studentId)
+                const percent = wordProgress && progress && wordProgress.total > 0 ? Math.round(progress.done / wordProgress.total * 100) : 0
+                return (
+                  <li key={student.studentId}>
+                    <span className="sm-avatar" aria-hidden="true">{initials(student.fullName)}</span>
+                    <span className="gp-pending-meta">
+                      <strong title={student.email}>{student.fullName}</strong>
+                      {wordProgress ? (
+                        <>
+                          <span className="sm-progress" title={`${progress?.done ?? 0}/${wordProgress.total} từ`}>
+                            <span className="sm-progress-track"><i style={{ width: `${percent}%` }} /></span>
                             <span>{progress?.done ?? 0}/{wordProgress.total}</span>
-                          </div>
-                        </td>
-                      )}
-                      {wordProgress && (
-                        <td>
-                          {progress && progress.replayNeeded > 0
-                            ? <span className="as-replay-tag" title="Từ đã chơi trước khi giao bài, phải chơi lại mới được tính">{progress.replayNeeded} từ</span>
-                            : <span className="cm-muted">—</span>}
-                        </td>
-                      )}
-                      {wordProgress && (
-                        <td className="sm-student-date">{progress?.lastPlayedAt ? formatDateTime(progress.lastPlayedAt) : <span className="cm-muted">Chưa chơi</span>}</td>
-                      )}
-                      <td>
-                        <Button variant="ghost" size="icon" className="app-btn--sm as-remind-button" title="Nhắc nộp bài" aria-label={`Nhắc ${student.fullName} nộp bài`}
-                          loading={remindingId === student.studentId} disabled={remindingId !== null} onClick={() => void remindOne(student)}
-                          icon={<BellRing size={15} />} />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </ScrollArea>
+                          </span>
+                          <small>
+                            {progress?.lastPlayedAt ? `Chơi lúc ${formatDateTime(progress.lastPlayedAt)}` : 'Chưa chơi'}
+                            {progress && progress.replayNeeded > 0 && <span className="as-replay-tag" title="Từ đã chơi trước khi giao bài, phải chơi lại mới được tính"> · {progress.replayNeeded} từ cần chơi lại</span>}
+                          </small>
+                        </>
+                      ) : <small>{student.email}</small>}
+                    </span>
+                    <Button variant="ghost" size="icon" className="app-btn--sm as-remind-button" title="Nhắc nộp bài" aria-label={`Nhắc ${student.fullName} nộp bài`}
+                      loading={remindingId === student.studentId} disabled={remindingId !== null} onClick={() => void remindOne(student)}
+                      icon={<BellRing size={15} />} />
+                  </li>
+                )
+              })}
+            </ul>
+            {notSubmitted.length > PENDING_PREVIEW && (
+              <button type="button" className="cm-link-button gp-pending-more" onClick={() => setShowAllPending(current => !current)}>
+                {showAllPending ? 'Thu gọn' : `Xem thêm ${notSubmitted.length - PENDING_PREVIEW} học viên`}
+              </button>
+            )}
+            </>
+          )}
         </section>
-      )}
+      </div>
 
       {reminderOpen && courseId !== '' && assignmentId !== '' && (
         <AssignmentReminderModal courses={courses} initialCourseId={courseId} initialAssignmentId={assignmentId}
