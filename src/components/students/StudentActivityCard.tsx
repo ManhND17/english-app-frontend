@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Activity, Award, BookOpen, BookOpenText, ChevronLeft, ChevronRight, ClipboardList, Flag, Flame, Gamepad2, GraduationCap, Layers, Map as MapIcon, Mic, Send, Trophy, Volume2 } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Activity, Award, BookOpen, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardList, Flag, Flame, Gamepad2, GraduationCap, Layers, Map as MapIcon, Mic, Send, Trophy, Volume2 } from 'lucide-react'
 import DatePicker from '../common/DatePicker'
 import { courseService } from '../../services/courseService'
 import type { StudentActivity } from '../../types'
@@ -74,6 +74,8 @@ const shiftDay = (day: string, days: number) => {
   return isoDate(new Date(y, m - 1, d + days))
 }
 const time = (value: string) => value.slice(11, 16)
+/** Rows of done activities shown before "Xem thêm". */
+const COLLAPSED_ROWS = 2
 const duration = (seconds?: number | null) => {
   if (!seconds) return null
   return seconds < 60 ? `${seconds} giây` : `${Math.round(seconds / 60)} phút`
@@ -105,6 +107,25 @@ export default function StudentActivityCard({ studentId }: { studentId: number }
   const plan = data?.date === day ? data.plan : null
   const planDone = plan?.activities.filter(item => item.isCompleted).length ?? 0
   const isToday = day === today
+
+  // The activity grid is auto-fill, so how many cards make two rows depends on its width: count its columns.
+  const activityList = useRef<HTMLOListElement>(null)
+  const [columns, setColumns] = useState(4)
+  const [showAllActivities, setShowAllActivities] = useState(false)
+  useEffect(() => { setShowAllActivities(false) }, [day])
+  const hasItems = items.length > 0
+  useLayoutEffect(() => {
+    const list = activityList.current
+    if (!list) return
+    const measure = () => setColumns(Math.max(1, getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [hasItems, loading])
+  const collapsedCount = columns * COLLAPSED_ROWS
+  const canCollapse = items.length > collapsedCount
+  const visibleItems = canCollapse && !showAllActivities ? items.slice(0, collapsedCount) : items
 
   return (
     <section className="cc-form-card sd-card">
@@ -171,8 +192,9 @@ export default function StudentActivityCard({ studentId }: { studentId: number }
             {items.length === 0 ? (
               <p className="sm-muted">{isToday ? 'Học viên chưa có hoạt động nào hôm nay.' : 'Không có hoạt động nào trong ngày này.'}</p>
             ) : (
-              <ol className="sd-activity-row">
-                {items.map((item, index) => {
+              <>
+              <ol className="sd-activity-row" ref={activityList}>
+                {visibleItems.map((item, index) => {
                   const type = ACTIVITY_TYPES[item.type] ?? { label: item.type, icon: <BookOpen size={14} /> }
                   const spent = duration(item.durationSeconds)
                   return (
@@ -190,6 +212,15 @@ export default function StudentActivityCard({ studentId }: { studentId: number }
                   )
                 })}
               </ol>
+              {canCollapse && (
+                <button type="button" className="cm-link-button sd-show-more" aria-expanded={showAllActivities}
+                  onClick={() => setShowAllActivities(current => !current)}>
+                  {showAllActivities
+                    ? <>Thu gọn <ChevronUp size={14} /></>
+                    : <>Xem thêm {items.length - collapsedCount} hoạt động <ChevronDown size={14} /></>}
+                </button>
+              )}
+              </>
             )}
 
             <div className="sd-subhead">
