@@ -1,14 +1,12 @@
 import { assignmentService } from './assignmentService'
-import { classroomContentService } from './classroomContentService'
 import { courseService } from './courseService'
-import type { Assignment, Course, SyllabusItem } from '../types'
+import type { Assignment, Course } from '../types'
 
 export interface TeacherCourseSummary {
   course: Course
   activeStudents: number
   totalStudents: number
   assignments: Assignment[]
-  lessons: SyllabusItem[]
   /** Submissions waiting for a grade (includes late ones). */
   pendingGrading: number
 }
@@ -25,16 +23,15 @@ const PAGE_SIZE = 100
 
 /**
  * Builds the teacher overview from existing endpoints (no dedicated dashboard API yet):
- * the teacher's courses, then per course the enrolment counts, assignments with submission stats and lessons.
+ * the teacher's courses, then per course the enrolment counts and assignments with submission stats.
  */
 export async function loadTeacherDashboard(): Promise<TeacherDashboardData> {
   const courses = ((await courseService.listForTeacher({ size: MAX_COURSES })).content || []).slice(0, MAX_COURSES)
   const results = await Promise.allSettled(courses.map(async course => {
-    const [all, active, assignments, lessons] = await Promise.all([
+    const [all, active, assignments] = await Promise.all([
       courseService.getStudents(course.id, { size: 1 }),
       courseService.getStudents(course.id, { size: 1, status: 'ACTIVE' }),
       assignmentService.list(course.id, { size: PAGE_SIZE }),
-      classroomContentService.listSyllabus(course.id, { size: PAGE_SIZE }),
     ])
     const assignmentList = assignments.content || []
     return {
@@ -42,7 +39,6 @@ export async function loadTeacherDashboard(): Promise<TeacherDashboardData> {
       totalStudents: all.totalElements || 0,
       activeStudents: active.totalElements || 0,
       assignments: assignmentList,
-      lessons: lessons.content || [],
       pendingGrading: assignmentList.reduce((sum, item) => sum + Math.max(0, (item.submissionStats?.submittedCount ?? 0) - (item.submissionStats?.gradedCount ?? 0)), 0),
     } satisfies TeacherCourseSummary
   }))
