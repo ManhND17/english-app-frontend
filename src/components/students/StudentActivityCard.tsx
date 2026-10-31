@@ -21,9 +21,9 @@ const STUDY_TYPES = new Set(['VOCAB_REVIEWED', 'VOCAB_ROUND_COMPLETED', 'PRONUNC
 const SKILL_NAMES: Record<string, string> = {
   VOCABULARY: 'Từ vựng', SPEAKING: 'Nói', PRONUNCIATION: 'Phát âm', READING: 'Đọc', LISTENING: 'Nghe', GRAMMAR: 'Ngữ pháp',
 }
-type Milestone = NonNullable<StudentActivity['milestones']>[number]
-/** A reached milestone in words, from its type and stored payload. */
-function describeMilestone(milestone: Milestone): { label: string; icon: JSX.Element } {
+type Milestone = Pick<NonNullable<StudentActivity['milestones']>[number], 'type' | 'payload'>
+/** A reached milestone in words, from its type and stored payload; also used by the learning log. */
+export function describeMilestone(milestone: Milestone): { label: string; icon: JSX.Element } {
   const value = (field: string) => milestone.payload?.[field]
   switch (milestone.type) {
     case 'STREAK': return { label: `Học liên tục ${value('streak')} ngày`, icon: <Flame size={15} /> }

@@ -1,7 +1,7 @@
 import { api } from '../lib/api'
 import type { PageResponse } from '../types'
 
-/** Study activities shown in the teachers' learning log (LearningEventType on the server). */
+/** Rows of the teachers' learning log: study activities (LearningEventType on the server), assignments and milestones. */
 export type LearningLogType =
   | 'VOCAB_REVIEWED'
   | 'VOCAB_ROUND_COMPLETED'
@@ -10,6 +10,9 @@ export type LearningLogType =
   | 'SKILL_EXERCISE_COMPLETED'
   | 'PLACEMENT_COMPLETED'
   | 'FINAL_TEST_COMPLETED'
+  | 'ASSIGNMENT_GRADED'
+  | 'ASSIGNMENT_SUBMITTED'
+  | 'MILESTONE'
 
 export interface LearningLogEntry {
   occurredAt: string
@@ -25,6 +28,9 @@ export interface LearningLogEntry {
   /** One of the teacher's courses the student is in. */
   courseId: number
   courseName: string
+  /** MILESTONE only: its kind (STREAK, ACTIVITY_COUNT, SKILL_MASTERY, ROADMAP_MODULE, ROADMAP_WEEK, ROADMAP) and values. */
+  subtype?: string | null
+  payload?: Record<string, unknown> | null
 }
 
 export interface LearningLogFilter {

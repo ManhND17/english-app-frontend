@@ -96,7 +96,7 @@ export function LevelCard({ data }: { data: TeacherStudentProgress }) {
   return (
     <section className="cc-form-card sd-card sd-level">
       <div className="sd-card-head">
-        <h2 className="cm-section-title"><Target size={17} /> Trình độ & kỹ năng</h2>
+        <h2 className="cm-section-title"><Target size={17} /> Trình độ & kỹ năng hiện tại</h2>
       </div>
       {profile ? (
         <div className="sd-level-row">
@@ -220,83 +220,104 @@ function ModuleRow({ module }: { module: RoadmapModuleProgress }) {
   )
 }
 
+export type RoadmapView = NonNullable<TeacherStudentProgress['roadmap']>
+
+/** The current roadmap of the student. */
 export function RoadmapCard({ data }: { data: TeacherStudentProgress }) {
   const { roadmap } = data
-  // Every week starts folded; the teacher opens the ones to look into.
-  // Every week starts open; the teacher folds the ones not needed.
-  const [closedWeeks, setClosedWeeks] = useState<Record<number, boolean>>({})
-  const isOpen = (weekNumber: number) => !closedWeeks[weekNumber]
-  const toggle = (weekNumber: number) => setClosedWeeks(current => ({ ...current, [weekNumber]: !current[weekNumber] }))
-  const plan = roadmap ? roadmapPlan(data.roadmapStartedAt, roadmap.totalWeeks, roadmap.currentWeek, roadmap.completed) : null
-  const modules = roadmap?.milestones?.flatMap(week => week.modules ?? []) ?? []
-  const currentModule = modules.find(module => module.moduleKey === roadmap?.currentModuleKey)
-  const nextModule = modules.find(module => module.moduleKey === roadmap?.nextSuggestedModule)
   return (
     <section className="cc-form-card sd-card">
       <div className="sd-card-head">
-        <h2 className="cm-section-title"><MapIcon size={17} /> Lộ trình học
+        <h2 className="cm-section-title"><MapIcon size={17} /> Lộ trình hiện tại
           {roadmap && <span className="sd-count">{roadmap.completedModules}/{roadmap.totalModules} hoàn thành</span>}</h2>
       </div>
-      {roadmap ? (
-        <>
-          <div className="sm-progress sm-progress--lg">
-            <div className="sm-progress-track"><i style={{ width: `${percent(roadmap.percentCompleted)}%` }} /></div>
-            <span>{Math.round(roadmap.percentCompleted)}%</span>
-          </div>
-          <dl className="sd-rm-summary">
-            <div><dt><CalendarDays size={13} /> Bắt đầu</dt><dd>{plan?.start ? formatDate(isoDay(plan.start)) : '—'}</dd></div>
-            <div><dt><CalendarDays size={13} /> Kết thúc dự kiến</dt><dd>{plan?.end ? formatDate(isoDay(plan.end)) : '—'}</dd></div>
-            <div><dt>Tiến độ</dt><dd className={plan?.pace.tone ? `sd-rm-pace--${plan.pace.tone}` : undefined}>
-              {roadmap.completed ? 'Đã hoàn thành' : `Tuần ${roadmap.currentWeek ?? '—'}/${roadmap.totalWeeks}`}{plan?.pace.label ? ` · ${plan.pace.label}` : ''}
-            </dd></div>
-            <div><dt>Đang học</dt><dd title={currentModule?.title}>{roadmap.completed ? '—' : currentModule?.title ?? '—'}</dd></div>
-            <div><dt>Gợi ý tiếp theo</dt><dd title={nextModule?.title}>{nextModule?.title ?? '—'}</dd></div>
-          </dl>
-          {roadmap.milestones && roadmap.milestones.length > 0 && (
-            <ol className="sd-rm-weeks">
-              {roadmap.milestones.map(week => {
-                const weekModules = week.modules ?? []
-                const doneModules = weekModules.filter(module => module.status === 'COMPLETED').length
-                const status = week.status ?? (weekModules.length > 0 && doneModules === weekModules.length ? 'COMPLETED' : undefined)
-                const title = weekTitle(week.title)
-                const open = isOpen(week.weekNumber)
-                const listId = `sd-rm-week-${week.weekNumber}`
-                return (
-                  <li key={week.weekNumber} className={`sd-rm-week sd-rm--${(status ?? 'AVAILABLE').toLowerCase()}${open ? ' sd-rm-week--open' : ''}`}>
-                    <button type="button" className="sd-rm-week-head" aria-expanded={open} aria-controls={listId}
-                      title={open ? 'Thu gọn' : 'Xem các module'} onClick={() => toggle(week.weekNumber)}>
-                      <span className="sd-week-dot" aria-hidden="true">
-                        {status === 'COMPLETED' ? <Check size={11} strokeWidth={3} /> : week.weekNumber}
-                      </span>
-                      <div className="sd-rm-week-title">
-                        <div className="sd-rm-week-line">
-                          <strong title={title}>Tuần {week.weekNumber}{title ? `: ${title}` : ''}</strong>
-                          {plan?.start && (
-                            <span className="sd-rm-week-dates"><CalendarDays size={12} /> {weekRange(plan.start, week.weekNumber)}</span>
-                          )}
-                        </div>
-                        {week.description && <span>{week.description}</span>}
-                      </div>
-                      <span className="sd-rm-week-count">{doneModules}/{weekModules.length}</span>
-                      <StatusChip status={status} />
-                      <span className="sd-rm-chevron" aria-hidden="true"><ChevronDown size={18} /></span>
-                    </button>
-                    {weekModules.length > 0 && (
-                      <div id={listId} className="sd-rm-collapse" aria-hidden={!open}>
-                        <ul className="sd-rm-modules">
-                          {weekModules.map(module => (
-                            <ModuleRow key={module.moduleKey} module={module} />
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </li>
-                )
-              })}
-            </ol>
-          )}
-        </>
-      ) : <p className="sm-muted">Học viên chưa có lộ trình.</p>}
+      {roadmap ? <RoadmapBody roadmap={roadmap} startedAt={data.roadmapStartedAt} /> : <p className="sm-muted">Học viên chưa có lộ trình.</p>}
     </section>
+  )
+}
+
+/**
+ * Progress, summary and the weeks of one roadmap. A replaced roadmap (`endedAt`) shows when it ran and how far the
+ * student got, without the pace and the suggestions of the live one.
+ */
+export function RoadmapBody({ roadmap, startedAt, endedAt }: { roadmap: RoadmapView; startedAt?: string | null; endedAt?: string | null }) {
+  // Only the week the student is on starts open (none on a finished or replaced roadmap); the teacher opens the rest.
+  const archived = endedAt !== undefined
+  const currentWeek = archived ? null : roadmap.currentWeek ?? null
+  const [toggled, setToggled] = useState<Record<number, boolean>>({})
+  const isOpen = (weekNumber: number) => toggled[weekNumber] ?? weekNumber === currentWeek
+  const toggle = (weekNumber: number) => setToggled(current => ({ ...current, [weekNumber]: !isOpen(weekNumber) }))
+  const plan = roadmapPlan(startedAt, roadmap.totalWeeks, archived ? null : roadmap.currentWeek, roadmap.completed)
+  const modules = roadmap.milestones?.flatMap(week => week.modules ?? []) ?? []
+  const currentModule = modules.find(module => module.moduleKey === roadmap.currentModuleKey)
+  const nextModule = modules.find(module => module.moduleKey === roadmap.nextSuggestedModule)
+  return (
+    <>
+      <div className="sm-progress sm-progress--lg">
+        <div className="sm-progress-track"><i style={{ width: `${percent(roadmap.percentCompleted)}%` }} /></div>
+        <span>{Math.round(roadmap.percentCompleted)}%</span>
+      </div>
+      {archived ? (
+        <dl className="sd-rm-summary">
+          <div><dt><CalendarDays size={13} /> Bắt đầu</dt><dd>{startedAt ? formatDate(startedAt) : '—'}</dd></div>
+          <div><dt><CalendarDays size={13} /> Kết thúc</dt><dd>{endedAt ? formatDate(endedAt) : '—'}</dd></div>
+          <div><dt>Trình độ</dt><dd>{roadmap.cefrLevel ?? '—'}{roadmap.targetCefrLevel ? ` → ${roadmap.targetCefrLevel}` : ''}</dd></div>
+          <div><dt>Hoàn thành</dt><dd>{roadmap.completedModules}/{roadmap.totalModules} module · {roadmap.completedWeeks}/{roadmap.totalWeeks} tuần</dd></div>
+        </dl>
+      ) : (
+        <dl className="sd-rm-summary">
+          <div><dt><CalendarDays size={13} /> Bắt đầu</dt><dd>{plan.start ? formatDate(isoDay(plan.start)) : '—'}</dd></div>
+          <div><dt><CalendarDays size={13} /> Kết thúc dự kiến</dt><dd>{plan.end ? formatDate(isoDay(plan.end)) : '—'}</dd></div>
+          <div><dt>Tiến độ</dt><dd className={plan.pace.tone ? `sd-rm-pace--${plan.pace.tone}` : undefined}>
+            {roadmap.completed ? 'Đã hoàn thành' : `Tuần ${roadmap.currentWeek ?? '—'}/${roadmap.totalWeeks}`}{plan.pace.label ? ` · ${plan.pace.label}` : ''}
+          </dd></div>
+          <div><dt>Đang học</dt><dd title={currentModule?.title}>{roadmap.completed ? '—' : currentModule?.title ?? '—'}</dd></div>
+          <div><dt>Gợi ý tiếp theo</dt><dd title={nextModule?.title}>{nextModule?.title ?? '—'}</dd></div>
+        </dl>
+      )}
+      {roadmap.milestones && roadmap.milestones.length > 0 && (
+        <ol className="sd-rm-weeks">
+          {roadmap.milestones.map(week => {
+            const weekModules = week.modules ?? []
+            const doneModules = weekModules.filter(module => module.status === 'COMPLETED').length
+            const status = week.status ?? (weekModules.length > 0 && doneModules === weekModules.length ? 'COMPLETED' : undefined)
+            const title = weekTitle(week.title)
+            const open = isOpen(week.weekNumber)
+            const listId = `sd-rm-week-${roadmap.roadmapVersion ?? 0}-${week.weekNumber}`
+            return (
+              <li key={week.weekNumber} className={`sd-rm-week sd-rm--${(status ?? 'AVAILABLE').toLowerCase()}${open ? ' sd-rm-week--open' : ''}`}>
+                <button type="button" className="sd-rm-week-head" aria-expanded={open} aria-controls={listId}
+                  title={open ? 'Thu gọn' : 'Xem các module'} onClick={() => toggle(week.weekNumber)}>
+                  <span className="sd-week-dot" aria-hidden="true">
+                    {status === 'COMPLETED' ? <Check size={11} strokeWidth={3} /> : week.weekNumber}
+                  </span>
+                  <div className="sd-rm-week-title">
+                    <div className="sd-rm-week-line">
+                      <strong title={title}>Tuần {week.weekNumber}{title ? `: ${title}` : ''}</strong>
+                      {plan.start && (
+                        <span className="sd-rm-week-dates"><CalendarDays size={12} /> {weekRange(plan.start, week.weekNumber)}</span>
+                      )}
+                    </div>
+                    {week.description && <span>{week.description}</span>}
+                  </div>
+                  <span className="sd-rm-week-count">{doneModules}/{weekModules.length}</span>
+                  <StatusChip status={status} />
+                  <span className="sd-rm-chevron" aria-hidden="true"><ChevronDown size={18} /></span>
+                </button>
+                {weekModules.length > 0 && (
+                  <div id={listId} className="sd-rm-collapse" aria-hidden={!open}>
+                    <ul className="sd-rm-modules">
+                      {weekModules.map(module => (
+                        <ModuleRow key={module.moduleKey} module={module} />
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      )}
+    </>
   )
 }

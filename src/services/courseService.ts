@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { Assignment, Course, CoursePayload, CourseStudentDetail, CourseStudentStatus, CourseStudentSummary, FinalAssessment, PageResponse, ProgressRange, StudentActivity, TeacherStudentProgress, UserSummary } from '../types'
+import type { Assignment, Course, CoursePayload, CourseStudentDetail, CourseStudentStatus, CourseStudentSummary, FinalAssessment, PageResponse, ProgressRange, StudentActivity, TeacherStudentProgress, UserSummary, RoadmapHistoryItem, TestHistoryItem, TestDetail } from '../types'
 
 export interface CourseListParams {
   page?: number
@@ -120,6 +120,19 @@ export const courseService = {
   /** The student's activities on `date` (yyyy-MM-dd), newest first. */
   getStudentActivities: (studentId: number, date: string) =>
     api<StudentActivity>(`/teacher/students/${studentId}/activities?date=${date}`),
+
+  /** Every roadmap of the student, newest first (the current one included). */
+  getStudentRoadmaps: (studentId: number) => api<RoadmapHistoryItem[]>(`/teacher/students/${studentId}/roadmaps`),
+
+  /** One roadmap of the student with the progress saved for it, in the shape of the current one. */
+  getStudentRoadmap: (studentId: number, version: number) =>
+    api<NonNullable<TeacherStudentProgress['roadmap']>>(`/teacher/students/${studentId}/roadmaps/${version}`),
+
+  /** Placement and final tests of the student, newest first. */
+  getStudentTests: (studentId: number) => api<TestHistoryItem[]>(`/teacher/students/${studentId}/tests`),
+
+  /** One test with every answered question. */
+  getStudentTest: (studentId: number, sessionId: number) => api<TestDetail>(`/teacher/students/${studentId}/tests/${sessionId}`),
 
   getStudentProgress: (studentId: number, range: ProgressRange = '30d') =>
     api<TeacherStudentProgress>(`/teacher/students/${studentId}/progress?range=${range}`),

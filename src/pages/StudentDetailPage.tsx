@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BookOpen, BookOpenText, CalendarDays, ClipboardList, Clock, Flame, GraduationCap, LayoutDashboard, Mail, Map as MapIcon, Mic, PenLine, Pencil, Phone, UserMinus, Volume2 } from 'lucide-react'
+import { BookOpen, BookOpenText, CalendarDays, ClipboardCheck, ClipboardList, Clock, Flame, GraduationCap, LayoutDashboard, Mail, Map as MapIcon, Mic, PenLine, Pencil, Phone, UserMinus, Volume2 } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -10,6 +10,8 @@ import SubmissionStatusBadge from '../components/assignments/SubmissionStatusBad
 import EditStudentStatusModal from '../components/students/EditStudentStatusModal'
 import StudentStatusBadge from '../components/students/StudentStatusBadge'
 import FinalAssessmentCard from '../components/students/FinalAssessmentCard'
+import RoadmapHistoryCard from '../components/students/RoadmapHistoryCard'
+import StudentTestsTab from '../components/students/StudentTestsTab'
 import StudentActivityCard from '../components/students/StudentActivityCard'
 import StudentPronunciationTab from '../components/students/StudentPronunciationTab'
 import StudentSkillPracticeTab from '../components/students/StudentSkillPracticeTab'
@@ -22,7 +24,7 @@ import type { Assignment, Course, CourseStudentDetail, CourseStudentStatus, Prog
 import { formatScore, getDeadlineState, moduleTypeLabels } from '../utils/assignment'
 import { formatDate, formatDateTime, formatNumber } from '../utils/format'
 
-type Tab = 'overview' | 'vocabulary' | 'pronunciation' | 'speaking' | 'skills' | 'assignments' | 'roadmap'
+type Tab = 'overview' | 'vocabulary' | 'pronunciation' | 'speaking' | 'skills' | 'assignments' | 'roadmap' | 'tests'
 
 const TABS: { key: Tab; label: string; icon: JSX.Element }[] = [
   { key: 'overview', label: 'Tổng quan', icon: <LayoutDashboard size={15} /> },
@@ -32,6 +34,7 @@ const TABS: { key: Tab; label: string; icon: JSX.Element }[] = [
   { key: 'skills', label: 'Bài luyện kỹ năng', icon: <BookOpenText size={15} /> },
   { key: 'assignments', label: 'Bài tập', icon: <ClipboardList size={15} /> },
   { key: 'roadmap', label: 'Trình độ & lộ trình', icon: <MapIcon size={15} /> },
+  { key: 'tests', label: 'Bài kiểm tra', icon: <ClipboardCheck size={15} /> },
 ]
 
 export interface StudentDetailPageProps {
@@ -325,9 +328,12 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
             <LevelCard data={progress} />
             <FinalAssessmentCard studentId={studentId} />
             <RoadmapCard data={progress} />
+            <RoadmapHistoryCard studentId={studentId} />
           </div>
         ) : <section className="cc-form-card sd-card"><p className="sm-muted">{progressError || 'Đang tải trình độ và lộ trình…'}</p></section>
       )}
+
+      {tab === 'tests' && <StudentTestsTab studentId={studentId} />}
 
       {editing && student && courseId !== undefined && (
         <EditStudentStatusModal student={student} courseId={courseId} onClose={() => setEditing(false)} onSaved={onStatusSaved} />

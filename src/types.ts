@@ -986,7 +986,10 @@ export interface TeacherStudentProgress {
   /** When the current roadmap was generated: week 1 starts that day */
   roadmapStartedAt?: string | null
   roadmap?: {
+    roadmapVersion?: number
     completed: boolean
+    /** CEFR the roadmap started from. */
+    cefrLevel?: string | null
     currentCefrLevel?: string | null
     targetCefrLevel?: string | null
     totalWeeks: number
@@ -999,6 +1002,77 @@ export interface TeacherStudentProgress {
     nextSuggestedModule?: string | null
     milestones?: RoadmapWeek[]
   } | null
+}
+
+/** One roadmap of a student (GET /teacher/students/{id}/roadmaps), newest first. */
+export interface RoadmapHistoryItem {
+  version: number
+  current: boolean
+  cefrLevel?: string | null
+  targetCefrLevel?: string | null
+  totalWeeks: number
+  generatedAt: string
+  /** When a newer roadmap replaced it; null for the current one. */
+  supersededAt?: string | null
+  completedModules: number
+  totalModules: number
+  percentCompleted: number
+  /** The final test that closed it, if any. */
+  finalCefrBefore?: CefrLevel | null
+  finalCefrAfter?: CefrLevel | null
+  finalSkipped: boolean
+}
+
+export type TestHistoryStatus = 'COMPLETED' | 'IN_PROGRESS' | 'SKIPPED'
+
+/** One placement or final test (GET /teacher/students/{id}/tests); a skipped one has no sessionId. */
+export interface TestHistoryItem {
+  sessionId?: number | null
+  purpose: 'PLACEMENT' | 'FINAL'
+  roadmapVersion?: number | null
+  status: TestHistoryStatus
+  startedAt?: string | null
+  finishedAt?: string | null
+  cefrBefore?: CefrLevel | null
+  cefr?: CefrLevel | null
+  answered: number
+  correct: number
+  totalQuestions: number
+}
+
+export interface TestSkillResult {
+  skill: string
+  cefr?: CefrLevel | null
+  answered: number
+  correct: number
+  score?: number | null
+}
+
+/** One answered question as the student saw it. */
+export interface TestAnswerReview {
+  index: number
+  questionId: number
+  skill: string
+  cefrLevel?: CefrLevel | null
+  questionType?: string | null
+  /** question, options, passage, audioUrl, word, referenceText, ipaTranscription… depending on the type. */
+  content: Record<string, unknown>
+  answerGiven?: string | null
+  correctAnswer?: string | null
+  explanation?: string | null
+  correct: boolean
+  timeSpentMs?: number | null
+  pronunciationScore?: number | null
+  accuracyScore?: number | null
+  fluencyScore?: number | null
+  completenessScore?: number | null
+  answeredAt?: string | null
+}
+
+export interface TestDetail {
+  summary: TestHistoryItem
+  skills: TestSkillResult[]
+  answers: TestAnswerReview[]
 }
 
 /** Announcements and assignment reminders sent by a teacher or an admin (/announcements). */

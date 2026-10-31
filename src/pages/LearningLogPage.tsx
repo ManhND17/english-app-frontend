@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BookOpenText, Gamepad2, GraduationCap, Layers, Mic, NotebookTabs, RefreshCw, Trophy, Users, Volume2 } from 'lucide-react'
+import { Award, BookOpenText, CheckCircle2, Gamepad2, GraduationCap, Layers, Mic, NotebookTabs, RefreshCw, Send, Trophy, Users, Volume2 } from 'lucide-react'
 import Button from '../components/common/Button'
 import DatePicker from '../components/common/DatePicker'
 import Pagination from '../components/common/Pagination'
 import ScrollArea from '../components/common/ScrollArea'
 import SelectMenu, { type SelectMenuOption } from '../components/common/SelectMenu'
 import MessageComponent from '../components/MessageComponent'
+import { describeMilestone } from '../components/students/StudentActivityCard'
 import { courseService } from '../services/courseService'
 import { learningLogService, type LearningLogEntry, type LearningLogType } from '../services/learningLogService'
 import type { Course, PageResponse } from '../types'
@@ -19,6 +20,9 @@ const TYPES: Record<LearningLogType, { label: string; icon: JSX.Element }> = {
   SKILL_EXERCISE_COMPLETED: { label: 'Bài luyện kỹ năng', icon: <BookOpenText size={14} /> },
   PLACEMENT_COMPLETED: { label: 'Kiểm tra đầu vào', icon: <GraduationCap size={14} /> },
   FINAL_TEST_COMPLETED: { label: 'Kiểm tra cuối khóa', icon: <Trophy size={14} /> },
+  ASSIGNMENT_SUBMITTED: { label: 'Nộp bài tập', icon: <Send size={14} /> },
+  ASSIGNMENT_GRADED: { label: 'Bài tập được chấm', icon: <CheckCircle2 size={14} /> },
+  MILESTONE: { label: 'Mốc đạt được', icon: <Award size={14} /> },
 }
 const TYPE_OPTIONS: SelectMenuOption<LearningLogType>[] = (Object.keys(TYPES) as LearningLogType[]).map(value => ({ value, label: TYPES[value].label }))
 const PRESETS = [1, 7, 30]
@@ -29,6 +33,12 @@ const daysAgo = (days: number) => { const date = new Date(); date.setDate(date.g
 const initials = (name: string) => { const parts = name.trim().split(/\s+/); return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2)).toUpperCase() }
 const when = (iso: string) => new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }).format(new Date(iso))
 const duration = (seconds?: number | null) => (!seconds ? '—' : seconds < 60 ? `${seconds} giây` : `${Math.round(seconds / 60)} phút`)
+
+/** What the row is about; a milestone is worded from its kind and values. */
+const contentOf = (entry: LearningLogEntry) =>
+  entry.type === 'MILESTONE' && entry.subtype
+    ? describeMilestone({ type: entry.subtype, payload: (entry.payload ?? {}) as Record<string, unknown> }).label
+    : entry.title
 
 /** "Nhật ký học tập": what the students of the teacher's classes studied, filtered by class, student, kind and days. */
 export default function LearningLogPage() {
@@ -145,7 +155,7 @@ export default function LearningLogPage() {
                       </div>
                     </td>
                     <td><span className={`ll-kind ll-kind--${entry.type.toLowerCase()}`}>{kind.icon}{kind.label}</span></td>
-                    <td className="ll-title" title={entry.title ?? undefined}>{entry.title || '—'}</td>
+                    <td className="ll-title" title={contentOf(entry) ?? undefined}>{contentOf(entry) || '—'}</td>
                     <td className="ll-score">{entry.score != null ? entry.score : '—'}</td>
                     <td className="sm-student-date">{duration(entry.durationSeconds)}</td>
                     <td className="sm-student-date">{when(entry.occurredAt)}</td>
