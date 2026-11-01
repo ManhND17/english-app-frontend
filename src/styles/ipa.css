@@ -894,6 +894,10 @@
 }
 
 /* Modals & Dialogs */
+.confirm-delete-overlay {
+  z-index: 1300 !important;
+}
+
 .ipa-modal-overlay {
   position: fixed;
   inset: 0;

@@ -31,7 +31,7 @@ export default function ConfirmDeleteModal({
   if (!isOpen) return null
 
   return (
-    <div className="tm-overlay" role="dialog" aria-modal="true" onClick={e => { if (e.target === e.currentTarget && !isDeleting) onCancel() }}>
+    <div className="tm-overlay confirm-delete-overlay" role="dialog" aria-modal="true" onClick={e => { if (e.target === e.currentTarget && !isDeleting) onCancel() }}>
       <div className="tm-modal tm-modal-sm">
         <div className="tm-modal-header tm-modal-header--borderless">
           <div className="tm-modal-title-row">
