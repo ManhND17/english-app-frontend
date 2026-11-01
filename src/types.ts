@@ -358,6 +358,23 @@ export interface AutoGenerateIpaMediaResponse {
   details?: string[]
 }
 
+export type WordAudioAccent = 'US' | 'UK'
+export type WordAudioGender = 'MALE' | 'FEMALE'
+
+export interface GenerateWordAudioPayload {
+  word: string
+  accent: WordAudioAccent
+  gender: WordAudioGender
+}
+
+export interface GeneratedWordAudioResponse {
+  word: string
+  accent: WordAudioAccent
+  gender: WordAudioGender
+  voiceName: string
+  audioUrl: string
+}
+
 // ==========================================
 // Assignment, Speaking & Notifications
 // ==========================================
