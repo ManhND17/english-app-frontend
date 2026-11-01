@@ -1082,6 +1082,125 @@
   line-height: 1.5;
 }
 
+.ipa-tts-info-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ipa-word-tts-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ipa-word-tts-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ipa-word-tts-choice:hover:not(:disabled) {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.ipa-word-tts-choice.is-selected {
+  border-color: var(--brand, #e03e00);
+  background: #fff7ed;
+  box-shadow: 0 0 0 3px rgba(224, 62, 0, 0.1);
+}
+
+.ipa-word-tts-choice:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ipa-word-tts-choice strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ipa-word-tts-choice.is-selected strong {
+  color: var(--brand, #e03e00);
+}
+
+.ipa-word-tts-choice small {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.ipa-word-tts-error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ipa-word-tts-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+}
+
+.ipa-word-tts-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ipa-word-tts-result-meta {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #166534;
+}
+
+.ipa-word-tts-result-voice {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.ipa-word-tts-copy-btn.is-copied {
+  border-color: #16a34a;
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.ipa-word-tts-player-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ipa-word-tts-audio {
+  flex: 1;
+  height: 36px;
+  min-width: 0;
+}
+
 @keyframes ipa-pulse {
   0% { transform: scale(1); }
   50% { transform: scale(1.08); }

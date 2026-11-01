@@ -1,24 +1,10 @@
 import { FormEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  BookOpen,
-  Edit3,
-  GitCompare,
-  HelpCircle,
-  Languages,
-  LayoutGrid,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-  Type,
-  Volume2,
-  Waves,
-  X,
-} from 'lucide-react'
+import { BookOpen, Edit3, GitCompare, HelpCircle, Languages, LayoutGrid, Plus, RefreshCw, Search, Sparkles, Trash2, Type, Volume2, Waves, X } from 'lucide-react'
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
 import KpiCard from '../components/common/KpiCard'
 import NoticeBanner from '../components/common/NoticeBanner'
+import WordAudioGeneratorModal from '../components/ipa/WordAudioGeneratorModal'
 import { toast } from '../lib/toast'
 import { ipaService } from '../services/ipaService'
 import type {
@@ -58,6 +44,7 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const [isTtsModalOpen, setIsTtsModalOpen] = useState(false)
+  const [isWordAudioModalOpen, setIsWordAudioModalOpen] = useState(false)
   const [ttsVoice, setTtsVoice] = useState('en-US-JennyNeural')
   const [ttsOverwrite, setTtsOverwrite] = useState(false)
   const [isGeneratingTts, setIsGeneratingTts] = useState(false)
@@ -813,6 +800,17 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
             {canManage && activeTab === 'rules' && (
               <Button variant="primary" icon={<Plus size={16} />} onClick={openCreateRule}>
                 Thêm quy tắc
+              </Button>
+            )}
+
+            {canManage && (
+              <Button
+                variant="outline"
+                icon={<Sparkles size={15} />}
+                onClick={() => setIsWordAudioModalOpen(true)}
+                title="Sinh link phát âm từ vựng (chọn US/UK, Nam/Nữ)"
+              >
+                Sinh Audio Từ Vựng
               </Button>
             )}
 
@@ -2210,6 +2208,11 @@ function IpaManagementPage({ canManage = true }: IpaManagementPageProps) {
         isDeleting={isDeleting}
         onConfirm={handleDeleteRule}
         onCancel={() => !isDeleting && setDeletingRule(null)}
+      />
+
+      <WordAudioGeneratorModal
+        isOpen={isWordAudioModalOpen}
+        onClose={() => setIsWordAudioModalOpen(false)}
       />
     </div>
   )

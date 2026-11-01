@@ -2,6 +2,8 @@ import { api } from '../lib/api'
 import type {
   AutoGenerateIpaMediaPayload,
   AutoGenerateIpaMediaResponse,
+  GeneratedWordAudioResponse,
+  GenerateWordAudioPayload,
   IpaBoardData,
   MinimalPair,
   Phoneme,
@@ -506,6 +508,13 @@ export const ipaService = {
         payload.phonemeIds && payload.phonemeIds.length > 0
           ? JSON.stringify({ phonemeIds: payload.phonemeIds })
           : undefined,
+    })
+  },
+
+  generateWordAudio: (payload: GenerateWordAudioPayload) => {
+    return api<GeneratedWordAudioResponse>('/admin/ipa/media/generate-word', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     })
   },
 
