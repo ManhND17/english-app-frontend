@@ -9,6 +9,7 @@ import AssignmentManagementPage from './AssignmentManagementPage'
 import CourseDetailPage from './CourseDetailPage'
 import CourseManagementPage from './CourseManagementPage'
 import IpaManagementPage from './IpaManagementPage'
+import MaterialDetailPage from './MaterialDetailPage'
 import NotificationCenterPage from './NotificationCenterPage'
 import PlacementQuestionManagementPage from './PlacementQuestionManagementPage'
 import ProfilePage from './ProfilePage'
@@ -148,8 +149,12 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   const studentRoute = studentRouteMatch ? { courseId: Number(studentRouteMatch[1]), studentId: Number(studentRouteMatch[2]) } : null
   const learnerRouteMatch = role === 'ADMIN' ? location.pathname.match(/^\/users\/(\d+)\/learning\/?$/) : null
   const learnerRoute = learnerRouteMatch ? { studentId: Number(learnerRouteMatch[1]) } : null
+  const materialRouteMatch = location.pathname.match(/^\/resources\/(\d+)\/materials\/(\d+)\/?$/)
+  const materialRoute = materialRouteMatch ? { courseId: Number(materialRouteMatch[1]), materialId: Number(materialRouteMatch[2]) } : null
   const requestedPage = location.pathname.replace(/^\/+|\/+$/g, '') || 'dashboard'
-  const active = studentRoute
+  const active = materialRoute
+    ? 'resources'
+    : studentRoute
     ? 'students'
     : learnerRoute
       ? 'users'
@@ -250,7 +255,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
       <section className="admin-main">
         <header className="admin-topbar">
-          <h1 className="topbar-page-title">{studentRoute || learnerRoute ? 'Hồ sơ học viên' : currentItem.label}</h1>
+          <h1 className="topbar-page-title">{studentRoute || learnerRoute ? 'Hồ sơ học viên' : materialRoute ? 'Xem tài liệu' : currentItem.label}</h1>
 
           <div className="topbar-actions">
             <NotificationBell />
@@ -291,7 +296,9 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         </header>
 
         <div className="admin-body">
-          {studentRoute ? (
+          {materialRoute ? (
+            <MaterialDetailPage key={location.pathname} courseId={materialRoute.courseId} materialId={materialRoute.materialId} />
+          ) : studentRoute ? (
             <StudentDetailPage key={location.pathname} courseId={studentRoute.courseId} studentId={studentRoute.studentId} role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : learnerRoute ? (
             <StudentDetailPage key={location.pathname} studentId={learnerRoute.studentId} role="ADMIN" />

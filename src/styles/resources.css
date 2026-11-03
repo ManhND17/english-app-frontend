@@ -52,7 +52,6 @@
 
 /* ── Popups ── */
 .rs-modal { display: flex; flex-direction: column; width: min(100%, 560px); max-height: calc(100vh - 40px); }
-.rs-modal--wide { width: min(100%, 900px); }
 .rs-modal > form { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .rs-modal-header { display: flex; align-items: center; gap: 14px; padding: 18px 20px 18px 24px; border-bottom: 1px solid var(--border); }
 .rs-modal-header .cc-modal-close { display: grid; flex-shrink: 0; place-items: center; margin-left: auto; }
@@ -68,6 +67,16 @@
 .rs-preview-media { display: block; max-width: 100%; max-height: min(64vh, 640px); margin: 0 auto; object-fit: contain; }
 .rs-preview-empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 220px; padding: 24px; color: var(--muted); font-size: 13.5px; text-align: center; }
 .rs-preview-empty audio { width: min(100%, 420px); }
+
+/* ── Material page (pages/MaterialDetailPage.tsx) ── */
+.rs-page { display: flex; flex-direction: column; gap: 16px; }
+.rs-page-nav { display: flex; }
+.sm-card.rs-viewer { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.rs-viewer-header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 18px 20px 18px 24px; border-bottom: 1px solid var(--border); }
+.rs-viewer-actions { margin-left: auto; }
+.rs-preview--page .rs-preview-frame { height: max(480px, calc(100vh - 260px)); }
+.rs-preview--page .rs-preview-media { max-height: max(480px, calc(100vh - 260px)); }
+.rs-preview--page .rs-preview-empty { min-height: 360px; }
 
 .rs-form { display: flex; flex-direction: column; gap: 18px; }
 

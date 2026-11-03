@@ -7,7 +7,6 @@ import CourseSelect from '../components/common/CourseSelect'
 import KpiCard from '../components/common/KpiCard'
 import MessageComponent from '../components/MessageComponent'
 import Pagination from '../components/common/Pagination'
-import MaterialDetailModal from '../components/resources/MaterialDetailModal'
 import MaterialFormModal from '../components/resources/MaterialFormModal'
 import MaterialIcon from '../components/resources/MaterialIcon'
 import SyllabusDetailModal from '../components/resources/SyllabusDetailModal'
@@ -49,7 +48,6 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const [viewingMaterial, setViewingMaterial] = useState<TeachingMaterial | null>(null)
   const [viewingLesson, setViewingLesson] = useState<SyllabusItem | null>(null)
   /** undefined = popup closed, null = create, value = edit */
   const [materialForm, setMaterialForm] = useState<TeachingMaterial | null | undefined>(undefined)
@@ -120,6 +118,10 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
   const lastWeek = syllabusSummary?.lastWeek ?? 0
   const materialById = (id?: number) => materials.find(material => material.id === id)
 
+  const openMaterial = (material: TeachingMaterial) => {
+    if (courseId) navigate(`/resources/${courseId}/materials/${material.id}`, { state: { material } })
+  }
+
   const switchTab = (next: ResourceTab) => { setTab(next); setSearchInput(''); setSearch(''); setWeekInput(''); setWeek(''); setPage(0) }
 
   const download = async (material: TeachingMaterial) => {
@@ -135,7 +137,6 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
       if (deleting.kind === 'materials') await classroomContentService.removeMaterial(courseId, deleting.id)
       else await classroomContentService.removeSyllabus(courseId, deleting.id)
       setNotice(`Đã xóa "${deleting.title}".`)
-      if (viewingMaterial?.id === deleting.id && deleting.kind === 'materials') setViewingMaterial(null)
       if (viewingLesson?.id === deleting.id && deleting.kind === 'syllabus') setViewingLesson(null)
       await loadAll()
     } catch (err) {
@@ -149,7 +150,6 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
   const onMaterialSaved = (saved: TeachingMaterial, created: boolean) => {
     setMaterialForm(undefined)
     setNotice(created ? `Đã tải lên "${saved.title}".` : `Đã cập nhật "${saved.title}".`)
-    if (viewingMaterial?.id === saved.id) setViewingMaterial(saved)
     void loadMaterials()
   }
 
@@ -259,7 +259,7 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
               ) : visibleMaterials.map(material => (
                 <tr key={material.id} className="sm-row">
                   <td>
-                    <button type="button" className="sm-student-cell" onClick={() => setViewingMaterial(material)} title="Xem tài liệu">
+                    <button type="button" className="sm-student-cell" onClick={() => openMaterial(material)} title="Xem tài liệu">
                       <MaterialIcon fileType={material.fileType} />
                       <span className="sm-student-meta cm-course-meta"><strong title={material.title}>{material.title}</strong><span>#{material.id}</span></span>
                     </button>
@@ -269,7 +269,7 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
                   <td className="sm-student-date">{formatDate(material.uploadedAt)}</td>
                   <td>
                     <div className="sm-actions-wrap">
-                      <Button variant="ghost" size="icon" className="app-btn--sm" title="Xem" aria-label="Xem" onClick={() => setViewingMaterial(material)}><Eye size={16} /></Button>
+                      <Button variant="ghost" size="icon" className="app-btn--sm" title="Xem" aria-label="Xem" onClick={() => openMaterial(material)}><Eye size={16} /></Button>
                       <Button variant="ghost" size="icon" className="app-btn--sm" title="Tải về" aria-label="Tải về" onClick={() => void download(material)}><Download size={15} /></Button>
                       <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa" aria-label="Chỉnh sửa" onClick={() => setMaterialForm(material)}><Pencil size={15} /></Button>
                       <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa" aria-label="Xóa" onClick={() => setDeleting({ kind: 'materials', id: material.id, title: material.title })}><Trash2 size={15} /></Button>
@@ -293,17 +293,7 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
           onClose={() => setViewingLesson(null)}
           onEdit={item => { setViewingLesson(null); setLessonForm(item) }}
           onDelete={item => { setViewingLesson(null); setDeleting({ kind: 'syllabus', id: item.id, title: item.title }) }}
-          onOpenMaterial={material => { setViewingLesson(null); setViewingMaterial(material) }}
-        />
-      )}
-
-      {viewingMaterial && courseId !== '' && (
-        <MaterialDetailModal
-          courseId={courseId}
-          material={viewingMaterial}
-          onClose={() => setViewingMaterial(null)}
-          onEdit={material => { setViewingMaterial(null); setMaterialForm(material) }}
-          onDelete={material => { setViewingMaterial(null); setDeleting({ kind: 'materials', id: material.id, title: material.title }) }}
+          onOpenMaterial={material => { setViewingLesson(null); openMaterial(material) }}
         />
       )}
 
