@@ -92,11 +92,10 @@ export default function MaterialDetailPage({ courseId, materialId }: { courseId:
 
   return (
     <div className="rs-page">
-      <div className="rs-page-nav">{backButton}</div>
-
       <section className="sm-card rs-viewer">
         <header className="rs-viewer-header">
-          <MaterialIcon fileType={material.fileType} large />
+          <Button variant="outline" size="icon" title="Danh sách tài liệu" aria-label="Danh sách tài liệu" onClick={backToList}><ArrowLeft size={16} /></Button>
+          <MaterialIcon fileType={material.fileType} />
           <div className="rs-modal-heading">
             <h2>{material.title}</h2>
             <span className="rs-meta-line">{FILE_TYPE_LABELS[material.fileType]} · {formatFileSize(material.fileSizeKb)} · Cập nhật {formatDateTime(material.updatedAt || material.uploadedAt)}</span>

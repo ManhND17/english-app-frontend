@@ -69,14 +69,19 @@
 .rs-preview-empty audio { width: min(100%, 420px); }
 
 /* ── Material page (pages/MaterialDetailPage.tsx) ── */
-.rs-page { display: flex; flex-direction: column; gap: 16px; }
+/* The viewer takes back most of the page padding so the document fills the screen below the top bar. */
+.rs-page { --rs-viewer-height: max(480px, calc(100vh - 152px)); display: flex; flex-direction: column; gap: 16px; margin: -12px -14px -32px; }
 .rs-page-nav { display: flex; }
 .sm-card.rs-viewer { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
-.rs-viewer-header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 18px 20px 18px 24px; border-bottom: 1px solid var(--border); }
+.rs-viewer-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.rs-viewer-header .rs-modal-heading h2 { font-size: 16px; }
 .rs-viewer-actions { margin-left: auto; }
-.rs-preview--page .rs-preview-frame { height: max(480px, calc(100vh - 260px)); }
-.rs-preview--page .rs-preview-media { max-height: max(480px, calc(100vh - 260px)); }
-.rs-preview--page .rs-preview-empty { min-height: 360px; }
+.rs-preview--page .rs-preview-frame { height: var(--rs-viewer-height); }
+.rs-preview--page .rs-preview-media { width: 100%; height: var(--rs-viewer-height); max-height: none; object-fit: contain; }
+.rs-preview--page .rs-preview-empty { min-height: var(--rs-viewer-height); }
+@media (max-width: 760px) {
+  .rs-page { margin: 0; }
+}
 
 .rs-form { display: flex; flex-direction: column; gap: 18px; }
 
