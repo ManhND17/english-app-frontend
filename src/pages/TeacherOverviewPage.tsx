@@ -215,26 +215,26 @@ export default function TeacherOverviewPage() {
         : '')
 
   return (
-    <div className="ad-page">
+    <div className="ov-page">
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
 
       {/* ── Header ── */}
-      <header className="ad-header">
-        <div className="ad-header-main">
-          <span className="ad-date">{todayText}</span>
+      <header className="ov-header">
+        <div className="ov-header-main">
+          <span className="ov-date">{todayText}</span>
           <h1>{greeting()}, {name}</h1>
           <p>{summary}</p>
         </div>
-        <nav className="ad-header-actions" aria-label="Lối tắt">
-          <button type="button" className="ad-btn ad-btn--primary"
+        <nav className="ov-header-actions" aria-label="Lối tắt">
+          <button type="button" className="ov-btn ov-btn--primary"
             onClick={() => navigate(view.activeCourses[0] ? `/assignments?courseId=${view.activeCourses[0].course.id}&new=1` : '/assignments')}>Giao bài tập</button>
-          <button type="button" className="ad-btn" onClick={() => navigate('/submissions')}>Chấm bài</button>
-          <button type="button" className="ad-btn" onClick={() => navigate('/resources?tab=materials')}>Tải tài liệu</button>
+          <button type="button" className="ov-btn" onClick={() => navigate('/submissions')}>Chấm bài</button>
+          <button type="button" className="ov-btn" onClick={() => navigate('/resources?tab=materials')}>Tải tài liệu</button>
         </nav>
       </header>
 
       {/* ── Figures ── */}
-      <div className="ad-kpis">
+      <div className="ov-kpis">
         <Kpi label="Khóa học phụ trách" value={loading ? '…' : <AnimatedNumber value={summaries.length} />}
           sub={`${view.activeCourses.length} khóa đang mở`} onClick={() => navigate('/courses')} />
         <Kpi label="Học viên đang học" value={loading ? '…' : <AnimatedNumber value={view.activeStudents} />}
@@ -246,9 +246,9 @@ export default function TeacherOverviewPage() {
           sub={view.expected > 0 ? `${view.submitted}/${view.expected} lượt nộp` : 'Chưa giao bài tập'} onClick={() => navigate('/assignments')} />
       </div>
 
-      <div className="ad-grid">
+      <div className="ov-grid">
         {/* ── Submissions per day ── */}
-        <section className="ad-panel ad-span-7">
+        <section className="ov-panel ov-span-7">
           <PanelHead title="Hoạt động nộp bài" note={`${ACTIVITY_DAYS} ngày gần nhất`} />
           {loading || !insights ? <Skeleton rows={1} tall /> : (
             <>
@@ -265,7 +265,7 @@ export default function TeacherOverviewPage() {
         </section>
 
         {/* ── Skill averages ── */}
-        <section className="ad-panel ad-span-5">
+        <section className="ov-panel ov-span-5">
           <PanelHead title="Năng lực học viên" note="Điểm TB · 30 ngày" />
           {loading || !insights ? <Skeleton rows={4} /> : skills.scored.length === 0 ? <Empty text="Chưa có bài nào được chấm trong 30 ngày." /> : (
             <>
@@ -274,7 +274,7 @@ export default function TeacherOverviewPage() {
                   <li key={skill.moduleType} title={`${skill.attempts} lượt chấm`}>
                     <span className="td-skill-main">
                       <strong>{moduleTypeLabels[skill.moduleType]}</strong>
-                      <span className="ad-meter"><i style={{ width: `${skill.averageScore}%` }} /></span>
+                      <span className="ov-meter"><i style={{ width: `${skill.averageScore}%` }} /></span>
                     </span>
                     <b>{skill.averageScore}</b>
                   </li>
@@ -286,10 +286,10 @@ export default function TeacherOverviewPage() {
         </section>
 
         {/* ── Score distribution, with its own class and day filters ── */}
-        <ScoreDistributionCard className="ad-panel ad-span-12" courses={summaries.map(item => item.course)} refreshKey={refreshKey} />
+        <ScoreDistributionCard className="ov-panel ov-span-12" courses={summaries.map(item => item.course)} refreshKey={refreshKey} />
 
         {/* ── My classes ── */}
-        <section className="ad-panel ad-span-12">
+        <section className="ov-panel ov-span-12">
           <PanelHead title="Lớp học của tôi" actionLabel="Tất cả khóa học" onAction={() => navigate('/courses')} />
           {loading ? <Skeleton rows={2} /> : summaries.length === 0 ? <Empty text="Bạn chưa được phân công phụ trách khóa học nào." /> : (
             <div className="td-courses">
@@ -301,8 +301,8 @@ export default function TeacherOverviewPage() {
                     onClick={() => navigate(`/courses/${item.course.id}`, { state: { course: item.course } })}>
                     <strong title={item.course.name}>{item.course.name}</strong>
                     <small>{[item.course.cefrTarget ? `CEFR ${item.course.cefrTarget}` : null, `${item.activeStudents} học viên`, item.assignments.length ? `${item.assignments.length} bài tập` : null].filter(Boolean).join(' · ')}</small>
-                    <span className="ad-meter"><i style={{ width: `${phase.percent}%` }} /></span>
-                    <span className={`ad-chip ad-chip--${tone}`}>{phase.label}</span>
+                    <span className="ov-meter"><i style={{ width: `${phase.percent}%` }} /></span>
+                    <span className={`ov-chip ov-chip--${tone}`}>{phase.label}</span>
                   </button>
                 )
               })}
@@ -311,18 +311,18 @@ export default function TeacherOverviewPage() {
         </section>
 
         {/* ── Due soon ── */}
-        <section className="ad-panel ad-span-6">
+        <section className="ov-panel ov-span-6">
           <PanelHead title="Sắp đến hạn" actionLabel="Bài tập" onAction={() => navigate('/assignments')} />
           {loading ? <Skeleton rows={3} /> : view.dueSoon.length === 0 ? <Empty text={`Không có bài nào hết hạn trong ${DUE_SOON_DAYS} ngày tới.`} /> : (
-            <ul className="ad-list">
+            <ul className="ov-list">
               {view.dueSoon.map(row => (
                 <li key={row.assignment.id}>
-                  <button type="button" className="ad-row" onClick={() => navigate(`/submissions?courseId=${row.course.id}&assignmentId=${row.assignment.id}`)}>
-                    <span className="ad-row-main">
+                  <button type="button" className="ov-row" onClick={() => navigate(`/submissions?courseId=${row.course.id}&assignmentId=${row.assignment.id}`)}>
+                    <span className="ov-row-main">
                       <strong title={row.assignment.title}>{row.assignment.title}</strong>
                       <small>{row.course.name} · {dueText(row.deadline)}</small>
                     </span>
-                    <span className="ad-chip">{row.submitted}/{row.expected} nộp</span>
+                    <span className="ov-chip">{row.submitted}/{row.expected} nộp</span>
                   </button>
                 </li>
               ))}
@@ -331,17 +331,17 @@ export default function TeacherOverviewPage() {
         </section>
 
         {/* ── Students needing attention ── */}
-        <section className="ad-panel ad-span-6">
+        <section className="ov-panel ov-span-6">
           <PanelHead title="Học viên cần chú ý" actionLabel="Xem tất cả" onAction={() => navigate('/students')} />
           {loading || !insights ? <Skeleton rows={4} /> : insights.atRisk.length === 0 ? <Empty text="Tất cả học viên đang theo kịp tiến độ." /> : (
-            <ul className="ad-list">
+            <ul className="ov-list">
               {insights.atRisk.map(student => (
                 <li key={student.studentId}>
-                  <button type="button" className="ad-row" title={`${student.courseName} · ${riskDetail(student)}`}
+                  <button type="button" className="ov-row" title={`${student.courseName} · ${riskDetail(student)}`}
                     onClick={() => navigate(`/students/${student.courseId}/${student.studentId}`)}>
                     <span className="td-avatar" aria-hidden="true">{initials(student.fullName)}</span>
-                    <span className="ad-row-main"><strong>{student.fullName}</strong></span>
-                    <span className={`ad-chip ad-chip--${REASON_CHIPS[student.reason]}`}>{REASON_LABELS[student.reason]}</span>
+                    <span className="ov-row-main"><strong>{student.fullName}</strong></span>
+                    <span className={`ov-chip ov-chip--${REASON_CHIPS[student.reason]}`}>{REASON_LABELS[student.reason]}</span>
                   </button>
                 </li>
               ))}
@@ -350,7 +350,7 @@ export default function TeacherOverviewPage() {
         </section>
 
         {/* ── Recent activity: full width, events side by side ── */}
-        <section className="ad-panel ad-span-12">
+        <section className="ov-panel ov-span-12">
           <PanelHead title="Hoạt động gần đây" actionLabel="Xem nhật ký học tập" onAction={() => navigate('/learning-log')} />
           {loading || !insights ? <Skeleton rows={2} /> : insights.feed.length === 0 ? <Empty text="Chưa có hoạt động nào." /> : (
             <ol className="td-feed-grid">
@@ -382,33 +382,33 @@ export default function TeacherOverviewPage() {
 
 function Kpi({ label, value, sub, progress, onClick }: { label: string; value: ReactNode; sub: string; progress?: number; onClick: () => void }) {
   return (
-    <button type="button" className="ad-kpi" onClick={onClick}>
-      <span className="ad-kpi-label">{label}</span>
-      <span className="ad-kpi-value">{value}</span>
-      {progress !== undefined && <span className="ad-meter td-kpi-meter"><i style={{ width: `${Math.min(100, progress)}%` }} /></span>}
-      <span className="ad-kpi-sub">{sub}</span>
+    <button type="button" className="ov-kpi" onClick={onClick}>
+      <span className="ov-kpi-label">{label}</span>
+      <span className="ov-kpi-value">{value}</span>
+      {progress !== undefined && <span className="ov-meter td-kpi-meter"><i style={{ width: `${Math.min(100, progress)}%` }} /></span>}
+      <span className="ov-kpi-sub">{sub}</span>
     </button>
   )
 }
 
 function PanelHead({ title, note, actionLabel, onAction }: { title: string; note?: string; actionLabel?: string; onAction?: () => void }) {
   return (
-    <div className="ad-panel-head">
+    <div className="ov-panel-head">
       <h2>{title}</h2>
       {actionLabel && onAction
-        ? <button type="button" className="ad-link" onClick={onAction}>{actionLabel}</button>
-        : note && <span className="ad-note">{note}</span>}
+        ? <button type="button" className="ov-link" onClick={onAction}>{actionLabel}</button>
+        : note && <span className="ov-note">{note}</span>}
     </div>
   )
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className="ad-empty">{text}</p>
+  return <p className="ov-empty">{text}</p>
 }
 
 function Skeleton({ rows, tall = false }: { rows: number; tall?: boolean }) {
   return (
-    <div className="ad-skeleton" aria-hidden="true">
+    <div className="ov-skeleton" aria-hidden="true">
       {Array.from({ length: rows }, (_, index) => <span key={index} className={tall ? 'is-tall' : ''} />)}
     </div>
   )

@@ -135,11 +135,11 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
   const maxCourses = Math.max(1, ...(data?.courses.teacherWorkloads ?? []).map(item => item.totalCourses))
 
   return (
-    <div className="ad-page">
+    <div className="ov-page">
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
 
       {data && data.failedModules > 0 && !error && (
-        <div className="ad-notice" role="status">
+        <div className="ov-notice" role="status">
           <AlertTriangle size={16} />
           <span>Tải được <b>{data.connectedModules}/{data.totalModules}</b> nguồn dữ liệu; phần chưa tải tạm hiển thị 0.</span>
           <button type="button" className="cm-link-button" onClick={() => void load()}>Tải lại</button>
@@ -147,9 +147,9 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
       )}
 
       {/* ── Header ── */}
-      <header className="ad-header">
-        <div className="ad-header-main">
-          <span className="ad-date">{todayText}{syncText && <> · Cập nhật {syncText}</>}</span>
+      <header className="ov-header">
+        <div className="ov-header-main">
+          <span className="ov-date">{todayText}{syncText && <> · Cập nhật {syncText}</>}</span>
           <h1>{greeting()}, {adminName}</h1>
           <p>
             {ready
@@ -157,25 +157,25 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
               : 'Đang tổng hợp số liệu hệ thống…'}
           </p>
         </div>
-        <nav className="ad-header-actions" aria-label="Lối tắt">
-          <button type="button" className="ad-btn ad-btn--primary" onClick={() => go('courses')}>Khóa học</button>
-          <button type="button" className="ad-btn" onClick={() => go('users')}>Người dùng</button>
-          <button type="button" className="ad-btn" onClick={() => go('subscriptions')}>Gói cước</button>
-          <button type="button" className="ad-btn" onClick={() => go('announcements')}>Thông báo</button>
+        <nav className="ov-header-actions" aria-label="Lối tắt">
+          <button type="button" className="ov-btn ov-btn--primary" onClick={() => go('courses')}>Khóa học</button>
+          <button type="button" className="ov-btn" onClick={() => go('users')}>Người dùng</button>
+          <button type="button" className="ov-btn" onClick={() => go('subscriptions')}>Gói cước</button>
+          <button type="button" className="ov-btn" onClick={() => go('announcements')}>Thông báo</button>
         </nav>
       </header>
 
       {/* ── Most urgent task ── */}
       {topAlert && (
-        <div className={`ad-alert ad-alert--${topAlert.severity}`}>
+        <div className={`ov-alert ov-alert--${topAlert.severity}`}>
           <p><b>Cần xử lý:</b> {topAlert.title}{topAlert.description ? ` ${topAlert.description}` : ''}
-            {alerts.length > 1 && <span className="ad-alert-more"> (+{alerts.length - 1} việc khác)</span>}</p>
-          <button type="button" className="ad-btn ad-btn--primary" onClick={() => go(topAlert.targetPage)}>{topAlert.actionLabel}</button>
+            {alerts.length > 1 && <span className="ov-alert-more"> (+{alerts.length - 1} việc khác)</span>}</p>
+          <button type="button" className="ov-btn ov-btn--primary" onClick={() => go(topAlert.targetPage)}>{topAlert.actionLabel}</button>
         </div>
       )}
 
       {/* ── Figures ── */}
-      <div className="ad-kpis">
+      <div className="ov-kpis">
         <Kpi label="Người dùng" value={ready ? <AnimatedNumber value={data.users.total} /> : '…'}
           sub={ready ? `${formatNumber(data.users.students)} học viên · ${formatNumber(data.users.teachers)} giáo viên` : 'Đang tải…'} onClick={() => go('users')} />
         <Kpi label="Khóa học đang mở" value={ready ? `${formatNumber(data.courses.active)} / ${formatNumber(data.courses.total)}` : '…'}
@@ -186,9 +186,9 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
           sub={ready ? `${formatNumber(data.content.vocabularyTotal)} từ · ${formatNumber(data.content.questionsActive)} câu hỏi · ${readinessAverage}% sẵn sàng` : 'Đang tải…'} onClick={() => go('vocabularies')} />
       </div>
 
-      <div className="ad-grid">
+      <div className="ov-grid">
         {/* ── New users ── */}
-        <section className="ad-panel ad-span-7">
+        <section className="ov-panel ov-span-7">
           <PanelHead title="Tăng trưởng người dùng mới" note={ready ? `${formatNumber(signups.total)} tài khoản mới trong 14 ngày` : undefined} />
           {!ready ? <Skeleton rows={1} tall /> : (
             <AreaTrendChart data={signups.items} title="Tài khoản mới 14 ngày gần nhất" valueLabel="tài khoản" tone="brand" height={230} labelEvery={6} />
@@ -196,27 +196,27 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
         </section>
 
         {/* ── Paid plans ── */}
-        <section className="ad-panel ad-span-5">
+        <section className="ov-panel ov-span-5">
           <PanelHead title="Gói trả phí" actionLabel="Chi tiết" onAction={() => go('subscriptions')} />
           {!ready ? <Skeleton rows={3} /> : (
             <>
               <DonutChart segments={planSegments} title="Học viên theo gói trả phí" centerLabel="trả phí" />
-              <p className="ad-footnote">{formatNumber(data.subscriptions.basicLearners)} học viên dùng gói Basic
+              <p className="ov-footnote">{formatNumber(data.subscriptions.basicLearners)} học viên dùng gói Basic
                 {data.subscriptions.endingSoon > 0 && <> · <b>{data.subscriptions.endingSoon}</b> gói hết hạn trong {data.subscriptions.endingSoonDays} ngày</>}</p>
             </>
           )}
         </section>
 
         {/* ── Content readiness ── */}
-        <section className="ad-panel ad-span-5">
+        <section className="ov-panel ov-span-5">
           <PanelHead title="Độ sẵn sàng học liệu" note={ready ? `Trung bình ${readinessAverage}%` : undefined} />
           {!ready ? <Skeleton rows={4} /> : (
-            <ul className="ad-readiness">
+            <ul className="ov-readiness">
               {readiness.map(row => (
                 <li key={row.key}>
                   <button type="button" onClick={() => go(row.target)}>
-                    <span className="ad-readiness-head"><strong>{row.label}</strong><b>{row.percent}%</b></span>
-                    <span className="ad-meter"><i style={{ width: `${row.percent}%` }} /></span>
+                    <span className="ov-readiness-head"><strong>{row.label}</strong><b>{row.percent}%</b></span>
+                    <span className="ov-meter"><i style={{ width: `${row.percent}%` }} /></span>
                     {row.percent < 100 && <small>{row.detail}</small>}
                   </button>
                 </li>
@@ -226,7 +226,7 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
         </section>
 
         {/* ── Recent events ── */}
-        <section className="ad-panel ad-span-7">
+        <section className="ov-panel ov-span-7">
           <PanelHead title="Hoạt động gần đây" note="Toàn hệ thống" />
           {!ready ? <Skeleton rows={5} /> : data.feed.length === 0 ? <Empty text="Chưa có hoạt động mới." /> : (
             <div className="td-feed">
@@ -257,18 +257,18 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
         </section>
 
         {/* ── Featured courses ── */}
-        <section className="ad-panel ad-span-7">
+        <section className="ov-panel ov-span-7">
           <PanelHead title="Khóa học nổi bật" actionLabel="Tất cả" onAction={() => go('courses')} />
           {!ready ? <Skeleton rows={4} /> : data.courses.featured.length === 0 ? <Empty text="Chưa có khóa học nào." /> : (
-            <ul className="ad-list">
+            <ul className="ov-list">
               {data.courses.featured.slice(0, LIST_LIMIT).map(course => (
                 <li key={course.id}>
-                  <button type="button" className="ad-row" onClick={() => navigate(`/courses/${course.id}`, { state: { course } })}>
-                    <span className="ad-row-main">
+                  <button type="button" className="ov-row" onClick={() => navigate(`/courses/${course.id}`, { state: { course } })}>
+                    <span className="ov-row-main">
                       <strong title={course.name}>{course.name}</strong>
                       <small>{course.teacher?.fullName ?? 'Chưa phân công giáo viên'}</small>
                     </span>
-                    {course.cefrTarget && <span className="ad-chip">{course.cefrTarget}</span>}
+                    {course.cefrTarget && <span className="ov-chip">{course.cefrTarget}</span>}
                   </button>
                 </li>
               ))}
@@ -277,17 +277,17 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
         </section>
 
         {/* ── Teacher workload ── */}
-        <section className="ad-panel ad-span-5">
+        <section className="ov-panel ov-span-5">
           <PanelHead title="Giáo viên phụ trách nhiều lớp nhất" actionLabel="Người dùng" onAction={() => go('users')} />
           {!ready ? <Skeleton rows={4} /> : data.courses.teacherWorkloads.length === 0 ? <Empty text="Chưa có giáo viên nào được phân công." /> : (
-            <ul className="ad-workloads">
+            <ul className="ov-workloads">
               {data.courses.teacherWorkloads.slice(0, LIST_LIMIT).map(teacher => (
                 <li key={teacher.teacherId}>
-                  <span className="ad-readiness-head">
+                  <span className="ov-readiness-head">
                     <strong>{teacher.fullName}</strong>
                     <small>{teacher.activeCourses} đang mở / {teacher.totalCourses} lớp</small>
                   </span>
-                  <span className="ad-meter"><i style={{ width: `${percentOf(teacher.totalCourses, maxCourses)}%` }} /></span>
+                  <span className="ov-meter"><i style={{ width: `${percentOf(teacher.totalCourses, maxCourses)}%` }} /></span>
                 </li>
               ))}
             </ul>
@@ -300,32 +300,32 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
 
 function Kpi({ label, value, sub, dark = false, onClick }: { label: string; value: ReactNode; sub: string; dark?: boolean; onClick: () => void }) {
   return (
-    <button type="button" className={`ad-kpi${dark ? ' ad-kpi--dark' : ''}`} onClick={onClick}>
-      <span className="ad-kpi-label">{label}</span>
-      <span className="ad-kpi-value">{value}</span>
-      <span className="ad-kpi-sub">{sub}</span>
+    <button type="button" className={`ov-kpi${dark ? ' ov-kpi--dark' : ''}`} onClick={onClick}>
+      <span className="ov-kpi-label">{label}</span>
+      <span className="ov-kpi-value">{value}</span>
+      <span className="ov-kpi-sub">{sub}</span>
     </button>
   )
 }
 
 function PanelHead({ title, note, actionLabel, onAction }: { title: string; note?: string; actionLabel?: string; onAction?: () => void }) {
   return (
-    <div className="ad-panel-head">
+    <div className="ov-panel-head">
       <h2>{title}</h2>
       {actionLabel && onAction
-        ? <button type="button" className="ad-link" onClick={onAction}>{actionLabel}</button>
-        : note && <span className="ad-note">{note}</span>}
+        ? <button type="button" className="ov-link" onClick={onAction}>{actionLabel}</button>
+        : note && <span className="ov-note">{note}</span>}
     </div>
   )
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className="ad-empty">{text}</p>
+  return <p className="ov-empty">{text}</p>
 }
 
 function Skeleton({ rows, tall = false }: { rows: number; tall?: boolean }) {
   return (
-    <div className="ad-skeleton" aria-hidden="true">
+    <div className="ov-skeleton" aria-hidden="true">
       {Array.from({ length: rows }, (_, index) => <span key={index} className={tall ? 'is-tall' : ''} />)}
     </div>
   )
