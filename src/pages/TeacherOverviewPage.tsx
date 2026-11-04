@@ -3,6 +3,7 @@ import { CheckCircle2, FileUp, UploadCloud, UserPlus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import ColumnChart, { type ColumnDatum } from '../components/charts/ColumnChart'
 import AnimatedNumber from '../components/common/AnimatedNumber'
+import EmptyIllustration from '../components/common/EmptyIllustration'
 import { coursePhase } from '../components/courses/courseDisplay'
 import ScoreDistributionCard from '../components/assignments/ScoreDistributionCard'
 import MessageComponent from '../components/MessageComponent'
@@ -386,7 +387,7 @@ function PanelHead({ title, note, actionLabel, onAction }: { title: string; note
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className="ov-empty">{text}</p>
+  return <div className="ov-empty"><EmptyIllustration /><p>{text}</p></div>
 }
 
 function Skeleton({ rows, tall = false }: { rows: number; tall?: boolean }) {

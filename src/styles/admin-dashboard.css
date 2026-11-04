@@ -111,7 +111,9 @@
 .ov-meter i { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
 
 /* ── Empty and loading ── */
-.ov-empty { margin: auto 0; padding: 22px 8px; color: var(--muted); font-size: 13.5px; text-align: center; }
+.ov-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: auto 0; padding: 14px 8px 18px; color: var(--muted); font-size: 13.5px; text-align: center; }
+.ov-empty p { margin: 0; max-width: 320px; }
+.ov-empty .empty-illustration { width: 132px; height: auto; }
 .ov-skeleton { display: flex; flex-direction: column; gap: 10px; }
 .ov-skeleton span { height: 38px; border-radius: 10px; background: linear-gradient(90deg, #f4f4f5, #fafafa, #f4f4f5); background-size: 200% 100%; animation: ov-shimmer 1.2s ease-in-out infinite; }
 .ov-skeleton span.is-tall { height: 230px; }

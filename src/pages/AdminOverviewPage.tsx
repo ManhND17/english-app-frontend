@@ -4,6 +4,7 @@ import { AlertTriangle, Crown, GraduationCap, Megaphone, UserPlus } from 'lucide
 import AreaTrendChart, { type AreaTrendDatum } from '../components/charts/AreaTrendChart'
 import DonutChart, { type DonutSegment } from '../components/charts/DonutChart'
 import AnimatedNumber from '../components/common/AnimatedNumber'
+import EmptyIllustration from '../components/common/EmptyIllustration'
 import MessageComponent from '../components/MessageComponent'
 import { CEFR_ORDER, loadAdminDashboard, type AdminDashboardData, type SystemEventType, type SystemFeedEvent } from '../services/adminDashboardService'
 import { formatNumber } from '../utils/format'
@@ -320,7 +321,7 @@ function PanelHead({ title, note, actionLabel, onAction }: { title: string; note
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className="ov-empty">{text}</p>
+  return <div className="ov-empty"><EmptyIllustration /><p>{text}</p></div>
 }
 
 function Skeleton({ rows, tall = false }: { rows: number; tall?: boolean }) {
