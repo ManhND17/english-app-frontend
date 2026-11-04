@@ -1,4 +1,3 @@
-import { api } from '../lib/api'
 import { assignmentService } from './assignmentService'
 import { courseService } from './courseService'
 import type { Assignment, Course } from '../types'
@@ -18,23 +17,15 @@ export interface TeacherDashboardData {
   failedCourses: number
 }
 
+/** Upper bounds keep the fan-out small; a teacher rarely has more classes than this. */
 const MAX_COURSES = 30
 const PAGE_SIZE = 100
 
+/**
+ * Builds the teacher overview from existing endpoints (no dedicated dashboard API yet):
+ * the teacher's courses, then per course the enrolment counts and assignments with submission stats.
+ */
 export async function loadTeacherDashboard(): Promise<TeacherDashboardData> {
-  try {
-    const courses = await api<TeacherCourseSummary[]>('/teacher/dashboard/course-summaries')
-    return {
-      courses: courses || [],
-      failedCourses: 0,
-    }
-  } catch {
-    return loadTeacherDashboardLegacy()
-  }
-}
-
-/** Fallback to per-course parallel fetches if the aggregated endpoint is unavailable. */
-async function loadTeacherDashboardLegacy(): Promise<TeacherDashboardData> {
   const courses = ((await courseService.listForTeacher({ size: MAX_COURSES })).content || []).slice(0, MAX_COURSES)
   const results = await Promise.allSettled(courses.map(async course => {
     const [all, active, assignments] = await Promise.all([
