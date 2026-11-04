@@ -6,7 +6,7 @@ import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
 import MessageComponent from '../components/MessageComponent'
 import MaterialFormModal from '../components/resources/MaterialFormModal'
 import MaterialIcon from '../components/resources/MaterialIcon'
-import { FILE_TYPE_LABELS, formatFileSize, previewKind, saveBlob } from '../components/resources/resourceDisplay'
+import { FILE_TYPE_LABELS, formatFileSize, officeViewerUrl, previewKind, saveBlob } from '../components/resources/resourceDisplay'
 import { classroomContentService } from '../services/classroomContentService'
 import { toast } from '../lib/toast'
 import type { TeachingMaterial } from '../types'
@@ -46,9 +46,11 @@ export default function MaterialDetailPage({ courseId, materialId }: { courseId:
   }, [courseId, material, materialId])
 
   const kind = material ? previewKind(material.fileType) : 'none'
+  const officeUrl = material && kind === 'office' ? officeViewerUrl(material) : null
 
+  // Office files are fetched by Microsoft's viewer, not through /view.
   useEffect(() => {
-    if (!material || kind === 'none') return
+    if (!material || kind === 'none' || kind === 'office') return
     let cancelled = false
     let url = ''
     setPreviewUrl('')
@@ -110,6 +112,12 @@ export default function MaterialDetailPage({ courseId, materialId }: { courseId:
         <div className="rs-preview rs-preview--page">
           {kind === 'none' ? (
             <div className="rs-preview-empty"><MaterialIcon fileType={material.fileType} large /><span>Không xem trước được tệp {FILE_TYPE_LABELS[material.fileType]}. Hãy tải về để mở.</span></div>
+          ) : kind === 'office' ? (
+            officeUrl ? (
+              <iframe className="rs-preview-frame" src={officeUrl} title={material.title} />
+            ) : (
+              <div className="rs-preview-empty"><MaterialIcon fileType={material.fileType} large /><span>Tệp {FILE_TYPE_LABELS[material.fileType]} quá lớn để xem trước ({material.fileType === 'XLSX' ? 'tối đa 5 MB' : 'tối đa 10 MB'}). Hãy tải về để mở.</span></div>
+            )
           ) : previewError ? (
             <div className="rs-preview-empty"><span>{previewError}</span></div>
           ) : !previewUrl ? (
@@ -124,6 +132,8 @@ export default function MaterialDetailPage({ courseId, materialId }: { courseId:
             <img className="rs-preview-media" src={previewUrl} alt={material.title} />
           )}
         </div>
+        {/* The viewer is Microsoft's page: when it cannot open the file it says so inside the frame, not to us. */}
+        {officeUrl && <p className="rs-viewer-note">Bản xem trước do Microsoft Office Online hiển thị. Nếu không hiện nội dung, hãy bấm Tải về để mở bằng máy.</p>}
       </section>
 
       {editing && (

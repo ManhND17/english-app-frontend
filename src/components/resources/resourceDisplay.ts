@@ -26,13 +26,27 @@ export function formatBytes(bytes: number) {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
-/** Preview kind for the in-app viewer; Office files can only be downloaded. */
-export function previewKind(fileType: TeachingMaterial['fileType']): 'pdf' | 'video' | 'audio' | 'image' | 'none' {
+/** Preview kind for the in-app viewer: Office files open in Microsoft's Office Online viewer, the rest in the browser. */
+export function previewKind(fileType: TeachingMaterial['fileType']): 'pdf' | 'video' | 'audio' | 'image' | 'office' | 'none' {
   if (fileType === 'PDF') return 'pdf'
   if (fileType === 'MP4') return 'video'
   if (fileType === 'MP3') return 'audio'
   if (fileType === 'OTHER') return 'image'
+  if (fileType === 'DOCX' || fileType === 'PPTX' || fileType === 'XLSX') return 'office'
   return 'none'
+}
+
+/** Largest files Office Online opens: Excel workbooks 5 MB, Word and PowerPoint 10 MB. */
+const OFFICE_VIEWER_MAX_KB: Partial<Record<TeachingMaterial['fileType'], number>> = { XLSX: 5 * 1024, DOCX: 10 * 1024, PPTX: 10 * 1024 }
+
+/**
+ * Office Online embed link for a Word, PowerPoint or Excel material. Microsoft downloads the file itself from its
+ * Cloudinary link (public, with the extension it needs); null when the file is too large for the viewer.
+ */
+export function officeViewerUrl(material: TeachingMaterial): string | null {
+  const maxKb = OFFICE_VIEWER_MAX_KB[material.fileType]
+  if (!maxKb || !material.fileUrl || (material.fileSizeKb ?? 0) > maxKb) return null
+  return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(material.fileUrl)}`
 }
 
 const EXTENSION_BY_MIME: Record<string, string> = {
