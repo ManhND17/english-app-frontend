@@ -417,11 +417,40 @@
   z-index: 40;
 }
 
+.topbar-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 .topbar-page-title {
   font-size: 16px;
   font-weight: 700;
   color: var(--admin-text-main);
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Opens the sidebar drawer; only shown on narrow screens (see the 768px block). */
+.topbar-menu-btn {
+  display: none;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: #334155;
+  background: #ffffff;
+  border: 1px solid var(--admin-card-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.admin-nav-backdrop {
+  display: none;
 }
 
 .topbar-actions {
@@ -843,9 +872,45 @@
     grid-template-columns: 1fr;
   }
   .admin-topbar {
+    gap: 12px;
     padding: 0 16px;
   }
   .admin-body {
     padding: 16px;
+  }
+
+  /* The sidebar leaves the page and becomes a drawer over it, opened by the menu button in the top bar. */
+  .admin-sidebar,
+  .admin-sidebar.collapsed {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 280px;
+    max-width: 85vw;
+    height: auto;
+    flex: none;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+  }
+  .admin-sidebar.is-open {
+    transform: none;
+    box-shadow: 0 20px 48px rgba(15, 23, 42, 0.35);
+  }
+  .admin-sidebar .sidebar-collapse-btn {
+    display: none;
+  }
+  .admin-nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: rgba(15, 23, 42, 0.45);
+  }
+  .topbar-menu-btn {
+    display: grid;
+  }
+  .notif-btn-label {
+    display: none;
   }
 }

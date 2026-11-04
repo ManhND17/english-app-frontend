@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, Megaphone, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, User, UserCircle, Users, Volume2, NotebookTabs } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, User, UserCircle, Users, Volume2, NotebookTabs } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
@@ -58,6 +58,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  /** Phones and small tablets: the sidebar is a drawer over the page, opened from the top bar. */
+  const [navOpen, setNavOpen] = useState(false)
   const brandSubtitle = role === 'ADMIN' ? 'Admin Console' : 'Teacher Studio'
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>(readCollapsedGroups)
   const location = useLocation()
@@ -195,9 +197,18 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
     return () => document.removeEventListener('mousedown', handleOutsideClick)
   }, [])
 
+  // A menu item closes the drawer (even the page already open); so do Escape and the backdrop.
+  useEffect(() => {
+    if (!navOpen) return
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setNavOpen(false) }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [navOpen])
+
   return (
     <main className="admin-shell">
-      <aside className={`admin-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`}>
+      {navOpen && <div className="admin-nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
+      <aside className={`admin-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${navOpen ? 'is-open' : ''}`}>
         <div className="admin-sidebar-header">
           {sidebarCollapsed ? (
             <button type="button" className="admin-brand-toggle" onClick={() => setSidebarCollapsed(false)} aria-label="Mở rộng sidebar" title="Mở rộng sidebar">
@@ -239,7 +250,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
                     <button
                       key={item.key}
                       className={`nav-item-btn ${active === item.key ? 'active' : ''}`}
-                      onClick={() => setActive(item.key)}
+                      onClick={() => { setActive(item.key); setNavOpen(false) }}
                       title={item.label}
                     >
                       {item.icon}
@@ -255,7 +266,12 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
       <section className="admin-main">
         <header className="admin-topbar">
-          <h1 className="topbar-page-title">{studentRoute || learnerRoute ? 'Hồ sơ học viên' : materialRoute ? 'Xem tài liệu' : currentItem.label}</h1>
+          <div className="topbar-start">
+            <button type="button" className="topbar-menu-btn" aria-label="Mở menu" aria-expanded={navOpen} onClick={() => setNavOpen(true)}>
+              <Menu size={18} />
+            </button>
+            <h1 className="topbar-page-title">{studentRoute || learnerRoute ? 'Hồ sơ học viên' : materialRoute ? 'Xem tài liệu' : currentItem.label}</h1>
+          </div>
 
           <div className="topbar-actions">
             <NotificationBell />

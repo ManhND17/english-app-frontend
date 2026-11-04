@@ -143,7 +143,7 @@ export default function NotificationBell() {
         onClick={() => setOpen(current => !current)}
       >
         <Bell size={16} />
-        <span>Thông báo</span>
+        <span className="notif-btn-label">Thông báo</span>
         {unread > 0 && <span className="notif-dot" aria-label={`${unread} thông báo chưa đọc`}>{unread > 99 ? '99+' : unread}</span>}
       </button>
 

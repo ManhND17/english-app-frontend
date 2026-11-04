@@ -186,7 +186,14 @@ export default function SubmissionGradingPage() {
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
       <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
-      {/* ── Course, assignment and status first: everything below follows them ── */}
+      <div className="sm-kpi-grid">
+        <KpiCard icon={<Inbox size={18} />} progress={stats && stats.activeStudents > 0 ? stats.submittedCount / stats.activeStudents * 100 : undefined} label="Đã nộp" value={stats ? `${stats.submittedCount}/${stats.activeStudents}` : '—'} sub="Trên số học viên đang học" />
+        <KpiCard icon={<Hourglass size={18} />} label="Chờ chấm" value={stats ? String(pending) : '—'} sub={stats && stats.lateCount > 0 ? `Trong đó ${stats.lateCount} bài nộp trễ` : 'Bài nộp chưa có điểm'} />
+        <KpiCard icon={<CheckCircle2 size={18} />} progress={stats && stats.submittedCount > 0 ? stats.gradedCount / stats.submittedCount * 100 : undefined} label="Đã chấm" value={stats ? String(stats.gradedCount) : '—'} sub="Đã gửi điểm" />
+        <KpiCard icon={<UserX size={18} />} label="Chưa nộp" value={stats ? String(stats.notSubmittedCount) : '—'} sub="Học viên" />
+      </div>
+
+      {/* ── Course, assignment and status under the figures, as on the other list pages; everything follows them ── */}
       <section className="sm-card gp-toolbar">
         <div className="sm-list-toolbar">
           <div className="sm-toolbar-filters as-grading-filters">
@@ -214,13 +221,6 @@ export default function SubmissionGradingPage() {
           </div>
         </div>
       </section>
-
-      <div className="sm-kpi-grid">
-        <KpiCard icon={<Inbox size={18} />} progress={stats && stats.activeStudents > 0 ? stats.submittedCount / stats.activeStudents * 100 : undefined} label="Đã nộp" value={stats ? `${stats.submittedCount}/${stats.activeStudents}` : '—'} sub="Trên số học viên đang học" />
-        <KpiCard icon={<Hourglass size={18} />} label="Chờ chấm" value={stats ? String(pending) : '—'} sub={stats && stats.lateCount > 0 ? `Trong đó ${stats.lateCount} bài nộp trễ` : 'Bài nộp chưa có điểm'} />
-        <KpiCard icon={<CheckCircle2 size={18} />} progress={stats && stats.submittedCount > 0 ? stats.gradedCount / stats.submittedCount * 100 : undefined} label="Đã chấm" value={stats ? String(stats.gradedCount) : '—'} sub="Đã gửi điểm" />
-        <KpiCard icon={<UserX size={18} />} label="Chưa nộp" value={stats ? String(stats.notSubmittedCount) : '—'} sub="Học viên" />
-      </div>
 
       <div className="gp-main">
         <section className="sm-card sm-list-card gp-submissions">

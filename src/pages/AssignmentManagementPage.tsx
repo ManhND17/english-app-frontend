@@ -209,14 +209,14 @@ export default function AssignmentManagementPage() {
                         </span>
                       </button>
                     </td>
-                    <td>
+                    <td data-label="Nội dung giao">
                       <div className="as-target-cell">
                         <span className="as-module">{moduleTypeLabels[assignment.moduleType]}</span>
                         <span title={target}>{target}</span>
                       </div>
                     </td>
-                    <td><DeadlineBadge deadlineAt={assignment.deadlineAt} /></td>
-                    <td>
+                    <td data-label="Hạn nộp"><DeadlineBadge deadlineAt={assignment.deadlineAt} /></td>
+                    <td data-label="Tiến độ nộp bài">
                       {stats ? (
                         <div className="as-progress">
                           <div className="as-progress-head"><strong>{stats.submittedCount}/{stats.activeStudents}</strong><span>{percent}%</span></div>
@@ -225,8 +225,8 @@ export default function AssignmentManagementPage() {
                         </div>
                       ) : '—'}
                     </td>
-                    <td className="as-col-pending">{pending > 0 ? <span className="as-pending">{pending}</span> : <span className="cm-muted">0</span>}</td>
-                    <td>
+                    <td className="as-col-pending" data-label="Chờ chấm">{pending > 0 ? <span className="as-pending">{pending}</span> : <span className="cm-muted">0</span>}</td>
+                    <td className="as-col-actions">
                       <div className="sm-actions-wrap">
                         <Button variant="ghost" size="icon" className="app-btn--sm" title="Chấm bài" aria-label="Chấm bài" onClick={() => openSubmissions(assignment)}><FileCheck size={15} /></Button>
                         <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa" aria-label="Chỉnh sửa" onClick={() => openForm(assignment)}><Pencil size={15} /></Button>
