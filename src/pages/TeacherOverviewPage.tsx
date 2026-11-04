@@ -6,8 +6,8 @@ import AnimatedNumber from '../components/common/AnimatedNumber'
 import { coursePhase } from '../components/courses/courseDisplay'
 import ScoreDistributionCard from '../components/assignments/ScoreDistributionCard'
 import MessageComponent from '../components/MessageComponent'
-import { loadTeacherDashboard, type TeacherCourseSummary } from '../services/teacherDashboardService'
-import { teacherDashboardInsights, type ActivityDay, type ActivityType, type AtRiskStudent, type RecentActivity, type SkillSummary } from '../services/teacherDashboardInsightsService'
+import { loadTeacherOverview, type TeacherCourseSummary } from '../services/teacherDashboardService'
+import { type ActivityDay, type ActivityType, type AtRiskStudent, type RecentActivity, type SkillSummary } from '../services/teacherDashboardInsightsService'
 import type { Assignment, Course } from '../types'
 import { moduleTypeLabels } from '../utils/assignment'
 import '../styles/charts.css'
@@ -29,7 +29,6 @@ type Insights = {
   atRisk: AtRiskStudent[]
   feed: RecentActivity[]
 }
-const EMPTY_INSIGHTS: Insights = { activity: [], skills: [], atRisk: [], feed: [] }
 
 const FEED_TYPES: Record<ActivityType, { icon: JSX.Element; label: string }> = {
   SUBMITTED: { icon: <FileUp size={15} />, label: 'Nộp bài' },
@@ -101,32 +100,16 @@ export default function TeacherOverviewPage() {
   const [insights, setInsights] = useState<Insights | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [refreshKey, setRefreshKey] = useState(0)
 
   const load = useCallback(async () => {
-    setRefreshKey(key => key + 1)
     setLoading(true)
     setError('')
     try {
-      const data = await loadTeacherDashboard()
+      // One request for every panel but the score distribution; a section that failed on the server comes back empty.
+      const data = await loadTeacherOverview({ days: ACTIVITY_DAYS, atRiskLimit: LIST_LIMIT, feedLimit: FEED_LIMIT })
       setSummaries(data.courses)
-      if (data.failedCourses > 0) setError(`Không tải được dữ liệu của ${data.failedCourses} khóa học.`)
-
-      // Each panel has its own request: one failing leaves its panel empty, not the whole page.
-      const results = await Promise.allSettled([
-        teacherDashboardInsights.submissionActivity(ACTIVITY_DAYS),
-        teacherDashboardInsights.skillSummary(),
-        teacherDashboardInsights.atRiskStudents(LIST_LIMIT),
-        teacherDashboardInsights.recentActivity(FEED_LIMIT),
-      ] as const)
-      const value = <T,>(result: PromiseSettledResult<T>, fallback: T) => (result.status === 'fulfilled' ? result.value : fallback)
-      setInsights({
-        activity: value(results[0], EMPTY_INSIGHTS.activity),
-        skills: value(results[1], EMPTY_INSIGHTS.skills),
-        atRisk: value(results[2], EMPTY_INSIGHTS.atRisk),
-        feed: value(results[3], EMPTY_INSIGHTS.feed),
-      })
-      if (results.some(result => result.status === 'rejected')) setError('Không tải được một số số liệu tổng quan.')
+      setInsights({ activity: data.activity, skills: data.skills, atRisk: data.atRisk, feed: data.recentActivity })
+      if (data.failedSections.length > 0) setError('Không tải được một số số liệu tổng quan.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải trang tổng quan.')
     } finally {
@@ -286,7 +269,7 @@ export default function TeacherOverviewPage() {
         </section>
 
         {/* ── Score distribution, with its own class and day filters ── */}
-        <ScoreDistributionCard className="ov-panel ov-span-12" courses={summaries.map(item => item.course)} refreshKey={refreshKey} />
+        <ScoreDistributionCard className="ov-panel ov-span-12" courses={summaries.map(item => item.course)} />
 
         {/* ── My classes ── */}
         <section className="ov-panel ov-span-12">

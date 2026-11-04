@@ -1,49 +1,35 @@
-import { assignmentService } from './assignmentService'
-import { courseService } from './courseService'
+import { api } from '../lib/api'
+import type { ActivityDay, AtRiskStudent, RecentActivity, SkillSummary } from './teacherDashboardInsightsService'
 import type { Assignment, Course } from '../types'
 
 export interface TeacherCourseSummary {
   course: Course
   activeStudents: number
   totalStudents: number
+  /** Newest first, each with its submission stats. */
   assignments: Assignment[]
   /** Submissions waiting for a grade (includes late ones). */
   pendingGrading: number
 }
 
-export interface TeacherDashboardData {
+/** A section that failed on the server is empty and named in failedSections; the others still come. */
+export type OverviewSection = 'courses' | 'activity' | 'skills' | 'atRisk' | 'recentActivity'
+
+export interface TeacherOverview {
   courses: TeacherCourseSummary[]
-  /** Courses whose detail requests failed; the rest of the dashboard still renders. */
-  failedCourses: number
+  activity: ActivityDay[]
+  skills: SkillSummary[]
+  atRisk: AtRiskStudent[]
+  recentActivity: RecentActivity[]
+  failedSections: OverviewSection[]
 }
 
-/** Upper bounds keep the fan-out small; a teacher rarely has more classes than this. */
-const MAX_COURSES = 30
-const PAGE_SIZE = 100
-
-/**
- * Builds the teacher overview from existing endpoints (no dedicated dashboard API yet):
- * the teacher's courses, then per course the enrolment counts and assignments with submission stats.
- */
-export async function loadTeacherDashboard(): Promise<TeacherDashboardData> {
-  const courses = ((await courseService.listForTeacher({ size: MAX_COURSES })).content || []).slice(0, MAX_COURSES)
-  const results = await Promise.allSettled(courses.map(async course => {
-    const [all, active, assignments] = await Promise.all([
-      courseService.getStudents(course.id, { size: 1 }),
-      courseService.getStudents(course.id, { size: 1, status: 'ACTIVE' }),
-      assignmentService.list(course.id, { size: PAGE_SIZE }),
-    ])
-    const assignmentList = assignments.content || []
-    return {
-      course,
-      totalStudents: all.totalElements || 0,
-      activeStudents: active.totalElements || 0,
-      assignments: assignmentList,
-      pendingGrading: assignmentList.reduce((sum, item) => sum + Math.max(0, (item.submissionStats?.submittedCount ?? 0) - (item.submissionStats?.gradedCount ?? 0)), 0),
-    } satisfies TeacherCourseSummary
-  }))
-  return {
-    courses: results.flatMap(result => (result.status === 'fulfilled' ? [result.value] : [])),
-    failedCourses: results.filter(result => result.status === 'rejected').length,
-  }
+/** Everything the teacher overview shows when it opens, in one request (the score distribution has its own). */
+export function loadTeacherOverview(params: { days: number; atRiskLimit: number; feedLimit: number }) {
+  const query = new URLSearchParams({
+    days: String(params.days),
+    atRiskLimit: String(params.atRiskLimit),
+    feedLimit: String(params.feedLimit),
+  })
+  return api<TeacherOverview>(`/teacher/dashboard/overview?${query}`)
 }
