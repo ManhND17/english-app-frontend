@@ -108,25 +108,29 @@ export default function TeacherOverviewPage() {
     setLoading(true)
     setError('')
     try {
-      const data = await loadTeacherDashboard()
-      setSummaries(data.courses)
-      if (data.failedCourses > 0) setError(`Không tải được dữ liệu của ${data.failedCourses} khóa học.`)
-
-      // Each panel has its own request: one failing leaves its panel empty, not the whole page.
-      const results = await Promise.allSettled([
+      const [dataResult, activityResult, skillsResult, atRiskResult, feedResult] = await Promise.allSettled([
+        loadTeacherDashboard(),
         teacherDashboardInsights.submissionActivity(ACTIVITY_DAYS),
         teacherDashboardInsights.skillSummary(),
         teacherDashboardInsights.atRiskStudents(LIST_LIMIT),
         teacherDashboardInsights.recentActivity(FEED_LIMIT),
-      ] as const)
+      ])
+
+      if (dataResult.status === 'fulfilled') {
+        setSummaries(dataResult.value.courses)
+        if (dataResult.value.failedCourses > 0) setError(`Không tải được dữ liệu của ${dataResult.value.failedCourses} khóa học.`)
+      } else {
+        setError('Không tải được dữ liệu khóa học.')
+      }
+
       const value = <T,>(result: PromiseSettledResult<T>, fallback: T) => (result.status === 'fulfilled' ? result.value : fallback)
       setInsights({
-        activity: value(results[0], EMPTY_INSIGHTS.activity),
-        skills: value(results[1], EMPTY_INSIGHTS.skills),
-        atRisk: value(results[2], EMPTY_INSIGHTS.atRisk),
-        feed: value(results[3], EMPTY_INSIGHTS.feed),
+        activity: value(activityResult, EMPTY_INSIGHTS.activity),
+        skills: value(skillsResult, EMPTY_INSIGHTS.skills),
+        atRisk: value(atRiskResult, EMPTY_INSIGHTS.atRisk),
+        feed: value(feedResult, EMPTY_INSIGHTS.feed),
       })
-      if (results.some(result => result.status === 'rejected')) setError('Không tải được một số số liệu tổng quan.')
+      if ([activityResult, skillsResult, atRiskResult, feedResult].some(result => result.status === 'rejected')) setError('Không tải được một số số liệu tổng quan.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải trang tổng quan.')
     } finally {
