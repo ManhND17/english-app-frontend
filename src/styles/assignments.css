@@ -894,3 +894,67 @@
 /* Six students first; the full list scrolls inside the card instead of stretching the page */
 .gp-pending-list--all { max-height: 460px; overflow-y: auto; }
 .gp-pending-more { align-self: center; margin: 0 0 14px; }
+
+/* ── Extension Management ────────────────────────────── */
+.as-extensions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.as-extension-card {
+  padding: 14px 16px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-card, #fff);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.as-extension-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.as-extension-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-secondary, #4b5563);
+}
+.as-extension-reason {
+  font-style: italic;
+  color: var(--text, #1f2937);
+  background: var(--bg-subtle, #f9fafb);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm, 6px);
+  margin-top: 4px;
+}
+.as-extension-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.as-reject-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.as-action-btns {
+  display: flex;
+  gap: 8px;
+}
+.as-pending-action-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.as-late-subtext {
+  font-size: 11px;
+  color: var(--warning, #d97706);
+  display: block;
+}
+

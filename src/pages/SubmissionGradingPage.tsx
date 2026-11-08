@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BellRing, CheckCircle2, ClipboardList, FileCheck, Hourglass, Inbox, ListFilter, PenLine, RefreshCw, UserX } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { BellRing, CalendarClock, CalendarPlus, CheckCircle2, ClipboardList, FileCheck, Hourglass, Inbox, ListFilter, PenLine, RefreshCw, UserX } from 'lucide-react'
 import Button from '../components/common/Button'
 import CourseSelect from '../components/common/CourseSelect'
 import SelectMenu, { type SelectMenuOption } from '../components/common/SelectMenu'
@@ -9,6 +9,8 @@ import KpiCard from '../components/common/KpiCard'
 import MessageComponent from '../components/MessageComponent'
 import Pagination from '../components/common/Pagination'
 import GradeSubmissionModal from '../components/assignments/GradeSubmissionModal'
+import GrantExtensionModal from '../components/assignments/GrantExtensionModal'
+import PendingExtensionsModal from '../components/assignments/PendingExtensionsModal'
 import { AssignmentReminderModal } from './AnnouncementManagementPage'
 import SubmissionStatusBadge from '../components/assignments/SubmissionStatusBadge'
 import { announcementService, reminderResultText } from '../services/notificationService'
@@ -51,6 +53,25 @@ export default function SubmissionGradingPage({ fixedCourseId }: { fixedCourseId
   const [remindingId, setRemindingId] = useState<number | null>(null)
   const [showAllPending, setShowAllPending] = useState(false)
   const [reminderOpen, setReminderOpen] = useState(false)
+  const [pendingExtensionCount, setPendingExtensionCount] = useState(0)
+  const [extensionModalOpen, setExtensionModalOpen] = useState(false)
+  const [grantExtensionStudent, setGrantExtensionStudent] = useState<PendingStudent | null>(null)
+
+  const loadPendingExtensions = useCallback(async () => {
+    if (!courseId) { setPendingExtensionCount(0); return }
+    try {
+      const result = await assignmentService.listExtensions(courseId, {
+        assignmentId: assignmentId || undefined,
+        status: 'REQUESTED',
+        size: 1,
+      })
+      setPendingExtensionCount(result.totalElements ?? (result.content ? result.content.length : 0))
+    } catch {
+      // Non-blocking
+    }
+  }, [courseId, assignmentId])
+
+  useEffect(() => { void loadPendingExtensions() }, [loadPendingExtensions])
 
   useEffect(() => {
     courseService.listForTeacher({ size: 100 })
@@ -218,7 +239,18 @@ export default function SubmissionGradingPage({ fixedCourseId }: { fixedCourseId
           </div>
           <div className="sm-list-actions">
             {assignment && <span className="as-deadline-label">Hạn nộp <DeadlineBadge deadlineAt={assignment.deadlineAt} /></span>}
-            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới" disabled={!assignmentId || busy} onClick={() => { void loadSubmissions(); void loadAssignments(); void loadWordProgress(); void loadPendingStudents() }}>
+            {courseId !== '' && (
+              <Button
+                variant={pendingExtensionCount > 0 ? 'secondary' : 'outline'}
+                size="sm"
+                icon={<CalendarClock size={15} />}
+                title="Quản lý yêu cầu xin gia hạn"
+                onClick={() => setExtensionModalOpen(true)}
+              >
+                Gia hạn{pendingExtensionCount > 0 ? ` (${pendingExtensionCount})` : ''}
+              </Button>
+            )}
+            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới" disabled={!assignmentId || busy} onClick={() => { void loadSubmissions(); void loadAssignments(); void loadWordProgress(); void loadPendingStudents(); void loadPendingExtensions() }}>
               <RefreshCw size={15} className={busy ? 'cm-spin' : ''} />
             </Button>
           </div>
@@ -264,8 +296,20 @@ export default function SubmissionGradingPage({ fixedCourseId }: { fixedCourseId
                       </button>
                     </td>
                     <td className="sm-student-date">{formatDateTime(submission.submittedAt)}</td>
-                    <td><SubmissionStatusBadge status={submission.status} /></td>
-                    <td className="as-score-cell">{graded ? formatScore(submission.score) : <span className="cm-muted">—</span>}</td>
+                    <td>
+                      <SubmissionStatusBadge status={submission.status} />
+                      {submission.late && <span className="as-badge as-badge--late">Trễ</span>}
+                    </td>
+                    <td className="as-score-cell">
+                      {graded ? (
+                        <div>
+                          <strong>{formatScore(submission.score)}</strong>
+                          {submission.scoreOverriddenByName && (
+                            <small className="as-muted" title={`Điểm hệ thống: ${formatScore(submission.autoScore)} · Cập nhật bởi GV ${submission.scoreOverriddenByName}`}> (GV)</small>
+                          )}
+                        </div>
+                      ) : <span className="cm-muted">—</span>}
+                    </td>
                     <td>
                       <div className="as-comment-cell">
                         {submission.teacherCommentText ? <span title={submission.teacherCommentText}>{submission.teacherCommentText}</span> : !submission.teacherAudioCommentUrl && <span className="as-muted">Chưa có nhận xét</span>}
@@ -325,9 +369,28 @@ export default function SubmissionGradingPage({ fixedCourseId }: { fixedCourseId
                         </>
                       ) : <small>{student.email}</small>}
                     </span>
-                    <Button variant="ghost" size="icon" className="app-btn--sm as-remind-button" title="Nhắc nộp bài" aria-label={`Nhắc ${student.fullName} nộp bài`}
-                      loading={remindingId === student.studentId} disabled={remindingId !== null} onClick={() => void remindOne(student)}
-                      icon={<BellRing size={15} />} />
+                    <div className="as-pending-action-group">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="app-btn--sm"
+                        title="Gia hạn nộp bài cho học viên này"
+                        aria-label={`Gia hạn cho ${student.fullName}`}
+                        onClick={() => setGrantExtensionStudent(student)}
+                        icon={<CalendarPlus size={15} />}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="app-btn--sm as-remind-button"
+                        title="Nhắc nộp bài"
+                        aria-label={`Nhắc ${student.fullName} nộp bài`}
+                        loading={remindingId === student.studentId}
+                        disabled={remindingId !== null}
+                        onClick={() => void remindOne(student)}
+                        icon={<BellRing size={15} />}
+                      />
+                    </div>
                   </li>
                 )
               })}
@@ -350,6 +413,37 @@ export default function SubmissionGradingPage({ fixedCourseId }: { fixedCourseId
             if (result.remindedCount > 0) toast.success(reminderResultText(result))
             else toast.warning(reminderResultText(result))
           }} />
+      )}
+
+      {extensionModalOpen && courseId !== '' && (
+        <PendingExtensionsModal
+          courseId={courseId}
+          assignmentId={assignmentId || undefined}
+          onClose={() => setExtensionModalOpen(false)}
+          onResolved={() => {
+            void loadPendingExtensions()
+            void loadSubmissions()
+            void loadPendingStudents()
+          }}
+        />
+      )}
+
+      {grantExtensionStudent && courseId !== '' && assignment && (
+        <GrantExtensionModal
+          courseId={courseId}
+          assignmentId={assignment.id}
+          assignmentTitle={assignment.title}
+          assignmentDeadline={assignment.deadlineAt}
+          studentId={grantExtensionStudent.studentId}
+          studentName={grantExtensionStudent.fullName}
+          onClose={() => setGrantExtensionStudent(null)}
+          onSuccess={ext => {
+            setGrantExtensionStudent(null)
+            toast.success(`Đã gia hạn bài tập cho ${ext.studentName || grantExtensionStudent.fullName} đến ${formatDateTime(ext.requestedDeadline)}.`)
+            void loadSubmissions()
+            void loadPendingStudents()
+          }}
+        />
       )}
 
       {grading !== null && assignment && courseId !== '' && (

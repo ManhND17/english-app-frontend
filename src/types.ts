@@ -580,6 +580,8 @@ export type Assignment = {
   moduleType: ModuleType
   refId: number
   deadlineAt?: string | null
+  effectiveDeadlineAt?: string | null
+  extension?: AssignmentExtension | null
   createdAt?: string
   updatedAt?: string
   submissionStats?: AssignmentSubmissionStats | null
@@ -604,6 +606,28 @@ export type AssignmentPayload = {
   deadlineAt?: string
 }
 
+export type AssignmentExtensionStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED'
+
+export type AssignmentExtension = {
+  id: number
+  assignmentId: number
+  assignmentTitle?: string
+  courseId: number
+  courseName?: string
+  studentId: number
+  studentName: string
+  studentEmail?: string
+  studentAvatarUrl?: string | null
+  originalDeadline?: string | null
+  requestedDeadline: string
+  reason?: string | null
+  status: AssignmentExtensionStatus
+  decidedById?: number | null
+  decidedByName?: string | null
+  decidedAt?: string | null
+  createdAt: string
+}
+
 export type SubmissionStudent = { id: number; fullName: string; email: string; avatarUrl?: string | null }
 
 export type AssignmentSubmission = {
@@ -612,12 +636,19 @@ export type AssignmentSubmission = {
   studentId: number
   studentInfo?: SubmissionStudent | null
   resultRefId?: number | null
+  autoScore?: number | null
   score?: number | null
+  scoreOverriddenById?: number | null
+  scoreOverriddenByName?: string | null
+  scoreOverriddenAt?: string | null
+  late?: boolean
+  gradingRevision?: number
   status: AssignmentSubmissionStatus
   submittedAt?: string | null
   teacherCommentText?: string | null
   teacherAudioCommentUrl?: string | null
   commentedAt?: string | null
+  gradedAt?: string | null
   updatedAt?: string
 }
 
@@ -676,6 +707,10 @@ export type SubmissionResult = {
   vocabularySnapshot?: VocabularySnapshot | null
   /** READING, LISTENING, GRAMMAR: the graded attempt, question by question */
   skillExerciseResult?: SkillExerciseResult | null
+  /** SPEAKING: AI conversation transcript and turn-by-turn evaluations */
+  speakingSessionResult?: SpeakingSessionReport | null
+  /** PRONUNCIATION: phoneme-level and accuracy details */
+  pronunciationDetail?: Record<string, unknown> | null
 }
 
 export type AssignmentSubmissionDetail = { submission: AssignmentSubmission; result?: SubmissionResult | null }

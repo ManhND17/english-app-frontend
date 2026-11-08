@@ -111,7 +111,18 @@ export default function GradeSubmissionModal({ courseId, assignment, submissionI
                 <span><strong>{assignment.title}</strong> · {moduleTypeLabels[assignment.moduleType]}</span>
                 <span>Nộp lúc {formatDateTime(submission.submittedAt)}</span>
                 <SubmissionStatusBadge status={submission.status} />
-                {submission.status === 'GRADED' && <span>Điểm hiện tại: <strong>{formatScore(submission.score)}</strong></span>}
+                {submission.late && <span className="as-badge as-badge--late">Nộp trễ theo lộ trình</span>}
+                {submission.autoScore !== null && submission.autoScore !== undefined && (
+                  <span>Điểm hệ thống chấm: <strong>{formatScore(submission.autoScore)}</strong></span>
+                )}
+                {submission.status === 'GRADED' && (
+                  <span>
+                    Điểm chính thức: <strong>{formatScore(submission.score)}</strong>
+                    {submission.scoreOverriddenByName && (
+                      <small> (Giáo viên {submission.scoreOverriddenByName} cập nhật lúc {formatDateTime(submission.scoreOverriddenAt)})</small>
+                    )}
+                  </span>
+                )}
               </div>
 
               <div className="cf-span-2"><SubmissionResultSummary result={detail?.result} /></div>

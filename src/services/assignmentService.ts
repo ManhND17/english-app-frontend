@@ -1,5 +1,18 @@
 import { api } from '../lib/api'
-import type { Assignment, AssignmentPayload, AssignmentSubmission, AssignmentSubmissionDetail, AssignmentSubmissionStatus, AssignmentSummary, AudioUploadResponse, GradeSubmissionPayload, PageResponse, VocabularyAssignmentProgress } from '../types'
+import type {
+  Assignment,
+  AssignmentExtension,
+  AssignmentExtensionStatus,
+  AssignmentPayload,
+  AssignmentSubmission,
+  AssignmentSubmissionDetail,
+  AssignmentSubmissionStatus,
+  AssignmentSummary,
+  AudioUploadResponse,
+  GradeSubmissionPayload,
+  PageResponse,
+  VocabularyAssignmentProgress,
+} from '../types'
 
 export interface AssignmentListParams {
   page?: number
@@ -11,6 +24,22 @@ export interface SubmissionListParams {
   page?: number
   size?: number
   status?: AssignmentSubmissionStatus
+}
+
+export interface ExtensionListParams {
+  assignmentId?: number
+  status?: AssignmentExtensionStatus
+  page?: number
+  size?: number
+}
+
+export interface ExtensionRequestPayload {
+  requestedDeadline: string
+  reason?: string
+}
+
+export interface RejectExtensionPayload {
+  note?: string
 }
 
 const base = (courseId: number) => `/teacher/courses/${courseId}/assignments`
@@ -49,4 +78,33 @@ export const assignmentService = {
     data.append('file', file, fileName)
     return api<AudioUploadResponse>('/teacher/upload-audio', { method: 'POST', body: data })
   },
+
+  // Extension management (Teacher)
+  listExtensions: (courseId: number, params: ExtensionListParams = {}) => {
+    const query = new URLSearchParams({ page: String(params.page ?? 0), size: String(params.size ?? 10) })
+    if (params.assignmentId) query.set('assignmentId', String(params.assignmentId))
+    if (params.status) query.set('status', params.status)
+    return api<PageResponse<AssignmentExtension>>(`/teacher/courses/${courseId}/extensions?${query}`)
+  },
+  approveExtension: (courseId: number, extensionId: number) =>
+    api<AssignmentExtension>(`/teacher/courses/${courseId}/extensions/${extensionId}/approve`, {
+      method: 'POST',
+    }),
+  rejectExtension: (courseId: number, extensionId: number, payload?: RejectExtensionPayload) =>
+    api<AssignmentExtension>(`/teacher/courses/${courseId}/extensions/${extensionId}/reject`, {
+      method: 'POST',
+      body: JSON.stringify(payload ?? {}),
+    }),
+  grantExtension: (courseId: number, assignmentId: number, studentId: number, payload: ExtensionRequestPayload) =>
+    api<AssignmentExtension>(`/teacher/courses/${courseId}/assignments/${assignmentId}/extensions/${studentId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  // Extension request (Student)
+  requestExtension: (courseId: number, assignmentId: number, payload: ExtensionRequestPayload) =>
+    api<AssignmentExtension>(`/student/courses/${courseId}/assignments/${assignmentId}/extension`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 }
