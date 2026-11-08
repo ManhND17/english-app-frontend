@@ -98,13 +98,24 @@ export interface AdminSubscriptionSummary {
   startedThisMonth: number
 }
 
+/** DRAFT → ENROLLING → IN_PROGRESS → ENDED, moved forward by date every night (admin can set it by hand). */
+export type CourseStatus = 'DRAFT' | 'ENROLLING' | 'IN_PROGRESS' | 'ENDED'
+
+/** Shared library (every learner, Free included) or course library (only through a course's assignments). */
+export type ContentScope = 'SYSTEM' | 'COURSE'
+
 export interface Course {
   id: number
   name: string
   teacher?: Pick<UserSummary, 'id' | 'fullName' | 'email' | 'avatarUrl'>
   description?: string
   cefrTarget?: CefrLevel
+  /** Class type: PREMIUM or PRO_MAX (Basic accounts cannot join classes). */
   requiredPlan?: PlanName
+  maxStudents?: number
+  status?: CourseStatus
+  enrollmentOpenAt?: string
+  enrollmentCloseAt?: string
   startDate?: string
   endDate?: string
   isActive: boolean
@@ -120,6 +131,10 @@ export interface CoursePayload {
   description?: string
   cefrTarget?: CefrLevel | ''
   requiredPlan: PlanName
+  maxStudents: number
+  status?: CourseStatus
+  enrollmentOpenAt?: string
+  enrollmentCloseAt?: string
   startDate?: string
   endDate?: string
   isActive: boolean
@@ -159,6 +174,71 @@ export interface CourseStudentDetail {
   }
 }
 
+export type EnrollmentRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+
+export interface EnrollmentRequest {
+  id: number
+  courseId: number
+  courseName: string
+  courseRequiredPlan: PlanName
+  courseCefrTarget?: CefrLevel | null
+  courseStatus?: CourseStatus | null
+  courseMaxStudents?: number | null
+  courseActiveStudents?: number | null
+  courseSeatsLeft?: number | null
+  teacherName?: string | null
+  studentId: number
+  studentName: string
+  studentEmail: string
+  studentAvatarUrl?: string | null
+  studentCurrentPlan: PlanName
+  studentCefrLevel?: CefrLevel | null
+  status: EnrollmentRequestStatus
+  message?: string | null
+  decisionNote?: string | null
+  decidedById?: number | null
+  decidedByName?: string | null
+  createdAt: string
+  decidedAt?: string | null
+}
+
+export interface AvailableCourse {
+  id: number
+  name: string
+  description?: string | null
+  cefrTarget?: CefrLevel | null
+  requiredPlan: PlanName
+  status: CourseStatus
+  teacher?: Pick<UserSummary, 'id' | 'fullName' | 'email' | 'avatarUrl'> | null
+  maxStudents: number
+  activeStudents: number
+  seatsLeft: number
+  full: boolean
+  badgeLabel?: string | null
+  canRequest: boolean
+  enrollmentOpenAt?: string | null
+  enrollmentCloseAt?: string | null
+  startDate?: string | null
+  endDate?: string | null
+  requestStatus: 'NONE' | EnrollmentRequestStatus | string
+  requestId?: number | null
+  decisionNote?: string | null
+  requestedAt?: string | null
+}
+
+export interface AdminCourseSuggestions {
+  student: {
+    id: number
+    fullName: string
+    email: string
+    avatarUrl?: string | null
+    currentPlan: PlanName
+    cefrLevel?: CefrLevel | null
+    isActive?: boolean | null
+  }
+  courses: AvailableCourse[]
+}
+
 export type TeachingMaterial = {
   id: number
   teacherId: number
@@ -183,6 +263,8 @@ export type SyllabusItem = {
   sortOrder: number
   topics?: Topic[]
   updatedAt?: string
+  /** Who added the lesson; null = the admin. A teacher may change only their own lessons. */
+  createdById?: number | null
 }
 
 export type SyllabusItemPayload = {
@@ -195,8 +277,8 @@ export type SyllabusItemPayload = {
   topicIds?: number[]
 }
 
-export type Topic = { id: number; nameEn: string; nameVi: string; iconUrl?: string | null; isActive: boolean; vocabularyCount: number; masteredCount?: number | null }
-export type TopicPayload = { nameEn: string; nameVi: string; iconUrl?: string; isActive?: boolean }
+export type Topic = { id: number; nameEn: string; nameVi: string; iconUrl?: string | null; isActive: boolean; contentScope?: ContentScope; vocabularyCount: number; masteredCount?: number | null }
+export type TopicPayload = { nameEn: string; nameVi: string; iconUrl?: string; isActive?: boolean; contentScope?: ContentScope }
 export type ImageUploadResponse = { url: string }
 export type PageResponse<T> = { currentPage: number; pageSize: number; totalPages: number; totalElements: number; content: T[] }
 export type VocabularyStatus = 'PUBLISHED' | 'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'ARCHIVED'
@@ -379,6 +461,106 @@ export interface GeneratedWordAudioResponse {
 // Assignment, Speaking & Notifications
 // ==========================================
 export type ModuleType = 'PRONUNCIATION' | 'VOCABULARY' | 'SPEAKING' | 'READING' | 'LISTENING' | 'GRAMMAR'
+
+/** One activity of a day in a course's weekly plan: a library item (makes an assignment), a material, or a live lesson. */
+export type CourseActivityType = ModuleType | 'MATERIAL' | 'LIVE_SESSION'
+export type CourseWeekStatus = 'DRAFT' | 'PUBLISHED'
+
+export interface CourseWeek {
+  id: number
+  classId: number
+  weekNumber: number
+  /** Monday of the week (yyyy-MM-dd) */
+  startDate: string
+  title: string
+  goal?: string | null
+  status: CourseWeekStatus
+  publishedAt?: string | null
+  createdBy?: number | null
+  activityCount: number
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface CourseWeekActivity {
+  id: number
+  weekId: number
+  /** 1 = Monday … 7 = Sunday */
+  dayOfWeek: number
+  activityType: CourseActivityType
+  refId?: number | null
+  vocabularyIds?: number[] | null
+  grammarPointId?: number | null
+  materialIds?: number[] | null
+  title: string
+  note?: string | null
+  /** HH:mm[:ss] */
+  liveStartsAt?: string | null
+  liveDurationMinutes?: number | null
+  liveMeetingUrl?: string | null
+  liveRecordingUrl?: string | null
+  sortOrder: number
+  /** The assignment made when the week was published (null while a draft, and for materials and live lessons). */
+  assignmentId?: number | null
+  createdBy?: number | null
+}
+
+export interface CourseWeekDetail {
+  week: CourseWeek
+  activities: CourseWeekActivity[]
+}
+
+export interface CourseWeekPayload {
+  weekNumber?: number
+  startDate: string
+  title: string
+  goal?: string
+}
+
+export interface ReorderCourseWeeksPayload {
+  weekIds: number[]
+}
+
+export interface MoveCourseWeekActivityPayload {
+  targetWeekId: number
+  dayOfWeek: number
+  sortOrder?: number
+}
+
+export interface CourseWeekActivityPayload {
+  dayOfWeek: number
+  activityType: CourseActivityType
+  refId?: number | null
+  vocabularyIds?: number[] | null
+  grammarPointId?: number | null
+  materialIds?: number[] | null
+  title: string
+  note?: string
+  liveStartsAt?: string | null
+  liveDurationMinutes?: number | null
+  liveMeetingUrl?: string | null
+  liveRecordingUrl?: string | null
+  sortOrder?: number
+}
+
+export interface CourseWeekProgress {
+  weekId: number
+  weekNumber: number
+  studentProgressList: Array<{
+    studentId: number
+    studentName: string
+    studentEmail: string
+    activities: Array<{
+      activityId: number
+      assignmentId?: number | null
+      activityTitle: string
+      submitted: boolean
+      late?: boolean | null
+      score?: number | null
+      submittedAt?: string | null
+    }>
+  }>
+}
 export type AssignmentSubmissionStatus = 'SUBMITTED' | 'LATE' | 'GRADED'
 
 export type AssignmentSubmissionStats = {
@@ -581,6 +763,7 @@ export interface SpeakingScenario {
   topicId?: number | null
   topicName?: string | null
   isActive?: boolean
+  contentScope?: ContentScope
   ownerId?: number | null
   deletedAt?: string | null
   createdAt?: string
@@ -599,6 +782,7 @@ export interface SpeakingScenarioRequest {
   cefrLevel: CefrLevel
   topicId?: number | null
   isActive?: boolean
+  contentScope?: ContentScope
 }
 
 export interface SpeakingScenarioFilterParams {

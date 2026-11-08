@@ -75,6 +75,28 @@
 }
 .sb-picked span { display: grid; }
 
+.sb-grant-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #fed7aa;
+  background: var(--brand-50);
+  color: #9a3412;
+  font-size: 13px;
+}
+.sb-grant-banner > svg {
+  color: var(--brand);
+  flex-shrink: 0;
+}
+.sb-grant-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 @media (max-width: 640px) {
   .sb-search { min-width: 0; width: 100%; }
 }

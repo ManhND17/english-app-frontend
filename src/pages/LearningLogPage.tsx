@@ -41,11 +41,12 @@ const contentOf = (entry: LearningLogEntry) =>
     : entry.title
 
 /** "Nhật ký học tập": what the students of the teacher's classes studied, filtered by class, student, kind and days. */
-export default function LearningLogPage() {
+/** `fixedCourseId`: inside a course page, the log is that class's only and the class filter is hidden. */
+export default function LearningLogPage({ fixedCourseId }: { fixedCourseId?: number } = {}) {
   const navigate = useNavigate()
   const today = isoDate(new Date())
   const [courses, setCourses] = useState<Course[]>([])
-  const [courseId, setCourseId] = useState<number | ''>('')
+  const [courseId, setCourseId] = useState<number | ''>(fixedCourseId ?? '')
   const [students, setStudents] = useState<SelectMenuOption<number>[]>([])
   const [studentId, setStudentId] = useState<number | ''>('')
   const [type, setType] = useState<LearningLogType | ''>('')
@@ -105,7 +106,7 @@ export default function LearningLogPage() {
 
       <section className="sm-card ll-filters">
         <div className="ll-filter-row">
-          <div className="ll-select"><SelectMenu block label="Lớp" icon={<GraduationCap size={16} />} emptyOption="Tất cả lớp" options={courseOptions} value={courseId} onChange={filter(setCourseId)} /></div>
+          {!fixedCourseId && <div className="ll-select"><SelectMenu block label="Lớp" icon={<GraduationCap size={16} />} emptyOption="Tất cả lớp" options={courseOptions} value={courseId} onChange={filter(setCourseId)} /></div>}
           <div className="ll-select"><SelectMenu block label="Học viên" icon={<Users size={16} />} emptyOption={courseId ? 'Tất cả học viên' : 'Chọn lớp trước'} options={students}
             value={studentId} disabled={!courseId} onChange={filter(setStudentId)} /></div>
           <div className="ll-select"><SelectMenu block label="Loại hoạt động" icon={<NotebookTabs size={16} />} emptyOption="Mọi hoạt động" options={TYPE_OPTIONS} value={type} onChange={filter(setType)} /></div>

@@ -25,12 +25,13 @@ const PENDING_PREVIEW = 6
 
 const initials = (name: string) => { const parts = name.trim().split(/\s+/); return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2)).toUpperCase() }
 
-export default function SubmissionGradingPage() {
+/** `fixedCourseId`: inside a course page, the course is fixed, the picker hidden and the URL stays in that page. */
+export default function SubmissionGradingPage({ fixedCourseId }: { fixedCourseId?: number } = {}) {
   const location = useLocation()
   const navigate = useNavigate()
   const query = useMemo(() => new URLSearchParams(location.search), [location.search])
   const [courses, setCourses] = useState<Course[]>([])
-  const [courseId, setCourseId] = useState<number | ''>(() => Number(query.get('courseId')) || '')
+  const [courseId, setCourseId] = useState<number | ''>(() => fixedCourseId ?? (Number(query.get('courseId')) || ''))
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [assignmentId, setAssignmentId] = useState<number | ''>(() => Number(query.get('assignmentId')) || '')
   const [status, setStatus] = useState<AssignmentSubmissionStatus | ''>('')
@@ -83,15 +84,17 @@ export default function SubmissionGradingPage() {
     if (!submissionId) return
     const linkedCourse = Number(query.get('courseId'))
     const linkedAssignment = Number(query.get('assignmentId'))
-    if (linkedCourse) setCourseId(linkedCourse)
+    if (linkedCourse && !fixedCourseId) setCourseId(linkedCourse)
     if (linkedAssignment) setAssignmentId(linkedAssignment)
     setGrading(submissionId)
   }, [query])
 
   useEffect(() => {
     if (!courseId) return
-    navigate(`/submissions?courseId=${courseId}${assignmentId ? `&assignmentId=${assignmentId}` : ''}`, { replace: true })
-  }, [assignmentId, courseId, navigate])
+    navigate(fixedCourseId
+      ? `/courses/${courseId}/grading${assignmentId ? `?assignmentId=${assignmentId}` : ''}`
+      : `/submissions?courseId=${courseId}${assignmentId ? `&assignmentId=${assignmentId}` : ''}`, { replace: true })
+  }, [assignmentId, courseId, fixedCourseId, navigate])
 
   const loadSubmissions = useCallback(async () => {
     if (!courseId || !assignmentId) { setSubmissions([]); setTotalElements(0); setTotalPages(0); return }
@@ -197,7 +200,7 @@ export default function SubmissionGradingPage() {
       <section className="sm-card gp-toolbar">
         <div className="sm-list-toolbar">
           <div className="sm-toolbar-filters as-grading-filters">
-            <CourseSelect courses={courses} value={courseId} onChange={value => { setPage(0); setAssignmentId(''); setCourseId(value) }} />
+            {!fixedCourseId && <CourseSelect courses={courses} value={courseId} onChange={value => { setPage(0); setAssignmentId(''); setCourseId(value) }} />}
             <div className="as-assignment-select">
               <SelectMenu label="Chọn bài tập" icon={<ClipboardList size={16} />} placeholder={loadingAssignments ? 'Đang tải bài tập…' : 'Chọn bài tập'} options={assignmentOptions} value={assignmentId} disabled={!courseId || loadingAssignments} noOptionsText="Khóa học chưa có bài tập" onChange={value => { setPage(0); setAssignmentId(value) }} />
             </div>

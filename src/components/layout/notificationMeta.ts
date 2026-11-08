@@ -35,6 +35,17 @@ export function notificationTarget(notification: AppNotification): string | null
     }
     return `/submissions?${query}`
   }
+  if (target?.route === 'ENROLLMENT_REQUESTS') {
+    return target.courseId != null ? `/enrollment-requests?courseId=${target.courseId}` : '/enrollment-requests'
+  }
+  if (target?.route === 'COURSE_SUGGESTIONS') {
+    return target.studentId != null
+      ? `/enrollment-requests?tab=suggestions&studentId=${target.studentId}`
+      : '/enrollment-requests?tab=suggestions'
+  }
+  if (target?.route === 'COURSE') {
+    return target.courseId != null ? `/courses/${target.courseId}` : '/my_courses'
+  }
   // A teacher's draft published by an admin.
   if (target?.route === 'SKILL_EXERCISE_MANAGEMENT') return '/skill-exercises'
   if (target) return null

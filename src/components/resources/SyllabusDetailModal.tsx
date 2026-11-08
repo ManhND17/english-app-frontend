@@ -11,8 +11,9 @@ export interface SyllabusDetailModalProps {
   item: SyllabusItem
   material?: TeachingMaterial
   onClose: () => void
-  onEdit: (item: SyllabusItem) => void
-  onDelete: (item: SyllabusItem) => void
+  /** Left out for a read-only viewer (the course's teacher): no edit or delete buttons. */
+  onEdit?: (item: SyllabusItem) => void
+  onDelete?: (item: SyllabusItem) => void
   onOpenMaterial: (material: TeachingMaterial) => void
 }
 
@@ -63,10 +64,12 @@ export default function SyllabusDetailModal({ item, material, onClose, onEdit, o
           </section>
         </div>
 
-        <footer className="cc-modal-footer rs-modal-footer">
-          <Button variant="ghost" className="cc-danger-button" icon={<Trash2 size={15} />} onClick={() => onDelete(item)}>Xóa</Button>
-          <Button variant="primary" icon={<Pencil size={15} />} onClick={() => onEdit(item)}>Chỉnh sửa</Button>
-        </footer>
+        {(onEdit || onDelete) && (
+          <footer className="cc-modal-footer rs-modal-footer">
+            {onDelete && <Button variant="ghost" className="cc-danger-button" icon={<Trash2 size={15} />} onClick={() => onDelete(item)}>Xóa</Button>}
+            {onEdit && <Button variant="primary" icon={<Pencil size={15} />} onClick={() => onEdit(item)}>Chỉnh sửa</Button>}
+          </footer>
+        )}
       </section>
     </div>
   )

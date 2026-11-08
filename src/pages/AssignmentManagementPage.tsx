@@ -28,11 +28,12 @@ const MODULE_ICONS: Record<ModuleType, JSX.Element> = {
   GRAMMAR: <SpellCheck size={17} />,
 }
 
-export default function AssignmentManagementPage() {
+/** `fixedCourseId`: inside a course page, the course is fixed, the picker hidden and links stay in that page. */
+export default function AssignmentManagementPage({ fixedCourseId }: { fixedCourseId?: number } = {}) {
   const location = useLocation()
   const navigate = useNavigate()
   const initialQuery = useMemo(() => new URLSearchParams(location.search), [location.search])
-  const initialCourseId = Number(initialQuery.get('courseId')) || ''
+  const initialCourseId = fixedCourseId ?? (Number(initialQuery.get('courseId')) || '')
   const [courses, setCourses] = useState<Course[]>([])
   const [courseId, setCourseId] = useState<number | ''>(initialCourseId)
   const [assignments, setAssignments] = useState<Assignment[]>([])
@@ -76,8 +77,8 @@ export default function AssignmentManagementPage() {
   useDebouncedSearch(searchInput, value => { setPage(0); setSearch(value) })
 
   useEffect(() => {
-    if (courseId) navigate(`/assignments?courseId=${courseId}`, { replace: true })
-  }, [courseId, navigate])
+    if (courseId && !fixedCourseId) navigate(`/assignments?courseId=${courseId}`, { replace: true })
+  }, [courseId, fixedCourseId, navigate])
 
   // KPI cards count every assignment of the course: unlike the list, they ignore the search and the page.
   const [summary, setSummary] = useState<AssignmentSummary | null>(null)
@@ -116,7 +117,9 @@ export default function AssignmentManagementPage() {
     if (created && page !== 0) setPage(0)
     else void loadAssignments()
   }
-  const openSubmissions = (assignment: Assignment) => navigate(`/submissions?courseId=${courseId}&assignmentId=${assignment.id}`)
+  const openSubmissions = (assignment: Assignment) => navigate(fixedCourseId
+    ? `/courses/${courseId}/grading?assignmentId=${assignment.id}`
+    : `/submissions?courseId=${courseId}&assignmentId=${assignment.id}`)
 
   const requestDelete = (assignment: Assignment) => {
     if ((assignment.submissionStats?.submittedCount ?? 0) > 0) {
@@ -159,7 +162,7 @@ export default function AssignmentManagementPage() {
       <section className="sm-card sm-list-card">
         <div className="sm-list-toolbar">
           <div className="sm-toolbar-filters">
-            <CourseSelect courses={courses} value={courseId} onChange={value => { setPage(0); setCourseId(value) }} />
+            {!fixedCourseId && <CourseSelect courses={courses} value={courseId} onChange={value => { setPage(0); setCourseId(value) }} />}
             <label className="sm-search-wrap">
               <Search size={15} />
               <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Tìm theo tên bài tập..." aria-label="Tìm kiếm bài tập" />

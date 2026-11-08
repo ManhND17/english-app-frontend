@@ -1,4 +1,4 @@
-import type { CefrLevel, Course, PlanName, SubscriptionPlan } from '../../types'
+import type { CourseStatus, CefrLevel, Course, PlanName, SubscriptionPlan } from '../../types'
 import { formatNumber } from '../../utils/format'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -12,12 +12,40 @@ export const CEFR_LEVELS: Array<{ value: CefrLevel; label: string }> = [
   { value: 'C2', label: 'Thành thạo' },
 ]
 
-/** Course types: the lowest plan a student needs to be added to the course. */
+/**
+ * Class types (benefits follow the class type): Basic accounts cannot join any class. A Premium class takes
+ * Premium and Pro Max learners; a Pro Max class only Pro Max learners and adds chat, periodic reviews and live lessons.
+ */
 export const COURSE_PLANS: Array<{ value: PlanName; label: string; hint: string }> = [
-  { value: 'BASIC', label: 'Basic', hint: 'Mọi học viên' },
-  { value: 'PREMIUM', label: 'Premium', hint: 'Gói Premium trở lên' },
-  { value: 'PRO_MAX', label: 'Pro Max', hint: 'Chỉ gói Pro Max' },
+  { value: 'PREMIUM', label: 'Lớp Premium', hint: 'Học viên Premium và Pro Max · lộ trình, tự chấm, bảng xếp hạng' },
+  { value: 'PRO_MAX', label: 'Lớp Pro Max', hint: 'Chỉ học viên Pro Max · thêm chat, nhận xét định kỳ, học trực tuyến' },
 ]
+
+export const COURSE_STATUSES: Array<{ value: CourseStatus; label: string; hint: string }> = [
+  { value: 'DRAFT', label: 'Nháp', hint: 'Đang chuẩn bị, học viên chưa thấy' },
+  { value: 'ENROLLING', label: 'Mở đăng ký', hint: 'Nhận học viên, chưa tới ngày học' },
+  { value: 'IN_PROGRESS', label: 'Đang học', hint: 'Đang diễn ra' },
+  { value: 'ENDED', label: 'Đã kết thúc', hint: 'Chỉ xem lại' },
+]
+
+export function courseStatusLabel(status?: CourseStatus): string {
+  return COURSE_STATUSES.find(item => item.value === status)?.label ?? 'Nháp'
+}
+
+export const DEFAULT_MAX_STUDENTS = 30
+
+/**
+ * The course status follows its dates (the backend moves it the same way every night):
+ * ended after the end date, in progress from the start date, enrolling from the enrollment open date, otherwise draft.
+ */
+export function deriveCourseStatus(dates: { enrollmentOpenAt?: string | null; startDate?: string | null; endDate?: string | null }, today = new Date()): CourseStatus {
+  const now = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const day = (value?: string | null) => (value ? value.slice(0, 10) : '')
+  if (day(dates.endDate) && day(dates.endDate) < now) return 'ENDED'
+  if (day(dates.startDate) && day(dates.startDate) <= now) return 'IN_PROGRESS'
+  if (day(dates.enrollmentOpenAt) && day(dates.enrollmentOpenAt) <= now) return 'ENROLLING'
+  return 'DRAFT'
+}
 
 /** "Miễn phí", or the price per period of the plan: "99.000 ₫ / tháng". */
 export function formatPlanPrice(plan: SubscriptionPlan): string {
@@ -27,7 +55,9 @@ export function formatPlanPrice(plan: SubscriptionPlan): string {
 }
 
 export function coursePlanLabel(plan?: PlanName): string {
-  return COURSE_PLANS.find(item => item.value === (plan ?? 'BASIC'))?.label ?? 'Basic'
+  if (plan === 'PRO_MAX') return 'Pro Max'
+  if (plan === 'PREMIUM' || plan === 'BASIC' || !plan) return 'Premium'
+  return plan
 }
 
 /** Whole weeks between two ISO dates (inclusive of the start day); null when either is missing or invalid. */

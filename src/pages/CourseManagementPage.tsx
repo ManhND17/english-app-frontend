@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { GraduationCap, Lock, Plus, RefreshCw, Search, Unlock, User } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Filter, GraduationCap, Lock, Plus, RefreshCw, Search, Unlock, User } from 'lucide-react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Button from '../components/common/Button'
-import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
 import KpiCard from '../components/common/KpiCard'
 import MessageComponent from '../components/MessageComponent'
 import Pagination from '../components/common/Pagination'
 import CourseFormModal from '../components/courses/CourseFormModal'
 import CourseTableRow from '../components/courses/CourseTableRow'
-import CourseToggleDialog from '../components/courses/CourseToggleDialog'
-import { CEFR_LEVELS } from '../components/courses/courseDisplay'
+import CourseFilterPanel from '../components/courses/CourseFilterPanel'
+import { countFilters, matchesFilters, readFilters, rememberListUrl, writeFilters, type CourseListFilters } from '../components/courses/courseListFilters'
 import { courseService } from '../services/courseService'
-import type { CefrLevel, Course, UserSummary } from '../types'
+import type { Course, UserSummary } from '../types'
 import ScrollArea from '../components/common/ScrollArea'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
@@ -19,35 +18,45 @@ export interface CourseManagementPageProps {
   role: 'ADMIN' | 'TEACHER'
 }
 
-type StatusFilter = 'all' | 'active' | 'inactive'
-type CefrFilter = 'all' | CefrLevel
+const PAGE_SIZES = [10, 20, 50, 100]
 const COLUMN_COUNT = 6
+/** Lists are filtered on the page, so all courses are loaded at once (a school has far fewer than this). */
+const LOAD_LIMIT = 1000
 
 export default function CourseManagementPage({ role }: CourseManagementPageProps) {
   const canManage = role === 'ADMIN'
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [courses, setCourses] = useState<Course[]>([])
   const [teachers, setTeachers] = useState<UserSummary[]>([])
-  const [searchInput, setSearchInput] = useState('')
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<StatusFilter>('all')
-  const [cefrFilter, setCefrFilter] = useState<CefrFilter>('all')
-  const [teacherFilter, setTeacherFilter] = useState<number | 'all'>('all')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(10)
-  const [totalPages, setTotalPages] = useState(0)
-  const [total, setTotal] = useState(0)
+  // Search, filters and paging live in the URL, so coming back from a course keeps them.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const filters = useMemo(() => readFilters(searchParams), [searchParams])
+  const search = (searchParams.get('q') ?? '').trim().toLowerCase()
+  const page = Math.max(0, Number(searchParams.get('page')) - 1 || 0)
+  const size = PAGE_SIZES.includes(Number(searchParams.get('size'))) ? Number(searchParams.get('size')) : 10
+  const [searchInput, setSearchInput] = useState(searchParams.get('q') ?? '')
+  const [filterOpen, setFilterOpen] = useState(false)
+  const teacherFilter = canManage ? filters.teacher : 'all'
+
+  const updateParams = useCallback((change: (params: URLSearchParams) => void) => {
+    setSearchParams(current => {
+      const next = new URLSearchParams(current)
+      change(next)
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
+  const setPage = (next: number) => updateParams(params => { if (next > 0) params.set('page', String(next + 1)); else params.delete('page') })
+  const setSize = (next: number) => updateParams(params => { params.delete('page'); if (next !== 10) params.set('size', String(next)); else params.delete('size') })
+  const applyFilters = (next: CourseListFilters) => updateParams(params => { writeFilters(params, next); params.delete('page') })
+
+  useEffect(() => { rememberListUrl(`${location.pathname}${location.search}`) }, [location.pathname, location.search])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState((location.state as { notice?: string } | null)?.notice ?? '')
+  const [creating, setCreating] = useState(false)
 
-  /** undefined = popup closed, null = create, Course = edit */
-  const [formTarget, setFormTarget] = useState<Course | null | undefined>(undefined)
-  const [deleting, setDeleting] = useState<Course | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
-  const [toggling, setToggling] = useState<Course | null>(null)
-  const [isToggling, setIsToggling] = useState(false)
 
   useEffect(() => {
     if (!canManage) return
@@ -59,81 +68,48 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
     setError('')
     try {
       const result = canManage
-        ? await courseService.listForAdmin({ page, size, teacherId: teacherFilter === 'all' ? undefined : teacherFilter })
-        : await courseService.listForTeacher({ page, size })
+        ? await courseService.listForAdmin({ page: 0, size: LOAD_LIMIT, teacherId: teacherFilter === 'all' ? undefined : teacherFilter })
+        : await courseService.listForTeacher({ page: 0, size: LOAD_LIMIT })
       setCourses(result.content || [])
-      setTotalPages(result.totalPages || 0)
-      setTotal(result.totalElements || 0)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải danh sách khóa học.')
     } finally {
       setLoading(false)
     }
-  }, [canManage, page, size, teacherFilter])
+  }, [canManage, teacherFilter])
 
   useEffect(() => { void load() }, [load])
 
-  useDebouncedSearch(searchInput, value => setSearch(value.toLowerCase()))
+  useDebouncedSearch(searchInput, value => {
+    if (value.trim() === (searchParams.get('q') ?? '').trim()) return
+    updateParams(params => { if (value.trim()) params.set('q', value.trim()); else params.delete('q'); params.delete('page') })
+  })
 
-  // The course list API has no search/status/CEFR params yet, so these filters apply to the loaded page.
-  const visibleCourses = useMemo(() => courses.filter(course => {
+  // The course list API has no filter params yet: every filter applies here, then the result is paged here.
+  const filteredCourses = useMemo(() => courses.filter(course => {
     if (search && !`${course.name} ${course.description ?? ''} ${course.teacher?.fullName ?? ''}`.toLowerCase().includes(search)) return false
-    if (status === 'active' && !course.isActive) return false
-    if (status === 'inactive' && course.isActive) return false
-    if (cefrFilter !== 'all' && course.cefrTarget !== cefrFilter) return false
-    return true
-  }), [cefrFilter, courses, search, status])
+    return matchesFilters(course, filters)
+  }), [courses, filters, search])
+
+  const total = filteredCourses.length
+  const totalPages = Math.ceil(total / size)
+  const visibleCourses = filteredCourses.slice(page * size, page * size + size)
 
   const stats = useMemo(() => {
-    const active = courses.filter(course => course.isActive).length
-    const teacherIds = new Set(courses.map(course => course.teacher?.id).filter((id): id is number => id !== undefined))
-    return { active, inactive: courses.length - active, teachers: teacherIds.size }
-  }, [courses])
+    const active = filteredCourses.filter(course => course.isActive).length
+    const teacherIds = new Set(filteredCourses.map(course => course.teacher?.id).filter((id): id is number => id !== undefined))
+    return { active, inactive: filteredCourses.length - active, teachers: teacherIds.size }
+  }, [filteredCourses])
 
-  const replaceCourse = (updated: Course) => {
-    setCourses(current => current.map(item => (item.id === updated.id ? updated : item)))
+  const resetFilters = () => {
+    setSearchInput('')
+    setSearchParams(new URLSearchParams(), { replace: true })
   }
 
-  const openDetail = (course: Course) => navigate(`/courses/${course.id}`, { state: { course } })
-  const onSaved = (saved: Course, created: boolean) => {
-    setFormTarget(undefined)
-    setNotice(created ? `Đã tạo khóa học "${saved.name}".` : `Đã lưu thay đổi cho "${saved.name}".`)
-    if (created) void load()
-    else replaceCourse(saved)
-  }
+  const openDetail = (course: Course) => navigate(`/courses/${course.id}/overview`, { state: { course } })
 
-  const confirmToggle = async () => {
-    if (!toggling) return
-    setIsToggling(true)
-    try {
-      const updated = await courseService.setActive(toggling.id, !toggling.isActive)
-      replaceCourse({ ...toggling, ...updated, isActive: !toggling.isActive })
-      setNotice(toggling.isActive ? `Đã tạm ngưng khóa học "${toggling.name}".` : `Đã mở lại khóa học "${toggling.name}".`)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể đổi trạng thái khóa học.')
-    } finally {
-      setIsToggling(false)
-      setToggling(null)
-    }
-  }
-
-  const confirmDelete = async () => {
-    if (!deleting) return
-    setIsDeleting(true)
-    try {
-      await courseService.remove(deleting.id)
-      setNotice(`Đã xóa khóa học "${deleting.name}".`)
-      if (courses.length === 1 && page > 0) setPage(page - 1)
-      else await load()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể xóa khóa học.')
-    } finally {
-      setIsDeleting(false)
-      setDeleting(null)
-    }
-  }
-
-  const filtersActive = Boolean(search) || status !== 'all' || cefrFilter !== 'all'
+  const filterCount = countFilters(filters, canManage)
+  const filtersActive = Boolean(search) || filterCount > 0
 
   return (
     <div className="sm-page">
@@ -141,42 +117,60 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
       <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
       <div className="sm-kpi-grid">
-        <KpiCard icon={<GraduationCap size={18} />} label={canManage ? 'Tổng khóa học' : 'Khóa học phụ trách'} value={String(total)} sub={canManage ? 'Toàn hệ thống' : 'Được phân công cho bạn'} />
-        <KpiCard icon={<Unlock size={18} />} label="Đang mở" value={String(stats.active)} sub="Trong danh sách đang hiển thị" />
-        <KpiCard icon={<Lock size={18} />} label="Tạm ngưng" value={String(stats.inactive)} sub="Trong danh sách đang hiển thị" />
-        <KpiCard icon={<User size={18} />} label="Giáo viên phụ trách" value={String(stats.teachers)} sub="Trong danh sách đang hiển thị" />
+        <KpiCard icon={<GraduationCap size={18} />} label={canManage ? 'Tổng khóa học' : 'Khóa học phụ trách'} value={String(total)} sub={filtersActive ? 'Theo bộ lọc' : canManage ? 'Toàn hệ thống' : 'Được phân công cho bạn'} />
+        <KpiCard icon={<Unlock size={18} />} label="Đang mở" value={String(stats.active)} sub={filtersActive ? 'Theo bộ lọc' : 'Tất cả khóa học'} />
+        <KpiCard icon={<Lock size={18} />} label="Tạm ngưng" value={String(stats.inactive)} sub={filtersActive ? 'Theo bộ lọc' : 'Tất cả khóa học'} />
+        <KpiCard icon={<User size={18} />} label="Giáo viên phụ trách" value={String(stats.teachers)} sub={filtersActive ? 'Theo bộ lọc' : 'Tất cả khóa học'} />
       </div>
 
       <section className="sm-card sm-list-card">
-        <div className="sm-list-toolbar">
-          <div className="sm-toolbar-filters">
-            <label className="sm-search-wrap">
-              <Search size={15} />
-              <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Tìm tên khóa, mô tả, giáo viên..." aria-label="Tìm kiếm khóa học" />
-            </label>
-            <select className="cm-select" value={status} aria-label="Lọc theo trạng thái" onChange={event => setStatus(event.target.value as StatusFilter)}>
-              <option value="all">Tất cả trạng thái</option>
-              <option value="active">Đang mở</option>
-              <option value="inactive">Tạm ngưng</option>
-            </select>
-            <select className="cm-select" value={cefrFilter} aria-label="Lọc theo trình độ" onChange={event => setCefrFilter(event.target.value as CefrFilter)}>
-              <option value="all">Tất cả trình độ</option>
-              {CEFR_LEVELS.map(level => <option key={level.value} value={level.value}>CEFR {level.value}</option>)}
-            </select>
-            {canManage && (
-              <select className="cm-select" value={teacherFilter} aria-label="Lọc theo giáo viên" onChange={event => { setPage(0); setTeacherFilter(event.target.value === 'all' ? 'all' : Number(event.target.value)) }}>
-                <option value="all">Tất cả giáo viên</option>
-                {teachers.map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.fullName}</option>)}
-              </select>
-            )}
-          </div>
-          <div className="sm-list-actions">
-            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới danh sách khóa học" disabled={loading} onClick={() => void load()}>
+        <div className="cm-toolbar-top">
+          <label className="cm-search-wrap">
+            <Search size={15} />
+            <input
+              value={searchInput}
+              onChange={event => setSearchInput(event.target.value)}
+              placeholder="Tìm theo tên khóa học..."
+              aria-label="Tìm kiếm khóa học"
+            />
+          </label>
+          <div className="cm-toolbar-actions">
+            {filtersActive && <button type="button" className="cm-reset-btn" onClick={resetFilters}>Xóa bộ lọc</button>}
+            <Button
+              variant="outline"
+              size="icon"
+              title="Bộ lọc nâng cao"
+              aria-label="Bộ lọc nâng cao"
+              aria-pressed={filterOpen}
+              className={`cm-filter-toggle${filterOpen ? ' cm-filter-toggle--open' : ''}`}
+              onClick={() => setFilterOpen(open => !open)}
+            >
+              <Filter size={16} />
+              {filterCount > 0 && <span className="cm-filter-count">{filterCount}</span>}
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              title="Làm mới"
+              aria-label="Làm mới danh sách khóa học"
+              disabled={loading}
+              onClick={() => void load()}
+            >
               <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
             </Button>
-            {canManage && <Button variant="primary" icon={<Plus size={16} />} onClick={() => setFormTarget(null)}>Thêm khóa học</Button>}
+            {canManage && (
+              <Button
+                variant="primary"
+                icon={<Plus size={16} />}
+                onClick={() => setCreating(true)}
+              >
+                Thêm khóa học
+              </Button>
+            )}
           </div>
         </div>
+
+        {filterOpen && <CourseFilterPanel value={filters} teachers={canManage ? teachers : undefined} onApply={applyFilters} />}
 
         <ScrollArea direction="horizontal" className="sm-table-wrap">
           <table className="sm-table sm-student-table">
@@ -202,31 +196,30 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
                   <span>{filtersActive ? 'Thử đổi từ khóa hoặc bộ lọc.' : canManage ? 'Bấm "Thêm khóa học" để tạo lớp học đầu tiên.' : 'Bạn chưa được phân công phụ trách khóa học nào.'}</span>
                 </div></td></tr>
               ) : visibleCourses.map(course => (
-                <CourseTableRow key={course.id} course={course} canManage={canManage} onView={openDetail} onEdit={setFormTarget} onToggleActive={setToggling} onDelete={setDeleting} />
+                <CourseTableRow key={course.id} course={course} onView={openDetail} />
               ))}
             </tbody>
           </table>
         </ScrollArea>
 
         {total > 0 && (
-          <Pagination page={page} totalPages={totalPages} totalElements={total} itemName="khóa học" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+          <Pagination page={page} totalPages={totalPages} totalElements={total} itemName="khóa học" loading={loading} size={size} onPageChange={setPage} onSizeChange={setSize} />
         )}
       </section>
 
-      {formTarget !== undefined && (
-        <CourseFormModal course={formTarget} teachers={teachers} onClose={() => setFormTarget(undefined)} onSaved={onSaved} />
+      {canManage && creating && (
+        <CourseFormModal
+          course={null}
+          teachers={teachers}
+          onClose={() => setCreating(false)}
+          onSaved={saved => {
+            setCreating(false)
+            setNotice(`Đã tạo khóa học "${saved.name}".`)
+            void load()
+          }}
+        />
       )}
 
-      <CourseToggleDialog course={toggling} busy={isToggling} onConfirm={() => void confirmToggle()} onCancel={() => { if (!isToggling) setToggling(null) }} />
-
-      <ConfirmDeleteModal
-        isOpen={deleting !== null}
-        title="Xóa khóa học"
-        itemName={deleting ? `khóa học "${deleting.name}"` : ''}
-        isDeleting={isDeleting}
-        onConfirm={() => void confirmDelete()}
-        onCancel={() => { if (!isDeleting) setDeleting(null) }}
-      />
     </div>
   )
 }

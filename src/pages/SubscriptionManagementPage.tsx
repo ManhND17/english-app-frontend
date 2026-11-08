@@ -1,10 +1,18 @@
-import { FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
-import { CalendarClock, Check, CreditCard, Crown, Gem, Gift, Pencil, RefreshCw, Search, Users, X } from 'lucide-react'
+import { FormEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { CalendarClock, Check, CreditCard, Crown, Gem, Gift, Pencil, RefreshCw, Search, Sparkles, Users, X } from 'lucide-react'
 import Button from '../components/common/Button'
 import KpiCard from '../components/common/KpiCard'
 import Pagination from '../components/common/Pagination'
 import ScrollArea from '../components/common/ScrollArea'
 import MessageComponent from '../components/MessageComponent'
+import PeriodPicker, { usePeriod } from '../components/dashboard/PeriodPicker'
+import SubscriptionPeriodStats from '../components/dashboard/SubscriptionPeriodStats'
+import { subscriptionDay } from '../components/dashboard/PeriodWidgets'
+import { PERIOD_FETCH_LIMIT } from '../services/adminPeriodData'
+import { inRange } from '../utils/dateRange'
+import '../styles/charts.css'
+import '../styles/admin-dashboard.css'
 import { coursePlanLabel, formatPlanPrice } from '../components/courses/courseDisplay'
 import { toast } from '../lib/toast'
 import { adminService } from '../services/adminService'
@@ -98,42 +106,57 @@ export default function SubscriptionManagementPage() {
 
 /** Learners' subscriptions, newest first, with filters; grant a plan, end a running one. */
 function SubscriptionList({ plans, onChanged }: { plans: SubscriptionPlan[]; onChanged: () => void }) {
-  const [items, setItems] = useState<AdminSubscription[]>([])
+  const navigate = useNavigate()
+  // Tạm lọc thời gian trên giao diện: tải tối đa PERIOD_FETCH_LIMIT lượt (theo từ khóa, gói, trạng thái), lọc theo
+  // ngày bắt đầu gói rồi phân trang tại chỗ. Khi BE có tham số from/to thì trả lại phân trang phía server.
+  const [all, setAll] = useState<AdminSubscription[]>([])
+  const [truncated, setTruncated] = useState(false)
+  const period = usePeriod('all')
   const [keyword, setKeyword] = useState('')
   const [search, setSearch] = useState('')
   const [plan, setPlan] = useState<PlanName | ''>('')
   const [state, setState] = useState<SubscriptionState | ''>('')
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
-  const [totalPages, setTotalPages] = useState(0)
-  const [totalElements, setTotalElements] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [granting, setGranting] = useState(false)
   const [cancelling, setCancelling] = useState<AdminSubscription | null>(null)
+  const [lastGranted, setLastGranted] = useState<AdminSubscription | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
-      const result = await adminSubscriptionService.list({ keyword: search, plan, state, page, size })
-      setItems(result.content || [])
-      setTotalPages(result.totalPages)
-      setTotalElements(result.totalElements)
+      const result = await adminSubscriptionService.list({ keyword: search, plan, state, page: 0, size: PERIOD_FETCH_LIMIT })
+      setAll(result.content || [])
+      setTruncated(result.totalElements > (result.content?.length ?? 0))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không tải được danh sách đăng ký.')
     } finally {
       setLoading(false)
     }
-  }, [search, plan, state, page, size])
+  }, [search, plan, state])
 
   useEffect(() => { void load() }, [load])
+
+  const { range, granularity } = period.selection
+  const filtered = useMemo(() => (range ? all.filter(s => inRange(subscriptionDay(s), range)) : all), [all, range])
+  const totalElements = filtered.length
+  const totalPages = Math.ceil(totalElements / size)
+  const items = filtered.slice(page * size, page * size + size)
+  useEffect(() => { setPage(0) }, [range?.from, range?.to])
 
   const refresh = () => { void load(); onChanged() }
 
   return (
     <>
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
+      <div className="ps-sub-filter">
+        <PeriodPicker period={period} allowAll />
+        {truncated && <span className="cm-muted">Đang lọc trên {PERIOD_FETCH_LIMIT} lượt mới nhất.</span>}
+      </div>
+      <SubscriptionPeriodStats all={all} range={range} granularity={granularity} />
       <div className="sm-list-toolbar">
         <form className="sm-toolbar-filters" onSubmit={event => { event.preventDefault(); setSearch(keyword); setPage(0) }}>
           <label className="sb-search">
@@ -162,6 +185,33 @@ function SubscriptionList({ plans, onChanged }: { plans: SubscriptionPlan[]; onC
           <Button variant="primary" icon={<Gift size={16} />} onClick={() => setGranting(true)}>Cấp gói</Button>
         </div>
       </div>
+
+      {lastGranted && (
+        <div className="sb-grant-banner" role="status">
+          <Sparkles size={16} aria-hidden="true" />
+          <span>
+            Đã cấp gói <strong>{coursePlanLabel(lastGranted.plan)}</strong> cho{' '}
+            <strong>{lastGranted.user.fullName}</strong>.
+          </span>
+          <div className="sb-grant-banner-actions">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => navigate(`/enrollment-requests?tab=suggestions&studentId=${lastGranted.user.id}`)}
+            >
+              Xem lớp gợi ý
+            </Button>
+            <button
+              type="button"
+              className="sm-banner-close"
+              aria-label="Đóng gợi ý"
+              onClick={() => setLastGranted(null)}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      )}
 
       <ScrollArea direction="horizontal" className="sm-table-wrap">
         <table className="sm-table sm-student-table sb-table">
@@ -213,6 +263,7 @@ function SubscriptionList({ plans, onChanged }: { plans: SubscriptionPlan[]; onC
         <GrantModal plans={plans} onClose={() => setGranting(false)}
           onGranted={granted => {
             setGranting(false)
+            setLastGranted(granted)
             toast.success(`Đã cấp gói ${coursePlanLabel(granted.plan)} cho ${granted.user.fullName} đến ${formatDate(granted.endDate)}.`)
             refresh()
           }} />

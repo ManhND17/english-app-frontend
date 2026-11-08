@@ -12,6 +12,7 @@ import type { Topic, TopicPayload } from '../types'
 import { optimizedImageUrl } from '../utils/image'
 import ScrollArea from '../components/common/ScrollArea'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
+import { ContentScopeBadge } from '../components/common/ContentScopeField'
 
 export interface TopicManagementPageProps {
   canManage: boolean
@@ -19,7 +20,7 @@ export interface TopicManagementPageProps {
 
 type StatusFilter = 'all' | 'active' | 'inactive'
 type FormErrors = Partial<Record<'nameEn' | 'nameVi', string>>
-const emptyForm: TopicPayload = { nameEn: '', nameVi: '', iconUrl: '', isActive: true }
+const emptyForm: TopicPayload = { nameEn: '', nameVi: '', iconUrl: '', isActive: true, contentScope: 'SYSTEM' }
 
 function TopicManagementPage({ canManage }: TopicManagementPageProps) {
   const [topics, setTopics] = useState<Topic[]>([])
@@ -89,6 +90,7 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
       nameVi: topic.nameVi,
       iconUrl: topic.iconUrl ?? '',
       isActive: topic.isActive,
+      contentScope: topic.contentScope ?? 'SYSTEM',
     })
     setFormErrors({})
     setCurrentView('detail')
@@ -132,6 +134,7 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
           nameVi: updated.nameVi,
           iconUrl: updated.iconUrl ?? '',
           isActive: updated.isActive,
+          contentScope: updated.contentScope ?? 'SYSTEM',
         })
         await load()
       } else {
@@ -143,6 +146,7 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
           nameVi: created.nameVi,
           iconUrl: created.iconUrl ?? '',
           isActive: created.isActive,
+          contentScope: created.contentScope ?? 'SYSTEM',
         })
         await load()
       }
@@ -337,6 +341,7 @@ function TopicRow({ topic, canManage, onView, onToggle, onDelete }: TopicRowProp
         <span className={`sm-status ${topic.isActive ? 'sm-status--active' : 'sm-status--inactive'}`}>
           <i aria-hidden="true" />{topic.isActive ? 'Đang hoạt động' : 'Tạm ngưng'}
         </span>
+        <ContentScopeBadge scope={topic.contentScope} />
       </td>
       <td>
         <div className="sm-actions-wrap">

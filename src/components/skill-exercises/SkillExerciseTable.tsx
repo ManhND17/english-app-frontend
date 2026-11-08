@@ -2,6 +2,7 @@ import { Archive, BookOpen, Edit3, Eye, Headphones, Send, Trash2 } from 'lucide-
 import Button from '../common/Button'
 import type { SkillExerciseSummary } from '../../skillExerciseTypes'
 import SkillExerciseStatusBadge, { originLabels, skillLabels } from './SkillExerciseStatusBadge'
+import { ContentScopeBadge } from '../common/ContentScopeField'
 
 interface Props {
   exercises: SkillExerciseSummary[]
@@ -82,7 +83,7 @@ export default function SkillExerciseTable({
               <tr key={exercise.id}>
                 <td>
                   <button type="button" className="se-title-link" onClick={() => onView(exercise)}>
-                    {exercise.title}
+                    {exercise.title}<ContentScopeBadge scope={exercise.contentScope} />
                   </button>
                   <div className="se-row-meta">
                     v{exercise.version} · {exercise.estimatedMinutes} phút · #{exercise.id}

@@ -5,6 +5,7 @@ import AreaTrendChart, { type AreaTrendDatum } from '../components/charts/AreaTr
 import DonutChart, { type DonutSegment } from '../components/charts/DonutChart'
 import AnimatedNumber from '../components/common/AnimatedNumber'
 import EmptyIllustration from '../components/common/EmptyIllustration'
+import PeriodStatsPanel from '../components/dashboard/PeriodStatsPanel'
 import MessageComponent from '../components/MessageComponent'
 import { CEFR_ORDER, loadAdminDashboard, type AdminDashboardData, type SystemEventType, type SystemFeedEvent } from '../services/adminDashboardService'
 import { formatNumber } from '../utils/format'
@@ -181,13 +182,16 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
           sub={ready ? `${formatNumber(data.users.students)} học viên · ${formatNumber(data.users.teachers)} giáo viên` : 'Đang tải…'} onClick={() => go('users')} />
         <Kpi label="Khóa học đang mở" value={ready ? `${formatNumber(data.courses.active)} / ${formatNumber(data.courses.total)}` : '…'}
           sub={ready ? `${data.courses.byPhase.running} đang dạy · ${data.courses.assignedRate}% có giáo viên` : 'Đang tải…'} onClick={() => go('courses')} />
-        <Kpi dark label="Doanh thu thuê bao" value={ready ? <AnimatedNumber value={data.subscriptions.estimatedActiveRevenue} suffix=" đ" /> : '…'}
-          sub={ready ? `${formatNumber(data.subscriptions.activePaidLearners)} học viên trả phí · +${data.subscriptions.startedThisMonth} tháng này` : 'Đang tải…'} onClick={() => go('subscriptions')} />
+        <Kpi dark label="Giá trị gói đang hiệu lực" value={ready ? <AnimatedNumber value={data.subscriptions.estimatedActiveRevenue} suffix=" đ" /> : '…'}
+          sub={ready ? `Hiện tại · ${formatNumber(data.subscriptions.activePaidLearners)} học viên trả phí (không theo khoảng thời gian)` : 'Đang tải…'} onClick={() => go('subscriptions')} />
         <Kpi label="Học liệu" value={ready ? <AnimatedNumber value={contentTotal} /> : '…'}
           sub={ready ? `${formatNumber(data.content.vocabularyTotal)} từ · ${formatNumber(data.content.questionsActive)} câu hỏi · ${readinessAverage}% sẵn sàng` : 'Đang tải…'} onClick={() => go('vocabularies')} />
       </div>
 
       <div className="ov-grid">
+        {/* ── Figures of the period the admin picks ── */}
+        <PeriodStatsPanel />
+
         {/* ── New users ── */}
         <section className="ov-panel ov-span-7">
           <PanelHead title="Tăng trưởng người dùng mới" note={ready ? `${formatNumber(signups.total)} tài khoản mới trong 14 ngày` : undefined} />

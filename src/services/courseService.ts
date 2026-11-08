@@ -32,8 +32,11 @@ export const courseService = {
     return api<PageResponse<Course>>(`/teacher/courses?page=${page}&size=${size}`)
   },
 
-  // Chi tiết một khóa học (giáo viên phụ trách hoặc ADMIN)
+  // Chi tiết một khóa học cho giáo viên phụ trách
   getById: (id: number) => api<Course>(`/teacher/courses/${id}`),
+
+  // Chi tiết một khóa học cho ADMIN
+  getForAdmin: (id: number) => api<Course>(`/admin/courses/${id}`),
 
   // Tạo khóa học mới (ADMIN)
   create: (payload: CoursePayload) =>

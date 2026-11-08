@@ -5,6 +5,7 @@ import Button from '../common/Button'
 import TopicVocabularyList from './TopicVocabularyList'
 import type { Topic, TopicPayload } from '../../types'
 import { optimizedImageUrl } from '../../utils/image'
+import ContentScopeField from '../common/ContentScopeField'
 
 export interface TopicDetailViewProps {
   topic: Topic | null
@@ -187,6 +188,11 @@ export default function TopicDetailView({
                   </div>
                 )}
               </div>
+
+              {canManage && (
+                <ContentScopeField className="tm-field" value={form.contentScope ?? 'SYSTEM'} disabled={saving}
+                  onChange={scope => update('contentScope', scope)} />
+              )}
 
               <div className="tm-form-tip">
                 <Info size={16} className="tm-tip-icon" />

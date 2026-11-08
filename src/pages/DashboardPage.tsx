@@ -1,27 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, CheckCircle2, ChevronDown, CircleHelp, CreditCard, FileCheck, FileText, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, User, UserCircle, Users, Volume2, NotebookTabs } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, FileCheck, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
 import AnnouncementManagementPage from './AnnouncementManagementPage'
-import AssignmentManagementPage from './AssignmentManagementPage'
+import CourseCreatePage from './CourseCreatePage'
 import CourseDetailPage from './CourseDetailPage'
 import CourseManagementPage from './CourseManagementPage'
+import EnrollmentRequestsPage from './EnrollmentRequestsPage'
 import IpaManagementPage from './IpaManagementPage'
 import MaterialDetailPage from './MaterialDetailPage'
 import NotificationCenterPage from './NotificationCenterPage'
 import PlacementQuestionManagementPage from './PlacementQuestionManagementPage'
 import ProfilePage from './ProfilePage'
-import ResourceManagementPage from './ResourceManagementPage'
 import SkillExerciseManagementPage from './SkillExerciseManagementPage'
 import SpeakingScenarioManagementPage from './SpeakingScenarioManagementPage'
 import StudentDetailPage from './StudentDetailPage'
-import StudentManagementPage from './StudentManagementPage'
 import SubmissionGradingPage from './SubmissionGradingPage'
 import SubscriptionManagementPage from './SubscriptionManagementPage'
 import TeacherOverviewPage from './TeacherOverviewPage'
-import LearningLogPage from './LearningLogPage'
 import TopicManagementPage from './TopicManagementPage'
 import UserManagementPage from './UserManagementPage'
 import VocabularyManagementPage from './VocabularyManagementPage'
@@ -76,9 +74,9 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
     {
       title: 'ĐÀO TẠO & KHÓA HỌC',
       items: [
-        { key: 'courses', label: 'Quản lý khóa học', icon: <GraduationCap size={15} />, apiPath: '/api/v1/admin/courses' },
-        { key: 'students', label: 'Quản lý học viên', icon: <Users size={15} />, apiPath: '/api/v1/teacher/courses/{id}/students' },
-        { key: 'resources', label: 'Quản lý tài liệu & lộ trình', icon: <FileText size={15} />, apiPath: '/api/v1/courses/{id}/materials' },
+        // Học viên, lộ trình và tài liệu của một lớp nằm trong trang chi tiết khóa học.
+        { key: 'courses', label: 'Khóa học', icon: <GraduationCap size={15} />, apiPath: '/api/v1/admin/courses' },
+        { key: 'enrollment-requests', label: 'Xét duyệt vào lớp', icon: <ClipboardCheck size={15} />, apiPath: '/api/v1/admin/enrollment-requests' },
       ],
     },
     {
@@ -112,17 +110,14 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
     {
       title: 'LỚP HỌC CỦA TÔI',
       items: [
-        { key: 'my_courses', label: 'Khóa học phụ trách', icon: <GraduationCap size={15} />, apiPath: '/api/v1/teacher/courses' },
-        { key: 'students', label: 'Danh sách học viên', icon: <Users size={15} />, apiPath: '/api/v1/teacher/courses/{id}/students' },
-        { key: 'learning-log', label: 'Nhật ký học tập', icon: <NotebookTabs size={15} />, apiPath: '/api/v1/teacher/students/learning-log' },
-        { key: 'resources', label: 'Tài liệu & lộ trình', icon: <FileText size={15} />, apiPath: '/api/v1/courses/{id}/materials' },
+        // Học viên, lộ trình, tài liệu, bài tập, chấm điểm và nhật ký của một lớp nằm trong trang chi tiết khóa học.
+        { key: 'my_courses', label: 'Khóa học của tôi', icon: <GraduationCap size={15} />, apiPath: '/api/v1/teacher/courses' },
+        { key: 'submissions', label: 'Chấm điểm', icon: <FileCheck size={15} />, apiPath: '/api/v1/teacher/courses/{id}/assignments' },
       ],
     },
     {
-      title: 'BÀI TẬP & CHẤM ĐIỂM',
+      title: 'HỌC LIỆU & THÔNG BÁO',
       items: [
-        { key: 'assignments', label: 'Giao bài tập', icon: <CheckCircle2 size={15} />, apiPath: '/api/v1/teacher/courses/{id}/assignments' },
-        { key: 'submissions', label: 'Chấm điểm bài nộp', icon: <FileCheck size={15} />, apiPath: '/api/v1/teacher/courses/{id}/assignments' },
         { key: 'skill-exercises', label: 'Bài luyện kỹ năng', icon: <BookOpen size={15} />, apiPath: '/api/v1/admin/skill-exercises' },
         { key: 'announcements', label: 'Thông báo & nhắc nhở', icon: <Megaphone size={15} />, apiPath: '/api/v1/notifications/announcements' },
       ],
@@ -145,8 +140,9 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
   const navGroups = role === 'ADMIN' ? adminNavGroups : teacherNavGroups
   const allItems = navGroups.flatMap(group => group.items)
-  const courseRouteMatch = location.pathname.match(/^\/courses\/(\d+)\/?$/)
-  const courseRoute = courseRouteMatch ? { id: Number(courseRouteMatch[1]) } : null
+  const courseNewRoute = role === 'ADMIN' && /^\/courses\/new\/?$/.test(location.pathname)
+  const courseRouteMatch = location.pathname.match(/^\/courses\/(\d+)(?:\/([a-z-]+))?\/?$/)
+  const courseRoute = courseRouteMatch ? { id: Number(courseRouteMatch[1]), tab: courseRouteMatch[2] } : null
   const studentRouteMatch = location.pathname.match(/^\/students\/(\d+)\/(\d+)\/?$/)
   const studentRoute = studentRouteMatch ? { courseId: Number(studentRouteMatch[1]), studentId: Number(studentRouteMatch[2]) } : null
   const learnerRouteMatch = role === 'ADMIN' ? location.pathname.match(/^\/users\/(\d+)\/learning\/?$/) : null
@@ -154,14 +150,13 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
   const materialRouteMatch = location.pathname.match(/^\/resources\/(\d+)\/materials\/(\d+)\/?$/)
   const materialRoute = materialRouteMatch ? { courseId: Number(materialRouteMatch[1]), materialId: Number(materialRouteMatch[2]) } : null
   const requestedPage = location.pathname.replace(/^\/+|\/+$/g, '') || 'dashboard'
-  const active = materialRoute
-    ? 'resources'
-    : studentRoute
-    ? 'students'
+  const coursesKey = role === 'TEACHER' ? 'my_courses' : 'courses'
+  const active = materialRoute || studentRoute
+    ? coursesKey
     : learnerRoute
       ? 'users'
-      : courseRoute
-        ? (role === 'TEACHER' ? 'my_courses' : 'courses')
+      : courseRoute || courseNewRoute
+        ? coursesKey
         : (role === 'TEACHER' && requestedPage === 'courses'
             ? 'my_courses'
             : allItems.some(item => item.key === requestedPage) || requestedPage === 'profile' || requestedPage === 'notifications'
@@ -169,6 +164,18 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
               : 'dashboard')
 
   const setActive = (page: string) => navigate(`/${page}`)
+
+  // Old per-page links (/students?courseId=…, /resources?courseId=…&tab=…, /assignments?courseId=…) now open the
+  // matching tab of the course page; without a course they open the course list.
+  useEffect(() => {
+    const legacyTab: Record<string, string> = { students: 'students', resources: 'syllabus', assignments: 'assignments', 'learning-log': 'activity' }
+    const tab = legacyTab[requestedPage]
+    if (!tab) return
+    const params = new URLSearchParams(location.search)
+    const courseId = Number(params.get('courseId'))
+    const resolved = requestedPage === 'resources' && params.get('tab') === 'materials' ? 'materials' : tab
+    navigate(courseId ? `/courses/${courseId}/${resolved}` : `/${role === 'TEACHER' ? 'my_courses' : 'courses'}`, { replace: true })
+  }, [location.search, navigate, requestedPage, role])
 
   const toggleGroup = (title: string) => setCollapsedGroups(current => {
     const next = current.includes(title) ? current.filter(item => item !== title) : [...current, title]
@@ -313,13 +320,15 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
         <div className="admin-body">
           {materialRoute ? (
-            <MaterialDetailPage key={location.pathname} courseId={materialRoute.courseId} materialId={materialRoute.materialId} />
+            <MaterialDetailPage key={location.pathname} courseId={materialRoute.courseId} materialId={materialRoute.materialId} role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : studentRoute ? (
             <StudentDetailPage key={location.pathname} courseId={studentRoute.courseId} studentId={studentRoute.studentId} role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : learnerRoute ? (
             <StudentDetailPage key={location.pathname} studentId={learnerRoute.studentId} role="ADMIN" />
+          ) : courseNewRoute ? (
+            <CourseCreatePage />
           ) : courseRoute ? (
-            <CourseDetailPage key={location.pathname} courseId={courseRoute.id} />
+            <CourseDetailPage key={courseRoute.id} courseId={courseRoute.id} tab={courseRoute.tab} role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'dashboard' ? (
             role === 'TEACHER' ? <TeacherOverviewPage /> : <AdminOverviewPage onNavigate={setActive} />
           ) : active === 'topics' ? (
@@ -336,16 +345,10 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <IpaManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'courses' || active === 'my_courses' ? (
             <CourseManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
-          ) : active === 'students' ? (
-            <StudentManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
-          ) : active === 'resources' ? (
-            <ResourceManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
-          ) : active === 'assignments' && role === 'TEACHER' ? (
-            <AssignmentManagementPage />
+          ) : active === 'enrollment-requests' && role === 'ADMIN' ? (
+            <EnrollmentRequestsPage />
           ) : active === 'submissions' && role === 'TEACHER' ? (
             <SubmissionGradingPage />
-          ) : active === 'learning-log' && role === 'TEACHER' ? (
-            <LearningLogPage />
           ) : active === 'questions' ? (
             <PlacementQuestionManagementPage canManage={role === 'ADMIN'} onNavigate={setActive} />
           ) : active === 'subscriptions' && role === 'ADMIN' ? (

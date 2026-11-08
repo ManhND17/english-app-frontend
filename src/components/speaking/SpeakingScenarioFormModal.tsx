@@ -15,7 +15,8 @@ import {
   speakingService,
   validateScenarioForm,
 } from '../../services/speakingService'
-import type { CefrLevel, SpeakingScenario, SpeakingScenarioRequest, Topic } from '../../types'
+import type { CefrLevel, ContentScope, SpeakingScenario, SpeakingScenarioRequest, Topic } from '../../types'
+import ContentScopeField from '../common/ContentScopeField'
 
 export interface SpeakingScenarioFormModalProps {
   scenario: SpeakingScenario | null
@@ -40,6 +41,7 @@ interface FormState {
   aiSystemPrompt: string
   hints: string[]
   isActive: boolean
+  contentScope: ContentScope
 }
 
 function toForm(sc: SpeakingScenario | null): FormState {
@@ -62,6 +64,7 @@ function toForm(sc: SpeakingScenario | null): FormState {
     aiSystemPrompt: sc?.aiSystemPrompt ?? '',
     hints: defaultHints.slice(0, 5),
     isActive: sc?.isActive ?? true,
+    contentScope: sc?.contentScope ?? 'SYSTEM',
   }
 }
 
@@ -212,6 +215,7 @@ export const SpeakingScenarioFormModal: React.FC<SpeakingScenarioFormModalProps>
         cefrLevel: form.cefrLevel,
         topicId: form.topicId !== '' ? Number(form.topicId) : null,
         isActive: form.isActive,
+        contentScope: form.contentScope,
       }
 
       let saved: SpeakingScenario
@@ -526,6 +530,9 @@ export const SpeakingScenarioFormModal: React.FC<SpeakingScenarioFormModalProps>
               )}
               {errors.hints && <span className="cf-error">{errors.hints}</span>}
             </div>
+
+            <ContentScopeField className="cf-field cf-span-2" value={form.contentScope} disabled={saving}
+              onChange={scope => setField('contentScope', scope)} />
 
             <label className="cm-switch cf-switch cf-span-2">
               <input

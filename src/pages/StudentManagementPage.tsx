@@ -9,30 +9,35 @@ import MessageComponent from '../components/MessageComponent'
 import Pagination from '../components/common/Pagination'
 import AddStudentModal from '../components/students/AddStudentModal'
 import EditStudentStatusModal from '../components/students/EditStudentStatusModal'
+import EnrollmentRequestPanel from '../components/students/EnrollmentRequestPanel'
 import StudentTableRow from '../components/students/StudentTableRow'
 import { studentName, studentUserId } from '../components/students/studentDisplay'
 import { courseService } from '../services/courseService'
+import { enrollmentService } from '../services/enrollmentService'
 import type { Course, CourseStudentDetail, CourseStudentStatus, CourseStudentSummary } from '../types'
 import ScrollArea from '../components/common/ScrollArea'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
 export interface StudentManagementPageProps {
   role: 'ADMIN' | 'TEACHER'
+  /** Inside a course page: the course is fixed and the course picker is hidden. */
+  fixedCourseId?: number
 }
 
 type StatusFilter = 'ALL' | CourseStudentStatus
+type AdminStudentTab = 'students' | 'requests'
 
 const COLUMN_COUNT = 6
 
-export default function StudentManagementPage({ role }: StudentManagementPageProps) {
-  // Both the course's teacher and admins manage enrollments (enforced again by the backend).
-  const canManage = true
+export default function StudentManagementPage({ role, fixedCourseId }: StudentManagementPageProps) {
+  // Only admins change or remove an enrollment; the course's teacher reads the list (enforced again by the backend).
+  const canManage = role === 'ADMIN'
   // Only admins add students to a course.
   const canEnroll = role === 'ADMIN'
   const location = useLocation()
   const navigate = useNavigate()
   // Deep link from the course drawer: /students?courseId=12
-  const requestedCourseId = Number(new URLSearchParams(location.search).get('courseId')) || undefined
+  const requestedCourseId = fixedCourseId ?? (Number(new URLSearchParams(location.search).get('courseId')) || undefined)
 
   const [courses, setCourses] = useState<Course[]>([])
   const [courseId, setCourseId] = useState<number | ''>('')
@@ -55,6 +60,8 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
   const [deleting, setDeleting] = useState<CourseStudentDetail | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [adminTab, setAdminTab] = useState<AdminStudentTab>('students')
+  const [pendingCount, setPendingCount] = useState<number>(0)
 
   useEffect(() => {
     let mounted = true
@@ -107,6 +114,14 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
   }, [courseId])
   useEffect(() => { loadSummary() }, [loadSummary])
 
+  const loadPendingCount = useCallback(() => {
+    if (!canManage || !courseId) { setPendingCount(0); return }
+    enrollmentService.listForAdmin({ status: 'PENDING', courseId: Number(courseId), size: 1 })
+      .then(result => setPendingCount(result.totalElements || 0))
+      .catch(() => setPendingCount(0))
+  }, [canManage, courseId])
+  useEffect(() => { loadPendingCount() }, [loadPendingCount])
+
   const confirmDelete = async () => {
     if (!deleting) return
     setIsDeleting(true)
@@ -153,62 +168,101 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
       </div>
 
       <section className="sm-card sm-list-card">
-        <div className="sm-list-toolbar">
-          <div className="sm-toolbar-filters">
-            <CourseSelect courses={courses} value={courseId} disabled={loadingCourses} onChange={value => { setCourseId(value); setPage(0) }} />
-            <label className="sm-search-wrap">
-              <Search size={15} />
-              <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Tìm tên hoặc email học viên..." aria-label="Tìm kiếm học viên" />
-            </label>
-            <select className="cm-select" value={statusFilter} aria-label="Lọc theo trạng thái" onChange={event => { setStatusFilter(event.target.value as StatusFilter); setPage(0) }}>
-              <option value="ALL">Tất cả trạng thái</option>
-              <option value="ACTIVE">Đang học</option>
-              <option value="INACTIVE">Tạm ngưng</option>
-            </select>
+        {canManage && (
+          <div className="sm-subnav-bar">
+            <div className="sm-subnav-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === 'students'}
+                className={`sm-subnav-tab ${adminTab === 'students' ? 'active' : ''}`}
+                onClick={() => setAdminTab('students')}
+              >
+                <span>Danh sách học viên</span>
+                {summary != null && <span className="sm-subnav-badge">{summary.total}</span>}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === 'requests'}
+                className={`sm-subnav-tab ${adminTab === 'requests' ? 'active' : ''}`}
+                onClick={() => setAdminTab('requests')}
+              >
+                <span>Yêu cầu vào lớp</span>
+                <span className="sm-subnav-badge">{pendingCount}</span>
+              </button>
+            </div>
           </div>
-          <div className="sm-list-actions">
-            <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới danh sách học viên" disabled={loading || !courseId} onClick={() => void fetchStudents()}>
-              <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
-            </Button>
-            {canEnroll && (
-              <Button variant="primary" icon={<UserPlus size={16} />} disabled={loadingCourses || courses.length === 0} onClick={() => setAdding(true)}>
-                Thêm học viên
-              </Button>
+        )}
+
+        {canManage && adminTab === 'requests' ? (
+          <EnrollmentRequestPanel
+            courses={courses}
+            fixedCourseId={courseId ? Number(courseId) : undefined}
+            onApproved={() => { void fetchStudents(); loadSummary() }}
+            onMutated={loadPendingCount}
+            onPendingCountChange={setPendingCount}
+          />
+        ) : (
+          <>
+            <div className="sm-list-toolbar">
+              <div className="sm-toolbar-filters">
+                {!fixedCourseId && <CourseSelect courses={courses} value={courseId} disabled={loadingCourses} onChange={value => { setCourseId(value); setPage(0) }} />}
+                <label className="sm-search-wrap">
+                  <Search size={15} />
+                  <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Tìm tên hoặc email học viên..." aria-label="Tìm kiếm học viên" />
+                </label>
+                <select className="cm-select" value={statusFilter} aria-label="Lọc theo trạng thái" onChange={event => { setStatusFilter(event.target.value as StatusFilter); setPage(0) }}>
+                  <option value="ALL">Tất cả trạng thái</option>
+                  <option value="ACTIVE">Đang học</option>
+                  <option value="INACTIVE">Tạm ngưng</option>
+                </select>
+              </div>
+              <div className="sm-list-actions">
+                <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới danh sách học viên" disabled={loading || !courseId} onClick={() => void fetchStudents()}>
+                  <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
+                </Button>
+                {canEnroll && (
+                  <Button variant="primary" icon={<UserPlus size={16} />} disabled={loadingCourses || courses.length === 0} onClick={() => setAdding(true)}>
+                    Thêm học viên
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <ScrollArea direction="horizontal" className="sm-table-wrap">
+              <table className="sm-table sm-student-table">
+                <thead>
+                  <tr>
+                    <th>Học viên</th>
+                    <th>Ngày tham gia</th>
+                    <th>Bài tập</th>
+                    <th>Điểm TB</th>
+                    <th className="sm-col-status">Trạng thái</th>
+                    <th className="sm-col-actions">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading || loadingCourses ? Array.from({ length: 5 }, (_, index) => (
+                    <tr key={index} className="cm-skeleton-row">
+                      <td><span className="cm-sk cm-sk-teacher" /></td><td><span className="cm-sk cm-sk-date" /></td><td><span className="cm-sk cm-sk-text" /></td>
+                      <td><span className="cm-sk cm-sk-code" /></td><td><span className="cm-sk cm-sk-badge" /></td><td><span className="cm-sk cm-sk-actions" /></td>
+                    </tr>
+                  )) : noCourses ? (
+                    <tr><td colSpan={COLUMN_COUNT}><div className="sm-empty"><GraduationCap size={32} /><strong>Chưa có khóa học nào</strong><span>Cần có khóa học trước khi quản lý học viên.</span></div></td></tr>
+                  ) : students.length === 0 ? (
+                    <tr><td colSpan={COLUMN_COUNT}><div className="sm-empty"><Users size={32} /><strong>{search || statusFilter !== 'ALL' ? 'Không có học viên phù hợp' : 'Khóa học chưa có học viên'}</strong><span>{search || statusFilter !== 'ALL' ? 'Thử đổi từ khóa hoặc bộ lọc trạng thái.' : canEnroll ? 'Bấm "Thêm học viên" để ghi danh học viên vào khóa.' : 'Quản trị viên sẽ thêm học viên vào khóa.'}</span></div></td></tr>
+                  ) : students.map(item => (
+                    <StudentTableRow key={item.id} item={item} canManage={canManage} onView={openStudent} onEdit={setEditing} onDelete={setDeleting} />
+                  ))}
+                </tbody>
+              </table>
+            </ScrollArea>
+
+            {totalElements > 0 && (
+              <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="học viên" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
             )}
-          </div>
-        </div>
-
-        <ScrollArea direction="horizontal" className="sm-table-wrap">
-          <table className="sm-table sm-student-table">
-            <thead>
-              <tr>
-                <th>Học viên</th>
-                <th>Ngày tham gia</th>
-                <th>Bài tập</th>
-                <th>Điểm TB</th>
-                <th className="sm-col-status">Trạng thái</th>
-                <th className="sm-col-actions">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading || loadingCourses ? Array.from({ length: 5 }, (_, index) => (
-                <tr key={index} className="cm-skeleton-row">
-                  <td><span className="cm-sk cm-sk-teacher" /></td><td><span className="cm-sk cm-sk-date" /></td><td><span className="cm-sk cm-sk-text" /></td>
-                  <td><span className="cm-sk cm-sk-code" /></td><td><span className="cm-sk cm-sk-badge" /></td><td><span className="cm-sk cm-sk-actions" /></td>
-                </tr>
-              )) : noCourses ? (
-                <tr><td colSpan={COLUMN_COUNT}><div className="sm-empty"><GraduationCap size={32} /><strong>Chưa có khóa học nào</strong><span>Cần có khóa học trước khi quản lý học viên.</span></div></td></tr>
-              ) : students.length === 0 ? (
-                <tr><td colSpan={COLUMN_COUNT}><div className="sm-empty"><Users size={32} /><strong>{search || statusFilter !== 'ALL' ? 'Không có học viên phù hợp' : 'Khóa học chưa có học viên'}</strong><span>{search || statusFilter !== 'ALL' ? 'Thử đổi từ khóa hoặc bộ lọc trạng thái.' : canEnroll ? 'Bấm "Thêm học viên" để ghi danh học viên vào khóa.' : 'Quản trị viên sẽ thêm học viên vào khóa.'}</span></div></td></tr>
-              ) : students.map(item => (
-                <StudentTableRow key={item.id} item={item} canManage={canManage} onView={openStudent} onEdit={setEditing} onDelete={setDeleting} />
-              ))}
-            </tbody>
-          </table>
-        </ScrollArea>
-
-        {totalElements > 0 && (
-          <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="học viên" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+          </>
         )}
       </section>
 
@@ -220,7 +274,7 @@ export default function StudentManagementPage({ role }: StudentManagementPagePro
           onAdded={(targetCourseId, student) => {
             setAdding(false)
             setNotice(`Đã thêm ${student.fullName} vào khóa học.`)
-            if (targetCourseId === courseId) { void fetchStudents(); loadSummary() }
+            if (targetCourseId === courseId) { void fetchStudents(); loadSummary(); loadPendingCount() }
             else { setCourseId(targetCourseId); setPage(0) }
           }}
         />

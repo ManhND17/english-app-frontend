@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { canChangeItem } from '../lib/currentUser'
 import { BookOpen, CalendarDays, Download, Eye, FileText, HardDrive, Pencil, Plus, RefreshCw, Search, Trash2, UploadCloud } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
@@ -23,14 +24,27 @@ import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 type ResourceTab = 'syllabus' | 'materials'
 type DeleteTarget = { kind: ResourceTab; id: number; title: string } | null
 
-export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEACHER' }) {
+export interface ResourceManagementPageProps {
+  role: 'ADMIN' | 'TEACHER'
+  /** Inside a course page: the course is fixed, the course picker is hidden and the URL is left alone. */
+  fixedCourseId?: number
+  /** Inside a course page each kind has its own tab, so the inner Lộ trình/Tài liệu switch is hidden. */
+  fixedTab?: ResourceTab
+}
+
+export default function ResourceManagementPage({ role, fixedCourseId, fixedTab }: ResourceManagementPageProps) {
+  // Admins and the course's teacher add lessons and materials; a teacher changes only what they added
+  // (the backend checks the same rule).
+  const canEdit = true
+  const canChangeLesson = (item: SyllabusItem) => canChangeItem(role, item.createdById)
+  const canChangeMaterial = (material: TeachingMaterial) => canChangeItem(role, material.teacherId)
   const location = useLocation()
   const navigate = useNavigate()
   const query = useMemo(() => new URLSearchParams(location.search), [location.search])
 
-  const [tab, setTab] = useState<ResourceTab>(query.get('tab') === 'materials' ? 'materials' : 'syllabus')
+  const [tab, setTab] = useState<ResourceTab>(fixedTab ?? (query.get('tab') === 'materials' ? 'materials' : 'syllabus'))
   const [courses, setCourses] = useState<Course[]>([])
-  const [courseId, setCourseId] = useState<number | ''>(() => Number(query.get('courseId')) || '')
+  const [courseId, setCourseId] = useState<number | ''>(() => fixedCourseId ?? (Number(query.get('courseId')) || ''))
   const [materials, setMaterials] = useState<TeachingMaterial[]>([])
   const [syllabus, setSyllabus] = useState<SyllabusItem[]>([])
   const [topics, setTopics] = useState<Topic[]>([])
@@ -72,8 +86,8 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
   useDebouncedSearch(weekInput, value => { setWeek(value); setPage(0) })
 
   useEffect(() => {
-    if (courseId) navigate(`/resources?courseId=${courseId}&tab=${tab}`, { replace: true })
-  }, [courseId, navigate, tab])
+    if (courseId && !fixedCourseId) navigate(`/resources?courseId=${courseId}&tab=${tab}`, { replace: true })
+  }, [courseId, fixedCourseId, navigate, tab])
 
   const loadMaterials = useCallback(async () => {
     if (!courseId) return
@@ -178,11 +192,11 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
       <section className="sm-card sm-list-card">
         <div className="sm-list-toolbar">
           <div className="sm-toolbar-filters">
-            <CourseSelect courses={courses} value={courseId} onChange={value => { setCourseId(value); setWeekInput(''); setWeek(''); setPage(0) }} />
-            <div className="rs-tabs" role="tablist" aria-label="Loại học liệu">
+            {!fixedCourseId && <CourseSelect courses={courses} value={courseId} onChange={value => { setCourseId(value); setWeekInput(''); setWeek(''); setPage(0) }} />}
+            {!fixedTab && <div className="rs-tabs" role="tablist" aria-label="Loại học liệu">
               <button type="button" role="tab" aria-selected={isSyllabus} className={`rs-tab${isSyllabus ? ' rs-tab--active' : ''}`} onClick={() => switchTab('syllabus')}><BookOpen size={15} /> Lộ trình</button>
               <button type="button" role="tab" aria-selected={!isSyllabus} className={`rs-tab${!isSyllabus ? ' rs-tab--active' : ''}`} onClick={() => switchTab('materials')}><FileText size={15} /> Tài liệu</button>
-            </div>
+            </div>}
           </div>
         </div>
 
@@ -208,9 +222,9 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
             <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới" disabled={loading || !courseId} onClick={() => void loadAll()}>
               <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
             </Button>
-            {isSyllabus
+            {canEdit && (isSyllabus
               ? <Button variant="primary" icon={<Plus size={16} />} disabled={!courseId} onClick={() => setLessonForm(null)}>Thêm bài học</Button>
-              : <Button variant="primary" icon={<UploadCloud size={16} />} disabled={!courseId} onClick={() => setMaterialForm(null)}>Tải tài liệu lên</Button>}
+              : <Button variant="primary" icon={<UploadCloud size={16} />} disabled={!courseId} onClick={() => setMaterialForm(null)}>Tải tài liệu lên</Button>)}
           </div>
         </div>
 
@@ -247,8 +261,8 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
                       <td>
                         <div className="sm-actions-wrap">
                           <Button variant="ghost" size="icon" className="app-btn--sm" title="Xem chi tiết" aria-label="Xem chi tiết" onClick={() => setViewingLesson(item)}><Eye size={16} /></Button>
-                          <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa" aria-label="Chỉnh sửa" onClick={() => setLessonForm(item)}><Pencil size={15} /></Button>
-                          <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa" aria-label="Xóa" onClick={() => setDeleting({ kind: 'syllabus', id: item.id, title: item.title })}><Trash2 size={15} /></Button>
+                          {canChangeLesson(item) && <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa" aria-label="Chỉnh sửa" onClick={() => setLessonForm(item)}><Pencil size={15} /></Button>}
+                          {canChangeLesson(item) && <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa" aria-label="Xóa" onClick={() => setDeleting({ kind: 'syllabus', id: item.id, title: item.title })}><Trash2 size={15} /></Button>}
                         </div>
                       </td>
                     </tr>
@@ -271,8 +285,8 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
                     <div className="sm-actions-wrap">
                       <Button variant="ghost" size="icon" className="app-btn--sm" title="Xem" aria-label="Xem" onClick={() => openMaterial(material)}><Eye size={16} /></Button>
                       <Button variant="ghost" size="icon" className="app-btn--sm" title="Tải về" aria-label="Tải về" onClick={() => void download(material)}><Download size={15} /></Button>
-                      <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa" aria-label="Chỉnh sửa" onClick={() => setMaterialForm(material)}><Pencil size={15} /></Button>
-                      <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa" aria-label="Xóa" onClick={() => setDeleting({ kind: 'materials', id: material.id, title: material.title })}><Trash2 size={15} /></Button>
+                      {canChangeMaterial(material) && <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa" aria-label="Chỉnh sửa" onClick={() => setMaterialForm(material)}><Pencil size={15} /></Button>}
+                      {canChangeMaterial(material) && <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa" aria-label="Xóa" onClick={() => setDeleting({ kind: 'materials', id: material.id, title: material.title })}><Trash2 size={15} /></Button>}
                     </div>
                   </td>
                 </tr>
@@ -291,8 +305,8 @@ export default function ResourceManagementPage({ role }: { role: 'ADMIN' | 'TEAC
           item={viewingLesson}
           material={materialById(viewingLesson.materialId)}
           onClose={() => setViewingLesson(null)}
-          onEdit={item => { setViewingLesson(null); setLessonForm(item) }}
-          onDelete={item => { setViewingLesson(null); setDeleting({ kind: 'syllabus', id: item.id, title: item.title }) }}
+          onEdit={canChangeLesson(viewingLesson) ? item => { setViewingLesson(null); setLessonForm(item) } : undefined}
+          onDelete={canChangeLesson(viewingLesson) ? item => { setViewingLesson(null); setDeleting({ kind: 'syllabus', id: item.id, title: item.title }) } : undefined}
           onOpenMaterial={material => { setViewingLesson(null); openMaterial(material) }}
         />
       )}

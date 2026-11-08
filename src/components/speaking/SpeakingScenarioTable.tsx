@@ -10,6 +10,7 @@ import Button from '../common/Button'
 import Pagination from '../common/Pagination'
 import ScrollArea from '../common/ScrollArea'
 import type { CefrLevel, SpeakingScenario, Topic } from '../../types'
+import { ContentScopeBadge } from '../common/ContentScopeField'
 
 interface SpeakingScenarioTableProps {
   scenarios: SpeakingScenario[]
@@ -136,7 +137,7 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
                           {scenarioInitials(sc)}
                         </span>
                         <div className="sm-scenario-meta">
-                          <strong title={sc.titleVi}>{sc.titleVi}</strong>
+                          <strong title={sc.titleVi}>{sc.titleVi}<ContentScopeBadge scope={sc.contentScope} /></strong>
                           <span title={sc.titleEn || sc.contextDescription}>
                             #SCN-{sc.id} · {sc.titleEn || sc.contextDescription}
                           </span>

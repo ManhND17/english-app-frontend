@@ -1,19 +1,16 @@
-import { Eye, Lock, Pencil, Trash2, Unlock } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import Button from '../common/Button'
 import type { Course } from '../../types'
 import { formatDate } from '../../utils/format'
-import { courseInitials, coursePhase, coursePlanLabel, teacherInitials } from './courseDisplay'
+import { courseInitials, coursePhase, coursePlanLabel, courseStatusLabel, teacherInitials } from './courseDisplay'
 
 export interface CourseTableRowProps {
   course: Course
-  canManage: boolean
   onView: (course: Course) => void
-  onEdit: (course: Course) => void
-  onToggleActive: (course: Course) => void
-  onDelete: (course: Course) => void
 }
 
-export default function CourseTableRow({ course, canManage, onView, onEdit, onToggleActive, onDelete }: CourseTableRowProps) {
+/** One course of the list; editing, pausing and deleting happen on the course page (Tổng quan tab). */
+export default function CourseTableRow({ course, onView }: CourseTableRowProps) {
   const phase = coursePhase(course)
 
   return (
@@ -29,7 +26,8 @@ export default function CourseTableRow({ course, canManage, onView, onEdit, onTo
       </td>
       <td>
         {course.cefrTarget ? <span className="cm-level">{course.cefrTarget}</span> : <span className="cm-level cm-level--none">—</span>}
-        {' '}<span className="cm-level" title="Loại lớp">{coursePlanLabel(course.requiredPlan)}</span>
+        {' '}<span className={`cm-level cm-type cm-type--${course.requiredPlan === 'PRO_MAX' ? 'promax' : 'premium'}`} title="Loại lớp">{coursePlanLabel(course.requiredPlan)}</span>
+        {course.maxStudents != null && <small className="cm-capacity" title="Sĩ số tối đa">Tối đa {course.maxStudents} HV</small>}
       </td>
       <td>
         {course.teacher ? (
@@ -46,22 +44,14 @@ export default function CourseTableRow({ course, canManage, onView, onEdit, onTo
         </div>
       </td>
       <td>
-        <span className={`sm-status ${course.isActive ? 'sm-status--active' : 'sm-status--inactive'}`}>
-          <i aria-hidden="true" />{course.isActive ? 'Đang mở' : 'Tạm ngưng'}
-        </span>
+        <span className={`cm-course-status cm-course-status--${(course.status ?? 'DRAFT').toLowerCase()}`}>{courseStatusLabel(course.status)}</span>
+        {!course.isActive && (
+          <span className="sm-status sm-status--inactive"><i aria-hidden="true" />Tạm ngưng</span>
+        )}
       </td>
       <td>
         <div className="sm-actions-wrap">
-          <Button variant="ghost" size="icon" className="app-btn--sm" title="Xem chi tiết" aria-label="Xem chi tiết" onClick={() => onView(course)}><Eye size={16} /></Button>
-          {canManage && (
-            <>
-              <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa" aria-label="Chỉnh sửa" onClick={() => onEdit(course)}><Pencil size={15} /></Button>
-              <Button variant="ghost" size="icon" className="app-btn--sm" title={course.isActive ? 'Tạm ngưng khóa học' : 'Mở lại khóa học'} aria-label={course.isActive ? 'Tạm ngưng khóa học' : 'Mở lại khóa học'} onClick={() => onToggleActive(course)}>
-                {course.isActive ? <Lock size={15} /> : <Unlock size={15} />}
-              </Button>
-              <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa khóa học" aria-label="Xóa khóa học" onClick={() => onDelete(course)}><Trash2 size={15} /></Button>
-            </>
-          )}
+          <Button variant="ghost" size="sm" icon={<ChevronRight size={15} />} onClick={() => onView(course)}>Mở</Button>
         </div>
       </td>
     </tr>

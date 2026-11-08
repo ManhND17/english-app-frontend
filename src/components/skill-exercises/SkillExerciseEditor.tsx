@@ -17,6 +17,8 @@ import type {
 } from '../../skillExerciseTypes'
 import ExerciseValidationPanel from './ExerciseValidationPanel'
 import SkillExerciseStatusBadge, { skillLabels } from './SkillExerciseStatusBadge'
+import ContentScopeField from '../common/ContentScopeField'
+import type { ContentScope } from '../../types'
 
 interface Props {
   exercise?: SkillExerciseDetail | null
@@ -121,6 +123,7 @@ export default function SkillExerciseEditor({ exercise, topics, grammarPoints, o
   const [passage, setPassage] = useState(exercise?.passage ?? '')
   const [transcript, setTranscript] = useState(exercise?.transcript ?? '')
   const [estimatedMinutes, setEstimatedMinutes] = useState(exercise?.estimatedMinutes ?? 5)
+  const [contentScope, setContentScope] = useState<ContentScope>(exercise?.contentScope ?? 'SYSTEM')
   const [items, setItems] = useState<SkillExerciseItemPayload[]>(() => initialItems(exercise))
   const [saving, setSaving] = useState(false)
   const [audioBusy, setAudioBusy] = useState(false)
@@ -215,7 +218,7 @@ export default function SkillExerciseEditor({ exercise, topics, grammarPoints, o
     setError('')
     setValidation(null)
     const payload: SkillExerciseUpsertPayload = {
-      skill, cefrLevel, title: title.trim(), estimatedMinutes,
+      skill, cefrLevel, title: title.trim(), estimatedMinutes, contentScope,
       topicId: skill === 'GRAMMAR' ? null : Number(topicId),
       grammarPointId: skill === 'GRAMMAR' ? Number(grammarPointId) : null,
       passage: skill === 'LISTENING' ? null : passage.trim(),
@@ -349,6 +352,8 @@ export default function SkillExerciseEditor({ exercise, topics, grammarPoints, o
               />
             </div>
           )}
+
+          <ContentScopeField className="se-field" value={contentScope} onChange={setContentScope} />
 
           <label className="se-field">
             <span>Thời gian dự kiến</span>

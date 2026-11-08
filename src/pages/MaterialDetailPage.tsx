@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { canChangeItem } from '../lib/currentUser'
 import { ArrowLeft, Download, Pencil, Trash2 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
@@ -13,7 +14,8 @@ import type { TeachingMaterial } from '../types'
 import { formatDateTime } from '../utils/format'
 
 /** One course material on its own page: preview, download, edit and delete. */
-export default function MaterialDetailPage({ courseId, materialId }: { courseId: number; materialId: number }) {
+/** One material of a course. Admins change any; the course's teacher changes only the materials they uploaded. */
+export default function MaterialDetailPage({ courseId, materialId, role }: { courseId: number; materialId: number; role: 'ADMIN' | 'TEACHER' }) {
   const location = useLocation()
   const navigate = useNavigate()
   // The list passes the material in the route state; a reload or a pasted link fetches it.
@@ -28,7 +30,7 @@ export default function MaterialDetailPage({ courseId, materialId }: { courseId:
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  const backToList = () => navigate(`/resources?courseId=${courseId}&tab=materials`)
+  const backToList = () => navigate(`/courses/${courseId}/materials`)
 
   useEffect(() => {
     if (material) return
@@ -104,8 +106,8 @@ export default function MaterialDetailPage({ courseId, materialId }: { courseId:
           </div>
           <span className="rs-footer-actions rs-viewer-actions">
             <Button variant="outline" icon={<Download size={15} />} loading={downloading} loadingText="Đang tải…" onClick={() => void download()}>Tải về</Button>
-            <Button variant="outline" icon={<Pencil size={15} />} onClick={() => setEditing(true)}>Chỉnh sửa</Button>
-            <Button variant="ghost" className="cc-danger-button" icon={<Trash2 size={15} />} onClick={() => setConfirmingDelete(true)}>Xóa</Button>
+            {canChangeItem(role, material.teacherId) && <Button variant="outline" icon={<Pencil size={15} />} onClick={() => setEditing(true)}>Chỉnh sửa</Button>}
+            {canChangeItem(role, material.teacherId) && <Button variant="ghost" className="cc-danger-button" icon={<Trash2 size={15} />} onClick={() => setConfirmingDelete(true)}>Xóa</Button>}
           </span>
         </header>
 

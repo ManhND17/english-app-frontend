@@ -1,3 +1,4 @@
+import type { ContentScope } from './types'
 import type { CefrLevel } from './types'
 
 export type PracticeSkill = 'READING' | 'LISTENING' | 'GRAMMAR'
@@ -58,6 +59,7 @@ export type SkillExerciseSummary = {
   grammarPointCode?: string | null
   title: string
   estimatedMinutes: number
+  contentScope?: ContentScope | null
   status: ExerciseStatus
   version: number
   previousVersionId?: number | null
@@ -101,6 +103,7 @@ export type SkillExerciseUpsertPayload = {
   passage?: string | null
   transcript?: string | null
   estimatedMinutes: number
+  contentScope?: ContentScope | null
   lockVersion?: number | null
   items: SkillExerciseItemPayload[]
 }
@@ -159,6 +162,7 @@ export type SkillExerciseCatalogItem = {
   grammarPointId?: number | null
   grammarPointName?: string | null
   estimatedMinutes: number
+  contentScope?: ContentScope | null
   audioDurationSeconds?: number | null
 }
 
