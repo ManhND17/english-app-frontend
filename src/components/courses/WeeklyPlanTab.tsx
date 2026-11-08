@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import Button from '../common/Button'
 import ConfirmDeleteModal from '../common/ConfirmDeleteModal'
+import EmptyIllustration from '../common/EmptyIllustration'
 import MessageComponent from '../MessageComponent'
 import ActivityFormModal from './ActivityFormModal'
 import {
@@ -500,17 +501,11 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
         </div>
       </dl>
 
-      {!ended && details.length > 0 && (
-        <p className="cw-rm-hint">
-          Kéo thả tiêu đề tuần (⋮⋮) để đổi thứ tự Tuần X lên Tuần Y, hoặc kéo hoạt động sang ngày/tuần khác để sắp xếp lại lộ trình.
-        </p>
-      )}
-
       {loading && details.length === 0 ? (
         <p className="cm-muted">Đang tải lộ trình…</p>
       ) : details.length === 0 ? (
         <div className="sm-empty">
-          <CalendarDays size={32} />
+          <EmptyIllustration />
           <strong>Chưa có tuần học nào</strong>
           <span>{ended ? 'Khóa học đã kết thúc.' : 'Bấm "Thêm tuần" để lập kế hoạch lộ trình theo từng tuần.'}</span>
         </div>
@@ -569,24 +564,110 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
 
                   <span className="sd-week-dot" aria-hidden="true">{week.weekNumber}</span>
 
-                  <div className="sd-rm-week-title">
-                    <div className="sd-rm-week-line">
+                  <div className="sd-rm-week-title cw-rm-week-title">
+                    <div className="sd-rm-week-line cw-rm-week-line">
                       <strong title={week.title}>
                         Tuần {week.weekNumber}{titleSuffix ? `: ${titleSuffix}` : ''}
                       </strong>
                       <span className="sd-rm-week-dates">
                         <CalendarDays size={12} /> {weekRangeLabel(week.startDate)}
                       </span>
+                      <span className="sd-rm-week-count">{activities.length} hoạt động</span>
+                      <span className={`sd-rm-status ${week.status === 'PUBLISHED' ? 'sd-rm-status--completed' : 'sd-rm-status--locked'}`}>
+                        {week.status === 'PUBLISHED' ? 'Đã xuất bản' : 'Nháp'}
+                      </span>
                     </div>
-                    {week.goal && <span>{week.goal}</span>}
+                    {week.goal && <span className="cw-rm-week-goal">{week.goal}</span>}
                   </div>
 
-                  <span className="sd-rm-week-count">{activities.length} hoạt động</span>
-
-                  <div className="cw-rm-week-tail">
-                    <span className={`sd-rm-status ${week.status === 'PUBLISHED' ? 'sd-rm-status--completed' : 'sd-rm-status--locked'}`}>
-                      {week.status === 'PUBLISHED' ? 'Đã xuất bản' : 'Nháp'}
-                    </span>
+                  <div className="cw-rm-week-tail" onClick={event => event.stopPropagation()}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={<BarChart3 size={14} />}
+                      draggable={false}
+                      onDragStart={event => event.preventDefault()}
+                      onClick={event => {
+                        event.stopPropagation()
+                        if (!open) toggleWeek(week.id)
+                        void toggleProgress(week.id)
+                      }}
+                    >
+                      {showingProgress ? 'Hoạt động' : 'Tiến độ'}
+                    </Button>
+                    {!ended && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        icon={<Plus size={14} />}
+                        disabled={busy}
+                        draggable={false}
+                        onDragStart={event => event.preventDefault()}
+                        onClick={event => {
+                          event.stopPropagation()
+                          if (!open) toggleWeek(week.id)
+                          setActivityForm({ weekId: week.id, day: 1, activity: null })
+                        }}
+                      >
+                        Thêm hoạt động
+                      </Button>
+                    )}
+                    {canEditWeek && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={<Pencil size={14} />}
+                          disabled={busy}
+                          draggable={false}
+                          onDragStart={event => event.preventDefault()}
+                          onClick={event => {
+                            event.stopPropagation()
+                            setWeekForm({
+                              id: week.id,
+                              weekNumber: week.weekNumber,
+                              startDate: week.startDate,
+                              title: week.title,
+                              goal: week.goal ?? '',
+                            })
+                          }}
+                        >
+                          Sửa tuần
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="cc-danger-button"
+                          icon={<Trash2 size={14} />}
+                          disabled={busy}
+                          draggable={false}
+                          onDragStart={event => event.preventDefault()}
+                          onClick={event => {
+                            event.stopPropagation()
+                            setDeleting({ kind: 'week', week })
+                          }}
+                        >
+                          Xóa tuần
+                        </Button>
+                      </>
+                    )}
+                    {!ended && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        icon={<Send size={14} />}
+                        loading={busyWeekId === week.id}
+                        disabled={activities.length === 0 || (busy && busyWeekId !== week.id)}
+                        draggable={false}
+                        onDragStart={event => event.preventDefault()}
+                        onClick={event => {
+                          event.stopPropagation()
+                          void publishWeek(week)
+                        }}
+                      >
+                        {week.status === 'PUBLISHED' ? 'Xuất bản lại' : 'Xuất bản tuần'}
+                      </Button>
+                    )}
 
                     {canEditWeek && details.length > 1 && (
                       <div
@@ -600,7 +681,10 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
                           disabled={weekIndex === 0 || busy}
                           title="Đưa lên tuần trước"
                           aria-label={`Đưa Tuần ${week.weekNumber} lên trước`}
-                          onClick={() => void moveWeekByOffset(week.id, -1)}
+                          onClick={event => {
+                            event.stopPropagation()
+                            void moveWeekByOffset(week.id, -1)
+                          }}
                         >
                           <ArrowUp size={14} />
                         </button>
@@ -610,7 +694,10 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
                           disabled={weekIndex === details.length - 1 || busy}
                           title="Đưa xuống tuần sau"
                           aria-label={`Đưa Tuần ${week.weekNumber} xuống sau`}
-                          onClick={() => void moveWeekByOffset(week.id, 1)}
+                          onClick={event => {
+                            event.stopPropagation()
+                            void moveWeekByOffset(week.id, 1)
+                          }}
                         >
                           <ArrowDown size={14} />
                         </button>
@@ -637,65 +724,17 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
 
                 <div id={collapseId} className="sd-rm-collapse" aria-hidden={!open}>
                   <div className="cw-rm-week-body">
-                    <div className="cw-rm-week-toolbar">
-                      <span className="cw-rm-week-note">
-                        {week.status === 'DRAFT'
-                          ? 'Bản nháp: học viên chưa thấy. Xuất bản tuần để tạo bài tập cho từng ngày.'
-                          : `Đã xuất bản${week.publishedAt ? ` lúc ${formatDateTime(week.publishedAt)}` : ''}`}
-                      </span>
-                      <div className="cw-rm-toolbar-actions">
-                        <Button variant="ghost" size="sm" icon={<BarChart3 size={14} />} onClick={() => void toggleProgress(week.id)}>
-                          {showingProgress ? 'Hoạt động' : 'Tiến độ'}
-                        </Button>
-                        {!ended && (
-                          <Button variant="outline" size="sm" icon={<Plus size={14} />} disabled={busy}
-                            onClick={() => setActivityForm({ weekId: week.id, day: 1, activity: null })}>
-                            Thêm hoạt động
-                          </Button>
-                        )}
-                        {canEditWeek && (
-                          <>
-                            <Button variant="ghost" size="sm" icon={<Pencil size={14} />} disabled={busy}
-                              onClick={() => setWeekForm({
-                                id: week.id,
-                                weekNumber: week.weekNumber,
-                                startDate: week.startDate,
-                                title: week.title,
-                                goal: week.goal ?? '',
-                              })}>
-                              Sửa tuần
-                            </Button>
-                            <Button variant="ghost" size="sm" className="cc-danger-button" icon={<Trash2 size={14} />} disabled={busy}
-                              onClick={() => setDeleting({ kind: 'week', week })}>
-                              Xóa tuần
-                            </Button>
-                          </>
-                        )}
-                        {!ended && (
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            icon={<Send size={14} />}
-                            loading={busyWeekId === week.id}
-                            disabled={activities.length === 0 || (busy && busyWeekId !== week.id)}
-                            onClick={() => void publishWeek(week)}
-                          >
-                            {week.status === 'PUBLISHED' ? 'Xuất bản lại' : 'Xuất bản tuần'}
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-
                     {showingProgress ? (
                       <div className="cw-rm-progress-wrap">
                         <ProgressTable progress={progressMap[week.id] ?? null} />
                       </div>
                     ) : activities.length === 0 ? (
                       <div className="cw-rm-empty-week">
-                        <span>
+                        <EmptyIllustration />
+                        <p>
                           Chưa có hoạt động nào trong tuần này.
                           {!ended ? ' Bấm "Thêm hoạt động" hoặc kéo hoạt động từ tuần khác thả vào đây.' : ''}
-                        </span>
+                        </p>
                       </div>
                     ) : (
                       <ul className="sd-rm-modules cw-rm-activities">
