@@ -652,6 +652,75 @@ export type AssignmentSubmission = {
   updatedAt?: string
 }
 
+export type CourseReviewPeriodType = 'WEEK' | 'BLOCK' | 'FINAL'
+export type CourseReviewStatus = 'PENDING' | 'DRAFT' | 'PUBLISHED'
+
+export interface CourseReview {
+  id: number
+  courseId: number
+  courseName: string
+  studentId: number
+  studentName: string
+  studentEmail?: string | null
+  studentAvatarUrl?: string | null
+  periodType: CourseReviewPeriodType
+  periodIndex: number
+  periodStart: string
+  periodEnd: string
+  dueAt: string
+  status: CourseReviewStatus
+  overallRating?: number | null
+  skillRatings?: Record<string, number> | null
+  commentText?: string | null
+  commentAudioUrl?: string | null
+  statsSnapshot?: {
+    totalAssignments?: number
+    submittedCount?: number
+    lateCount?: number
+    missingCount?: number
+    averageScore?: number | null
+    skillAverages?: Record<string, number>
+    activeDays?: number
+  } | null
+  aiDraft: boolean
+  reviewerId?: number | null
+  reviewerName?: string | null
+  publishedAt?: string | null
+  overdueNotifiedAt?: string | null
+  daysRemaining: number
+  overdue: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SaveCourseReviewPayload {
+  overallRating?: number
+  skillRatings?: Record<string, number>
+  commentText?: string
+  commentAudioUrl?: string
+}
+
+export interface AiDraftReviewPayload {
+  periodType: CourseReviewPeriodType
+  periodIndex: number
+  studentIds?: number[]
+}
+
+export interface OverdueReviewSummary {
+  reviewId: number
+  courseId: number
+  courseName: string
+  teacherId?: number | null
+  teacherName?: string | null
+  teacherEmail?: string | null
+  studentId: number
+  studentName: string
+  periodType: CourseReviewPeriodType
+  periodIndex: number
+  dueAt: string
+  daysOverdue: number
+}
+
 export type MinigameGameType = 'MATCHING_FLASH' | 'LISTEN_CHOOSE' | 'WORD_SCRAMBLE' | 'FILL_CONTEXT'
 
 /** One word of a vocabulary submission: its latest round after the assignment was given. */

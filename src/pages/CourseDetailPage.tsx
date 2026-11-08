@@ -1,12 +1,13 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import {
-  ArrowLeft, BookOpen, CalendarDays, ClipboardList, FileCheck, FileText, NotebookTabs, Pencil, Trash2, User, Users,
+  ArrowLeft, Award, BookOpen, CalendarDays, ClipboardList, FileCheck, FileText, NotebookTabs, Pencil, Trash2, User, Users,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import MessageComponent from '../components/MessageComponent'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
 import CourseFormModal from '../components/courses/CourseFormModal'
+import CourseReviewsTab from '../components/courses/CourseReviewsTab'
 import WeeklyPlanTab from '../components/courses/WeeklyPlanTab'
 import { courseInitials, coursePhase, coursePlanLabel, courseStatusLabel } from '../components/courses/courseDisplay'
 import { lastListUrl } from '../components/courses/courseListFilters'
@@ -20,7 +21,7 @@ import StudentManagementPage from './StudentManagementPage'
 import SubmissionGradingPage from './SubmissionGradingPage'
 import '../styles/resources.css'
 
-export type CourseTab = 'overview' | 'students' | 'syllabus' | 'materials' | 'assignments' | 'grading' | 'activity'
+export type CourseTab = 'overview' | 'students' | 'syllabus' | 'materials' | 'assignments' | 'grading' | 'activity' | 'reviews'
 
 const TABS: Record<'ADMIN' | 'TEACHER', Array<{ key: CourseTab; label: string; icon: ReactNode }>> = {
   ADMIN: [
@@ -62,7 +63,14 @@ export default function CourseDetailPage({ courseId, role, tab }: CourseDetailPa
   const [deleting, setDeleting] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
 
-  const tabs = TABS[role]
+  const isProMax = course?.requiredPlan === 'PRO_MAX'
+  const tabs = useMemo(() => {
+    const list = [...TABS[role]]
+    if (isProMax) {
+      list.push({ key: 'reviews', label: 'Nhận xét', icon: <Award size={15} /> })
+    }
+    return list
+  }, [role, isProMax])
   const activeTab: CourseTab = tabs.some(item => item.key === tab) ? (tab as CourseTab) : 'students'
   const listPath = isAdmin ? '/courses' : '/my_courses'
   const backToList = () => navigate(lastListUrl(listPath))
@@ -178,6 +186,7 @@ export default function CourseDetailPage({ courseId, role, tab }: CourseDetailPa
       {activeTab === 'assignments' && <AssignmentManagementPage key={`assignments-${courseId}`} fixedCourseId={courseId} />}
       {activeTab === 'grading' && <SubmissionGradingPage key={`grading-${courseId}`} fixedCourseId={courseId} />}
       {activeTab === 'activity' && <LearningLogPage key={`activity-${courseId}`} fixedCourseId={courseId} />}
+      {activeTab === 'reviews' && <CourseReviewsTab key={`reviews-${courseId}`} course={course} role={role} />}
 
       {isAdmin && isEditing && (
         <CourseFormModal
