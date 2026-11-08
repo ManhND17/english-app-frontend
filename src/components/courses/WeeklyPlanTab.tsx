@@ -1,7 +1,7 @@
 import { type DragEvent, FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  ArrowDown, ArrowUp, BarChart3, Calendar, CalendarDays, ChevronDown, ExternalLink, GripVertical, Map as MapIcon, Pencil, Plus, Send,
-  Trash2, Users, Video, X,
+  ArrowDown, ArrowUp, BarChart3, Calendar, CalendarDays, ChevronDown, Copy, ExternalLink, GripVertical, Map as MapIcon, Pencil, Plus, Send,
+  Sparkles, Trash2, Users, Video, X,
 } from 'lucide-react'
 import Button from '../common/Button'
 import ConfirmDeleteModal from '../common/ConfirmDeleteModal'
@@ -9,7 +9,9 @@ import EmptyIllustration from '../common/EmptyIllustration'
 import MessageComponent from '../MessageComponent'
 import ActivityFormModal from './ActivityFormModal'
 import { ApplyRecurringLiveModal } from './ApplyRecurringLiveModal'
+import { CopyWeekModal } from './CopyWeekModal'
 import { LiveAttendanceModal } from './LiveAttendanceModal'
+import { SuggestWeekModal } from './SuggestWeekModal'
 import {
   ACTIVITY_META, DAY_LABELS, dayDate, defaultWeekStart, shortDate, stripWeekPrefix, toDateInputKey, weekRangeLabel,
 } from './weeklyPlanDisplay'
@@ -62,6 +64,8 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
   const [weekForm, setWeekForm] = useState<WeekForm | null>(null)
   const [savingWeek, setSavingWeek] = useState(false)
   const [activityForm, setActivityForm] = useState<{ weekId: number; day: number; activity: CourseWeekActivity | null } | null>(null)
+  const [showSuggestModal, setShowSuggestModal] = useState(false)
+  const [copyingWeek, setCopyingWeek] = useState<CourseWeek | null>(null)
   const [showRecurringModal, setShowRecurringModal] = useState(false)
   const [attendanceModal, setAttendanceModal] = useState<{ activityId: number; title: string } | null>(null)
   const [deleting, setDeleting] = useState<Deleting>(null)
@@ -464,6 +468,17 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
               {allExpanded ? 'Thu gọn tất cả' : 'Mở tất cả'}
             </Button>
           )}
+          {!ended && (
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<Sparkles size={14} />}
+              disabled={busy}
+              onClick={() => setShowSuggestModal(true)}
+            >
+              Gợi ý tuần học
+            </Button>
+          )}
           {!ended && course.requiredPlan === 'PRO_MAX' && (
             <Button
               variant="outline"
@@ -629,6 +644,20 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
                     )}
                     {canEditWeek && (
                       <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={<Copy size={14} />}
+                          disabled={busy}
+                          draggable={false}
+                          onDragStart={event => event.preventDefault()}
+                          onClick={event => {
+                            event.stopPropagation()
+                            setCopyingWeek(week)
+                          }}
+                        >
+                          Sao chép
+                        </Button>
                         <Button
                           variant="ghost"
                           size="sm"
@@ -1031,6 +1060,36 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
           activityId={attendanceModal.activityId}
           activityTitle={attendanceModal.title}
           onClose={() => setAttendanceModal(null)}
+        />
+      )}
+
+      {showSuggestModal && (
+        <SuggestWeekModal
+          course={course}
+          nextWeekNumber={(weeks[weeks.length - 1]?.weekNumber ?? 0) + 1}
+          suggestedStartDate={defaultWeekStart(course, (weeks[weeks.length - 1]?.weekNumber ?? 0) + 1)}
+          onSuccess={newDetail => {
+            setShowSuggestModal(false)
+            setNotice(`Đã tạo thành công "${newDetail.week.title}" với ${newDetail.activities.length} hoạt động theo CEFR!`)
+            void loadRoadmap(newDetail.week.id)
+          }}
+          onClose={() => setShowSuggestModal(false)}
+        />
+      )}
+
+      {copyingWeek && (
+        <CopyWeekModal
+          courseId={courseId}
+          sourceWeek={copyingWeek}
+          nextWeekNumber={(weeks[weeks.length - 1]?.weekNumber ?? 0) + 1}
+          suggestedStartDate={defaultWeekStart(course, (weeks[weeks.length - 1]?.weekNumber ?? 0) + 1)}
+          onSuccess={copiedDetail => {
+            const name = copyingWeek.title
+            setCopyingWeek(null)
+            setNotice(`Đã sao chép thành công từ "${name}" sang "${copiedDetail.week.title}"!`)
+            void loadRoadmap(copiedDetail.week.id)
+          }}
+          onClose={() => setCopyingWeek(null)}
         />
       )}
     </section>

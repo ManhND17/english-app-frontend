@@ -626,6 +626,53 @@ export interface CourseWeekProgress {
     }>
   }>
 }
+
+export type CourseLeaderboardPeriod = 'WEEK' | 'COURSE'
+
+export interface CourseLeaderboardEntry {
+  rank: number
+  studentId: number
+  displayName: string
+  email: string
+  avatarUrl?: string | null
+  submittedCount: number
+  totalAssignments: number
+  completionRate: number
+  averageScore: number
+  leaderboardScore: number
+  studyMinutes: number
+  lastSubmittedAt?: string | null
+  isCurrentViewer: boolean
+  badge?: string | null
+}
+
+export interface CourseLeaderboardResponse {
+  courseId: number
+  courseName: string
+  period: CourseLeaderboardPeriod
+  weekId?: number | null
+  weekNumber?: number | null
+  periodStartDate?: string | null
+  periodEndDate?: string | null
+  totalActiveStudents: number
+  totalAssignments: number
+  rankings: CourseLeaderboardEntry[]
+}
+
+export interface SuggestCourseWeekPayload {
+  weekNumber?: number
+  startDate: string
+  title?: string
+  goal?: string
+  topicId?: number
+}
+
+export interface CopyCourseWeekPayload {
+  targetCourseId?: number
+  targetWeekNumber?: number
+  startDate: string
+  title?: string
+}
 export type AssignmentSubmissionStatus = 'SUBMITTED' | 'LATE' | 'GRADED'
 
 export type AssignmentSubmissionStats = {

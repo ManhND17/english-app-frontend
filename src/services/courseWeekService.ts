@@ -1,7 +1,9 @@
 import { api } from '../lib/api'
 import type {
+  CopyCourseWeekPayload,
   CourseWeek, CourseWeekActivity, CourseWeekActivityPayload, CourseWeekDetail, CourseWeekPayload, CourseWeekProgress,
   MoveCourseWeekActivityPayload, ReorderCourseWeeksPayload,
+  SuggestCourseWeekPayload,
 } from '../types'
 
 const base = (courseId: number) => `/courses/${courseId}/weeks`
@@ -28,4 +30,8 @@ export const courseWeekService = {
     api<CourseWeekActivity>(`${base(courseId)}/${weekId}/activities/${activityId}/move`, { method: 'PUT', body: JSON.stringify(payload) }),
   removeActivity: (courseId: number, weekId: number, activityId: number) =>
     api<void>(`${base(courseId)}/${weekId}/activities/${activityId}`, { method: 'DELETE' }),
+  suggest: (courseId: number, payload: SuggestCourseWeekPayload) =>
+    api<CourseWeekDetail>(`${base(courseId)}/suggest`, { method: 'POST', body: JSON.stringify(payload) }),
+  copy: (courseId: number, weekId: number, payload: CopyCourseWeekPayload) =>
+    api<CourseWeekDetail>(`${base(courseId)}/${weekId}/copy`, { method: 'POST', body: JSON.stringify(payload) }),
 }

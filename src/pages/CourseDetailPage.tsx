@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import {
-  ArrowLeft, Award, BookOpen, CalendarDays, ClipboardList, FileCheck, FileText, NotebookTabs, Pencil, Trash2, User, Users,
+  ArrowLeft, Award, BookOpen, CalendarDays, ClipboardList, FileCheck, FileText, NotebookTabs, Pencil, Trash2, Trophy, User, Users,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
@@ -8,6 +8,7 @@ import MessageComponent from '../components/MessageComponent'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
 import CourseFormModal from '../components/courses/CourseFormModal'
 import CourseReviewsTab from '../components/courses/CourseReviewsTab'
+import LeaderboardTab from '../components/courses/LeaderboardTab'
 import WeeklyPlanTab from '../components/courses/WeeklyPlanTab'
 import { courseInitials, coursePhase, coursePlanLabel, courseStatusLabel } from '../components/courses/courseDisplay'
 import { lastListUrl } from '../components/courses/courseListFilters'
@@ -21,13 +22,14 @@ import StudentManagementPage from './StudentManagementPage'
 import SubmissionGradingPage from './SubmissionGradingPage'
 import '../styles/resources.css'
 
-export type CourseTab = 'overview' | 'students' | 'syllabus' | 'materials' | 'assignments' | 'grading' | 'activity' | 'reviews'
+export type CourseTab = 'overview' | 'students' | 'syllabus' | 'materials' | 'assignments' | 'grading' | 'activity' | 'reviews' | 'leaderboard'
 
 const TABS: Record<'ADMIN' | 'TEACHER', Array<{ key: CourseTab; label: string; icon: ReactNode }>> = {
   ADMIN: [
     { key: 'students', label: 'Học viên', icon: <Users size={15} /> },
     { key: 'syllabus', label: 'Lộ trình', icon: <BookOpen size={15} /> },
     { key: 'materials', label: 'Tài liệu', icon: <FileText size={15} /> },
+    { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} /> },
   ],
   TEACHER: [
     { key: 'students', label: 'Học viên', icon: <Users size={15} /> },
@@ -36,6 +38,7 @@ const TABS: Record<'ADMIN' | 'TEACHER', Array<{ key: CourseTab; label: string; i
     { key: 'assignments', label: 'Bài tập', icon: <ClipboardList size={15} /> },
     { key: 'grading', label: 'Chấm điểm', icon: <FileCheck size={15} /> },
     { key: 'activity', label: 'Nhật ký học tập', icon: <NotebookTabs size={15} /> },
+    { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} /> },
   ],
 }
 
@@ -187,6 +190,7 @@ export default function CourseDetailPage({ courseId, role, tab }: CourseDetailPa
       {activeTab === 'grading' && <SubmissionGradingPage key={`grading-${courseId}`} fixedCourseId={courseId} />}
       {activeTab === 'activity' && <LearningLogPage key={`activity-${courseId}`} fixedCourseId={courseId} />}
       {activeTab === 'reviews' && <CourseReviewsTab key={`reviews-${courseId}`} course={course} role={role} />}
+      {activeTab === 'leaderboard' && <LeaderboardTab key={`leaderboard-${courseId}`} course={course} role={role} />}
 
       {isAdmin && isEditing && (
         <CourseFormModal
