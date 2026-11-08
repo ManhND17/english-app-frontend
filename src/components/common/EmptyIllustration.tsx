@@ -1,7 +1,7 @@
 /** The "no data yet" drawing (an open box with a sheet), in the brand colour; decorative only. */
 export default function EmptyIllustration({ className = '' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 160 110" className={`empty-illustration ${className}`.trim()} aria-hidden="true">
+    <svg viewBox="0 0 160 110" width="120" height="83" className={`empty-illustration ${className}`.trim()} aria-hidden="true">
       <ellipse cx="80" cy="56" rx="46" ry="34" fill="var(--brand)" fillOpacity=".1" />
       <circle cx="22" cy="35" r="3" fill="var(--brand)" fillOpacity=".35" />
       <circle cx="128" cy="43" r="2.5" fill="#fdba74" />

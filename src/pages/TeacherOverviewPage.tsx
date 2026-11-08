@@ -186,7 +186,7 @@ export default function TeacherOverviewPage() {
   const openFeedItem = (item: RecentActivity) => {
     if (item.type === 'ENROLLED') navigate(`/students?courseId=${item.courseId}`)
     else if (item.type === 'MATERIAL_UPLOADED') navigate(`/resources?courseId=${item.courseId}&tab=materials`)
-    else navigate(`/submissions?courseId=${item.courseId}`)
+    else navigate(item.courseId ? `/courses/${item.courseId}/grading` : '/my_courses')
   }
 
   const todayText = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date())
@@ -212,7 +212,7 @@ export default function TeacherOverviewPage() {
         <nav className="ov-header-actions" aria-label="Lối tắt">
           <button type="button" className="ov-btn ov-btn--primary"
             onClick={() => navigate(view.activeCourses[0] ? `/assignments?courseId=${view.activeCourses[0].course.id}&new=1` : '/assignments')}>Giao bài tập</button>
-          <button type="button" className="ov-btn" onClick={() => navigate('/submissions')}>Chấm bài</button>
+          <button type="button" className="ov-btn" onClick={() => navigate(view.activeCourses[0] ? `/courses/${view.activeCourses[0].course.id}/grading` : '/my_courses')}>Chấm bài</button>
           <button type="button" className="ov-btn" onClick={() => navigate('/resources?tab=materials')}>Tải tài liệu</button>
         </nav>
       </header>
@@ -224,7 +224,7 @@ export default function TeacherOverviewPage() {
         <Kpi label="Học viên đang học" value={loading ? '…' : <AnimatedNumber value={view.activeStudents} />}
           sub="Tổng các lớp phụ trách" onClick={() => navigate('/students')} />
         <Kpi label="Bài cần chấm" value={loading ? '…' : <AnimatedNumber value={view.pendingTotal} />}
-          sub={view.lateTotal > 0 ? `${view.lateTotal} bài nộp trễ` : 'Bài nộp chưa có điểm'} onClick={() => navigate('/submissions')} />
+          sub={view.lateTotal > 0 ? `${view.lateTotal} bài nộp trễ` : 'Bài nộp chưa có điểm'} onClick={() => navigate(view.activeCourses[0] ? `/courses/${view.activeCourses[0].course.id}/grading` : '/my_courses')} />
         <Kpi label="Tỷ lệ nộp bài" value={loading ? '…' : view.submitRate === null ? '—' : <AnimatedNumber value={view.submitRate} suffix="%" />}
           progress={view.submitRate ?? undefined}
           sub={view.expected > 0 ? `${view.submitted}/${view.expected} lượt nộp` : 'Chưa giao bài tập'} onClick={() => navigate('/assignments')} />
@@ -301,7 +301,7 @@ export default function TeacherOverviewPage() {
             <ul className="ov-list">
               {view.dueSoon.map(row => (
                 <li key={row.assignment.id}>
-                  <button type="button" className="ov-row" onClick={() => navigate(`/submissions?courseId=${row.course.id}&assignmentId=${row.assignment.id}`)}>
+                  <button type="button" className="ov-row" onClick={() => navigate(`/courses/${row.course.id}/grading?assignmentId=${row.assignment.id}`)}>
                     <span className="ov-row-main">
                       <strong title={row.assignment.title}>{row.assignment.title}</strong>
                       <small>{row.course.name} · {dueText(row.deadline)}</small>

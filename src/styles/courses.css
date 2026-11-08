@@ -1056,6 +1056,9 @@
 /* Trang chi tiết khóa học có tab theo vai trò */
 .cd-hero-actions { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 8px; }
 .cd-tabs { flex-wrap: wrap; margin: 16px 0; }
+.cd-grading-view { display: flex; flex-direction: column; gap: 16px; }
+.cd-grading-bar { display: flex; align-items: center; gap: 12px; }
+.empty-illustration { width: 120px; height: auto; max-width: 120px; }
 @media (max-width: 720px) { .cm-hero { flex-wrap: wrap; } .cd-hero-actions { width: 100%; } }
 
 /* Lọc khóa học theo thời gian & Thanh công cụ danh sách khóa học */

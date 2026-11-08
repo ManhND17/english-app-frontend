@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import {
-  ArrowLeft, Award, BookOpen, CalendarDays, ClipboardList, FileCheck, FileText, NotebookTabs, Pencil, Trash2, Trophy, User, Users,
+  ArrowLeft, Award, BookOpen, CalendarDays, ClipboardList, FileText, NotebookTabs, Pencil, Trash2, Trophy, User, Users,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
@@ -36,7 +36,6 @@ const TABS: Record<'ADMIN' | 'TEACHER', Array<{ key: CourseTab; label: string; i
     { key: 'syllabus', label: 'Lộ trình', icon: <BookOpen size={15} /> },
     { key: 'materials', label: 'Tài liệu', icon: <FileText size={15} /> },
     { key: 'assignments', label: 'Bài tập', icon: <ClipboardList size={15} /> },
-    { key: 'grading', label: 'Chấm điểm', icon: <FileCheck size={15} /> },
     { key: 'activity', label: 'Nhật ký học tập', icon: <NotebookTabs size={15} /> },
     { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} /> },
   ],
@@ -74,7 +73,10 @@ export default function CourseDetailPage({ courseId, role, tab }: CourseDetailPa
     }
     return list
   }, [role, isProMax])
-  const activeTab: CourseTab = tabs.some(item => item.key === tab) ? (tab as CourseTab) : 'students'
+  const isGrading = tab === 'grading' && role === 'TEACHER'
+  const activeTab: CourseTab = isGrading
+    ? 'assignments'
+    : (tabs.some(item => item.key === tab) ? (tab as CourseTab) : 'students')
   const listPath = isAdmin ? '/courses' : '/my_courses'
   const backToList = () => navigate(lastListUrl(listPath))
   const openTab = (next: CourseTab) => navigate(`/courses/${courseId}/${next}`, { state: course ? { course } : undefined })
@@ -183,14 +185,26 @@ export default function CourseDetailPage({ courseId, role, tab }: CourseDetailPa
         ))}
       </nav>
 
-      {activeTab === 'students' && <StudentManagementPage key={`students-${courseId}`} role={role} fixedCourseId={courseId} />}
-      {activeTab === 'syllabus' && <WeeklyPlanTab key={`plan-${courseId}`} course={course} role={role} />}
-      {activeTab === 'materials' && <ResourceManagementPage key={`materials-${courseId}`} role={role} fixedCourseId={courseId} fixedTab="materials" />}
-      {activeTab === 'assignments' && <AssignmentManagementPage key={`assignments-${courseId}`} fixedCourseId={courseId} />}
-      {activeTab === 'grading' && <SubmissionGradingPage key={`grading-${courseId}`} fixedCourseId={courseId} />}
-      {activeTab === 'activity' && <LearningLogPage key={`activity-${courseId}`} fixedCourseId={courseId} />}
-      {activeTab === 'reviews' && <CourseReviewsTab key={`reviews-${courseId}`} course={course} role={role} />}
-      {activeTab === 'leaderboard' && <LeaderboardTab key={`leaderboard-${courseId}`} course={course} role={role} />}
+      {isGrading ? (
+        <div className="cd-grading-view">
+          <div className="cd-grading-bar">
+            <Button variant="ghost" size="sm" icon={<ArrowLeft size={15} />} onClick={() => navigate(`/courses/${courseId}/assignments`)}>
+              Quay lại danh sách bài tập
+            </Button>
+          </div>
+          <SubmissionGradingPage key={`grading-${courseId}`} fixedCourseId={courseId} />
+        </div>
+      ) : (
+        <>
+          {activeTab === 'students' && <StudentManagementPage key={`students-${courseId}`} role={role} fixedCourseId={courseId} />}
+          {activeTab === 'syllabus' && <WeeklyPlanTab key={`plan-${courseId}`} course={course} role={role} />}
+          {activeTab === 'materials' && <ResourceManagementPage key={`materials-${courseId}`} role={role} fixedCourseId={courseId} fixedTab="materials" />}
+          {activeTab === 'assignments' && <AssignmentManagementPage key={`assignments-${courseId}`} fixedCourseId={courseId} />}
+          {activeTab === 'activity' && <LearningLogPage key={`activity-${courseId}`} fixedCourseId={courseId} />}
+          {activeTab === 'reviews' && <CourseReviewsTab key={`reviews-${courseId}`} course={course} role={role} />}
+          {activeTab === 'leaderboard' && <LeaderboardTab key={`leaderboard-${courseId}`} course={course} role={role} />}
+        </>
+      )}
 
       {isAdmin && isEditing && (
         <CourseFormModal

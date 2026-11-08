@@ -29,11 +29,13 @@ export function notificationMeta(notification: AppNotification) {
 export function notificationTarget(notification: AppNotification): string | null {
   const target = notification.target
   if (target?.route === 'SUBMISSION') {
+    const courseId = target.courseId != null ? String(target.courseId) : ''
     const query = new URLSearchParams()
-    for (const key of ['courseId', 'assignmentId', 'submissionId']) {
+    for (const key of ['assignmentId', 'submissionId']) {
       if (target[key] != null) query.set(key, String(target[key]))
     }
-    return `/submissions?${query}`
+    const q = query.toString() ? `?${query.toString()}` : ''
+    return courseId ? `/courses/${courseId}/grading${q}` : '/my_courses'
   }
   if (target?.route === 'ENROLLMENT_REQUESTS') {
     return target.courseId != null ? `/enrollment-requests?courseId=${target.courseId}` : '/enrollment-requests'
@@ -49,7 +51,7 @@ export function notificationTarget(notification: AppNotification): string | null
   // A teacher's draft published by an admin.
   if (target?.route === 'SKILL_EXERCISE_MANAGEMENT') return '/skill-exercises'
   if (target) return null
-  if (notification.type === 'ASSIGNMENT') return '/submissions'
+  if (notification.type === 'ASSIGNMENT') return '/my_courses'
   return null
 }
 

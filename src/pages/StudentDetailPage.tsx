@@ -306,7 +306,7 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
                             <div className="sm-actions-wrap">
                               {submission && (
                                 <Button variant={submission.status === 'GRADED' ? 'outline' : 'primary'} size="sm" icon={<PenLine size={14} />}
-                                  onClick={() => navigate(`/submissions?courseId=${courseId}&assignmentId=${item.id}`)}>
+                                  onClick={() => navigate(`/courses/${courseId}/grading?assignmentId=${item.id}`)}>
                                   {submission.status === 'GRADED' ? 'Xem' : 'Chấm'}
                                 </Button>
                               )}

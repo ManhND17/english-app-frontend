@@ -117,9 +117,9 @@ export default function AssignmentManagementPage({ fixedCourseId }: { fixedCours
     if (created && page !== 0) setPage(0)
     else void loadAssignments()
   }
-  const openSubmissions = (assignment: Assignment) => navigate(fixedCourseId
+  const openSubmissions = (assignment: Assignment) => navigate(courseId
     ? `/courses/${courseId}/grading?assignmentId=${assignment.id}`
-    : `/submissions?courseId=${courseId}&assignmentId=${assignment.id}`)
+    : '/my_courses')
 
   const requestDelete = (assignment: Assignment) => {
     if ((assignment.submissionStats?.submittedCount ?? 0) > 0) {

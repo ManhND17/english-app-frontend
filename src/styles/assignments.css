@@ -873,10 +873,10 @@
   font-weight: 600;
 }
 
-/* ── Grading page (SubmissionGradingPage): filters on top, figures, submissions beside who has not submitted ── */
+/* ── Grading page (SubmissionGradingPage): toolbar on top, figures, submissions table, then pending students table ── */
 .gp-toolbar { padding: 0; }
 .gp-toolbar .sm-list-toolbar { border-bottom: 0; }
-.gp-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.gp-main { display: flex; flex-direction: column; gap: 20px; }
 .gp-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 12px; }
 .gp-card-head h3 { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin: 0; color: var(--text); font-size: 15px; font-weight: 700; }
 .gp-card-head h3 small { overflow: hidden; color: var(--muted); font-size: 13px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
@@ -894,6 +894,7 @@
 /* Six students first; the full list scrolls inside the card instead of stretching the page */
 .gp-pending-list--all { max-height: 460px; overflow-y: auto; }
 .gp-pending-more { align-self: center; margin: 0 0 14px; }
+.gp-pending-more-wrap { display: flex; justify-content: center; padding: 12px 16px; border-top: 1px solid var(--border); }
 
 /* ── Extension Management ────────────────────────────── */
 .as-extensions-list {

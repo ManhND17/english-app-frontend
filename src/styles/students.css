@@ -346,6 +346,13 @@
   gap: 8px;
 }
 
+.sm-empty .empty-illustration {
+  width: 120px;
+  height: auto;
+  max-width: 120px;
+  margin-bottom: 4px;
+}
+
 .sm-empty strong {
   font-size: 15px;
   color: #1e293b;

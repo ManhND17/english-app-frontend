@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, FileCheck, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
@@ -17,7 +17,6 @@ import ProfilePage from './ProfilePage'
 import SkillExerciseManagementPage from './SkillExerciseManagementPage'
 import SpeakingScenarioManagementPage from './SpeakingScenarioManagementPage'
 import StudentDetailPage from './StudentDetailPage'
-import SubmissionGradingPage from './SubmissionGradingPage'
 import SubscriptionManagementPage from './SubscriptionManagementPage'
 import TeacherOverviewPage from './TeacherOverviewPage'
 import TopicManagementPage from './TopicManagementPage'
@@ -112,7 +111,6 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       items: [
         // Học viên, lộ trình, tài liệu, bài tập, chấm điểm và nhật ký của một lớp nằm trong trang chi tiết khóa học.
         { key: 'my_courses', label: 'Khóa học của tôi', icon: <GraduationCap size={15} />, apiPath: '/api/v1/teacher/courses' },
-        { key: 'submissions', label: 'Chấm điểm', icon: <FileCheck size={15} />, apiPath: '/api/v1/teacher/courses/{id}/assignments' },
       ],
     },
     {
@@ -165,9 +163,25 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
 
   const setActive = (page: string) => navigate(`/${page}`)
 
-  // Old per-page links (/students?courseId=…, /resources?courseId=…&tab=…, /assignments?courseId=…) now open the
+  // Old per-page links (/students?courseId=…, /resources?courseId=…&tab=…, /assignments?courseId=…, /submissions?courseId=…) now open the
   // matching tab of the course page; without a course they open the course list.
   useEffect(() => {
+    if (requestedPage === 'submissions') {
+      const params = new URLSearchParams(location.search)
+      const courseId = Number(params.get('courseId'))
+      const assignmentId = params.get('assignmentId')
+      const submissionId = params.get('submissionId')
+      if (courseId) {
+        const query = new URLSearchParams()
+        if (assignmentId) query.set('assignmentId', assignmentId)
+        if (submissionId) query.set('submissionId', submissionId)
+        const q = query.toString() ? `?${query.toString()}` : ''
+        navigate(`/courses/${courseId}/grading${q}`, { replace: true })
+      } else {
+        navigate(`/${role === 'TEACHER' ? 'my_courses' : 'courses'}`, { replace: true })
+      }
+      return
+    }
     const legacyTab: Record<string, string> = { students: 'students', resources: 'syllabus', assignments: 'assignments', 'learning-log': 'activity' }
     const tab = legacyTab[requestedPage]
     if (!tab) return
@@ -347,8 +361,6 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <CourseManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'enrollment-requests' && role === 'ADMIN' ? (
             <EnrollmentRequestsPage />
-          ) : active === 'submissions' && role === 'TEACHER' ? (
-            <SubmissionGradingPage />
           ) : active === 'questions' ? (
             <PlacementQuestionManagementPage canManage={role === 'ADMIN'} onNavigate={setActive} />
           ) : active === 'subscriptions' && role === 'ADMIN' ? (
