@@ -50,6 +50,7 @@ export default function ActivityFormModal({
   const [materialIds, setMaterialIds] = useState<number[]>(activity?.materialIds ?? [])
   const [title, setTitle] = useState(activity?.title ?? '')
   const [note, setNote] = useState(activity?.note ?? '')
+  const [customDeadlineAt, setCustomDeadlineAt] = useState(activity?.customDeadlineAt ? activity.customDeadlineAt.slice(0, 16) : '')
   const [liveStartsAt, setLiveStartsAt] = useState((activity?.liveStartsAt ?? '19:00').slice(0, 5))
   const [liveDuration, setLiveDuration] = useState<number | ''>(activity?.liveDurationMinutes ?? 60)
   const [liveMeetingUrl, setLiveMeetingUrl] = useState(activity?.liveMeetingUrl ?? '')
@@ -95,6 +96,7 @@ export default function ActivityFormModal({
       materialIds: materialIds.length ? materialIds : null,
       title: title.trim(),
       note: note.trim() || undefined,
+      customDeadlineAt: kind === 'LESSON' && customDeadlineAt ? (customDeadlineAt.length === 16 ? `${customDeadlineAt}:00` : customDeadlineAt) : null,
       liveStartsAt: kind === 'LIVE_SESSION' ? `${liveStartsAt}:00` : null,
       liveDurationMinutes: kind === 'LIVE_SESSION' ? Number(liveDuration) : null,
       liveMeetingUrl: kind === 'LIVE_SESSION' ? liveMeetingUrl.trim() : null,
@@ -180,10 +182,24 @@ export default function ActivityFormModal({
             </div>
 
             {kind === 'LESSON' && (
-              <AssignmentTargetPicker moduleType={moduleType} refId={refId} topics={topics} scenarios={scenarios}
-                disabled={saving} locked={contentLocked} invalid={Boolean(errors.refId)}
-                onModuleTypeChange={value => { setModuleType(value); setRefId('') }}
-                onRefIdChange={value => { setRefId(value); setErrors(current => ({ ...current, refId: '' })) }} />
+              <>
+                <AssignmentTargetPicker moduleType={moduleType} refId={refId} topics={topics} scenarios={scenarios}
+                  disabled={saving} locked={contentLocked} invalid={Boolean(errors.refId)}
+                  onModuleTypeChange={value => { setModuleType(value); setRefId('') }}
+                  onRefIdChange={value => { setRefId(value); setErrors(current => ({ ...current, refId: '' })) }} />
+                <div className="cf-field cf-span-2">
+                  <label htmlFor="cw-custom-deadline">Hạn nộp riêng (tùy chọn)</label>
+                  <input
+                    id="cw-custom-deadline"
+                    type="datetime-local"
+                    className="cf-input"
+                    value={customDeadlineAt}
+                    disabled={saving || contentLocked}
+                    onChange={event => setCustomDeadlineAt(event.target.value)}
+                  />
+                  <span className="cf-field-hint">Để trống sẽ dùng hạn mặc định: Chủ nhật 23:59 (hoặc Chủ nhật tuần sau nếu hoạt động rơi vào Thứ 6 - Chủ nhật).</span>
+                </div>
+              </>
             )}
 
             {kind === 'MATERIAL' && (

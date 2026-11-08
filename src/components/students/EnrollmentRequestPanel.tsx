@@ -28,6 +28,7 @@ type StatusFilter = 'ALL' | EnrollmentRequestStatus
 
 const STATUS_LABELS: Record<EnrollmentRequestStatus, string> = {
   PENDING: 'Chờ duyệt',
+  WAITLISTED: 'Danh sách chờ',
   APPROVED: 'Đã duyệt',
   REJECTED: 'Từ chối',
   CANCELLED: 'Đã hủy',
@@ -135,6 +136,7 @@ export default function EnrollmentRequestPanel({
             }}
           >
             <option value="PENDING">Chờ duyệt</option>
+            <option value="WAITLISTED">Danh sách chờ (Waitlist)</option>
             <option value="APPROVED">Đã duyệt</option>
             <option value="REJECTED">Đã từ chối</option>
             <option value="CANCELLED">Đã hủy</option>
@@ -227,7 +229,7 @@ export default function EnrollmentRequestPanel({
             ) : (
               items.map(item => {
                 const isFull = item.courseSeatsLeft === 0
-                const isPending = item.status === 'PENDING'
+                const isActionable = item.status === 'PENDING' || item.status === 'WAITLISTED'
                 const busyThis = approvingId === item.id
                 return (
                   <tr key={item.id} className="sm-row">
@@ -310,7 +312,7 @@ export default function EnrollmentRequestPanel({
                     </td>
 
                     <td className="er-col-actions">
-                      {isPending ? (
+                      {isActionable ? (
                         <div className="er-row-actions">
                           <Button
                             variant="primary"

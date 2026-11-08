@@ -394,6 +394,9 @@ function CourseSuggestionsTab({ initialStudentId, onEnrolled }: CourseSuggestion
                           {course.requestStatus === 'PENDING' && (
                             <span className="er-tag er-tag--warning">Học viên đang chờ duyệt</span>
                           )}
+                          {course.requestStatus === 'WAITLISTED' && (
+                            <span className="er-tag er-tag--warning">Học viên trong danh sách chờ</span>
+                          )}
                           {course.requestStatus === 'REJECTED' && (
                             <span className="er-tag">Từng từ chối trước đó</span>
                           )}

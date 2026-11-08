@@ -18,3 +18,4 @@ export const courseLeaderboardService = {
     return api<CourseLeaderboardResponse>(`/courses/${courseId}/leaderboard${query}`)
   },
 }
+

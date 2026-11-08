@@ -174,7 +174,7 @@ export interface CourseStudentDetail {
   }
 }
 
-export type EnrollmentRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+export type EnrollmentRequestStatus = 'PENDING' | 'WAITLISTED' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
 
 export interface EnrollmentRequest {
   id: number
@@ -496,6 +496,7 @@ export interface CourseWeekActivity {
   materialIds?: number[] | null
   title: string
   note?: string | null
+  customDeadlineAt?: string | null
   /** HH:mm[:ss] */
   liveStartsAt?: string | null
   liveDurationMinutes?: number | null
@@ -544,6 +545,7 @@ export interface CourseWeekActivityPayload {
   materialIds?: number[] | null
   title: string
   note?: string
+  customDeadlineAt?: string | null
   liveStartsAt?: string | null
   liveDurationMinutes?: number | null
   liveMeetingUrl?: string | null
