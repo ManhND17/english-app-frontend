@@ -21,7 +21,7 @@ export default function CourseFilterPanel({ value, teachers, onApply }: CourseFi
   const dateError = dateFilterError({ mode: draft.dateMode, from: draft.from, to: draft.to })
 
   return (
-    <div className="cm-filter-panel">
+    <div className={`cm-filter-panel${teachers ? ' cm-filter-panel--admin' : ''}`}>
       <div className="cm-filter-grid">
         <label className="cm-filter-field">
           <span>Trạng thái</span>
@@ -59,19 +59,33 @@ export default function CourseFilterPanel({ value, teachers, onApply }: CourseFi
             {(Object.keys(DATE_MODE_LABEL) as CourseDateMode[]).map(mode => <option key={mode} value={mode}>{DATE_MODE_LABEL[mode]}</option>)}
           </select>
         </label>
-        <label className="cm-filter-field">
-          <span>Từ ngày</span>
-          <input className="cm-select" type="date" value={draft.from} onChange={event => set({ from: event.target.value })} />
-        </label>
-        <label className="cm-filter-field">
-          <span>Đến ngày</span>
-          <input className="cm-select" type="date" value={draft.to} onChange={event => set({ to: event.target.value })} />
+        <div className="cm-filter-field cm-filter-field--range">
+          <span>Khoảng ngày</span>
+          <div className="cm-date-range-row">
+            <input
+              className="cm-select cm-date-input"
+              type="date"
+              value={draft.from}
+              onChange={event => set({ from: event.target.value })}
+              aria-label="Từ ngày"
+              title="Từ ngày"
+            />
+            <span className="cm-date-sep" aria-hidden="true">→</span>
+            <input
+              className="cm-select cm-date-input"
+              type="date"
+              value={draft.to}
+              onChange={event => set({ to: event.target.value })}
+              aria-label="Đến ngày"
+              title="Đến ngày"
+            />
+          </div>
           {dateError && <small className="cm-date-error" role="alert">{dateError}</small>}
-        </label>
-      </div>
-      <div className="cm-filter-actions">
-        <Button variant="outline" onClick={() => { setDraft(EMPTY_FILTERS); onApply(EMPTY_FILTERS) }}>Đặt lại</Button>
-        <Button variant="primary" disabled={Boolean(dateError)} onClick={() => onApply(draft)}>Áp dụng</Button>
+        </div>
+        <div className="cm-filter-actions">
+          <Button variant="outline" size="sm" onClick={() => { setDraft(EMPTY_FILTERS); onApply(EMPTY_FILTERS) }}>Đặt lại</Button>
+          <Button variant="primary" size="sm" disabled={Boolean(dateError)} onClick={() => onApply(draft)}>Áp dụng</Button>
+        </div>
       </div>
     </div>
   )

@@ -1436,11 +1436,86 @@
   position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px;
   color: #fff; background: var(--brand-600); border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
 }
-.cm-filter-panel { display: flex; flex-direction: column; gap: 14px; padding: 16px; background: #fafaf9; border-bottom: 1px solid var(--border); }
-.cm-filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 14px; }
-.cm-filter-field { display: flex; flex-direction: column; gap: 6px; color: #334155; font-size: 13px; font-weight: 600; }
-.cm-filter-field .cm-select { width: 100%; font-weight: 400; }
-.cm-filter-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.cm-filter-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 16px;
+  background: #fafaf9;
+  border-bottom: 1px solid var(--border);
+}
+.cm-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 12px;
+  align-items: flex-end;
+}
+.cm-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 0;
+}
+.cm-filter-field .cm-select {
+  width: 100%;
+  font-weight: 400;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.cm-filter-field--range {
+  grid-column: span 2;
+}
+.cm-date-range-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cm-date-input {
+  flex: 1;
+  min-width: 0;
+}
+.cm-date-sep {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.cm-filter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 34px;
+  grid-column: span 2;
+}
+.cm-filter-panel--admin .cm-filter-actions {
+  grid-column: span 1;
+}
+@media (max-width: 900px) {
+  .cm-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cm-filter-field--range {
+    grid-column: span 2;
+  }
+  .cm-filter-actions {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 540px) {
+  .cm-filter-grid {
+    grid-template-columns: 1fr;
+  }
+  .cm-filter-field--range {
+    grid-column: span 1;
+  }
+  .cm-filter-actions {
+    grid-column: span 1;
+  }
+}
 .cf-derived-status { display: flex; align-items: center; gap: 10px; min-height: var(--control-height); }
 
 /* ── Course Reviews (Phase 4 Pro Max) ────────────────────── */
