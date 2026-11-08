@@ -1,13 +1,15 @@
 import { type DragEvent, FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  ArrowDown, ArrowUp, BarChart3, CalendarDays, ChevronDown, GripVertical, Map as MapIcon, Pencil, Plus, Send,
-  Trash2, X,
+  ArrowDown, ArrowUp, BarChart3, Calendar, CalendarDays, ChevronDown, ExternalLink, GripVertical, Map as MapIcon, Pencil, Plus, Send,
+  Trash2, Users, Video, X,
 } from 'lucide-react'
 import Button from '../common/Button'
 import ConfirmDeleteModal from '../common/ConfirmDeleteModal'
 import EmptyIllustration from '../common/EmptyIllustration'
 import MessageComponent from '../MessageComponent'
 import ActivityFormModal from './ActivityFormModal'
+import { ApplyRecurringLiveModal } from './ApplyRecurringLiveModal'
+import { LiveAttendanceModal } from './LiveAttendanceModal'
 import {
   ACTIVITY_META, DAY_LABELS, dayDate, defaultWeekStart, shortDate, stripWeekPrefix, toDateInputKey, weekRangeLabel,
 } from './weeklyPlanDisplay'
@@ -60,6 +62,8 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
   const [weekForm, setWeekForm] = useState<WeekForm | null>(null)
   const [savingWeek, setSavingWeek] = useState(false)
   const [activityForm, setActivityForm] = useState<{ weekId: number; day: number; activity: CourseWeekActivity | null } | null>(null)
+  const [showRecurringModal, setShowRecurringModal] = useState(false)
+  const [attendanceModal, setAttendanceModal] = useState<{ activityId: number; title: string } | null>(null)
   const [deleting, setDeleting] = useState<Deleting>(null)
   const [busyWeekId, setBusyWeekId] = useState<number | null>(null)
   const [reordering, setReordering] = useState(false)
@@ -460,6 +464,17 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
               {allExpanded ? 'Thu gọn tất cả' : 'Mở tất cả'}
             </Button>
           )}
+          {!ended && course.requiredPlan === 'PRO_MAX' && (
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<Calendar size={14} />}
+              disabled={busy || details.length === 0}
+              onClick={() => setShowRecurringModal(true)}
+            >
+              Lịch trực tuyến định kỳ
+            </Button>
+          )}
           {!ended && (
             <Button variant="primary" size="sm" icon={<Plus size={15} />} disabled={busy} onClick={openNewWeek}>
               Thêm tuần
@@ -804,7 +819,26 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
                                 {activity.assignmentId ? (
                                   <span className="sd-rm-status sd-rm-status--completed">Đã tạo bài tập</span>
                                 ) : activity.activityType === 'LIVE_SESSION' ? (
-                                  <span className="sd-rm-status sd-rm-status--available">Trực tuyến</span>
+                                  <div className="cw-live-status-group">
+                                    {activity.liveStatus === 'LIVE_NOW' ? (
+                                      <span className="live-status-pill live-status-pill--now">
+                                        <span className="live-pulse-dot" /> Đang diễn ra
+                                      </span>
+                                    ) : activity.liveStatus === 'COMPLETED' ? (
+                                      <span className="live-status-pill live-status-pill--completed">
+                                        Đã kết thúc
+                                      </span>
+                                    ) : (
+                                      <span className="live-status-pill live-status-pill--scheduled">
+                                        Trực tuyến · {activity.liveStartsAt ? activity.liveStartsAt.slice(0, 5) : ''}
+                                      </span>
+                                    )}
+                                    {activity.rescheduleReason && (
+                                      <span className="live-rescheduled-badge" title={`Đã dời lịch: ${activity.rescheduleReason}`}>
+                                        Đã dời
+                                      </span>
+                                    )}
+                                  </div>
                                 ) : activity.activityType === 'MATERIAL' ? (
                                   <span className="sd-rm-status sd-rm-status--available">Tài liệu</span>
                                 ) : week.status === 'PUBLISHED' ? (
@@ -817,6 +851,47 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
                               </span>
 
                               <span className="cw-rm-activity-actions" onDragStart={event => event.preventDefault()}>
+                                {activity.activityType === 'LIVE_SESSION' && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      draggable={false}
+                                      className="cw-rm-live-btn"
+                                      title="Điểm danh học viên"
+                                      aria-label={`Điểm danh ${activity.title}`}
+                                      disabled={busy}
+                                      onClick={() => setAttendanceModal({ activityId: activity.id, title: activity.title })}
+                                    >
+                                      <Users size={14} /> Điểm danh
+                                    </button>
+                                    {activity.liveMeetingUrl && (
+                                      <button
+                                        type="button"
+                                        draggable={false}
+                                        className="cw-rm-live-btn cw-rm-live-btn--join"
+                                        title="Mở link phòng học"
+                                        aria-label="Vào phòng họp"
+                                        disabled={busy}
+                                        onClick={() => window.open(activity.liveMeetingUrl!, '_blank')}
+                                      >
+                                        <Video size={14} /> Vào phòng
+                                      </button>
+                                    )}
+                                    {activity.liveRecordingUrl && (
+                                      <button
+                                        type="button"
+                                        draggable={false}
+                                        className="cw-rm-live-btn cw-rm-live-btn--rec"
+                                        title="Xem lại video ghi hình"
+                                        aria-label="Xem video"
+                                        disabled={busy}
+                                        onClick={() => window.open(activity.liveRecordingUrl!, '_blank')}
+                                      >
+                                        <ExternalLink size={14} /> Video
+                                      </button>
+                                    )}
+                                  </>
+                                )}
                                 {canEditActivity && (
                                   <>
                                     <button
@@ -933,6 +1008,31 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
         onConfirm={() => void confirmDelete()}
         onCancel={() => { if (!deletingBusy) setDeleting(null) }}
       />
+
+      {showRecurringModal && (
+        <ApplyRecurringLiveModal
+          courseId={courseId}
+          weeks={details.map(d => d.week)}
+          onSuccess={res => {
+            setNotice(
+              `Đã tạo thành công ${res.appliedCount} buổi học trực tuyến!${
+                res.skippedCount > 0 ? ` (Bỏ qua ${res.skippedCount} buổi do trùng lịch)` : ''
+              }`,
+            )
+            void loadRoadmap()
+          }}
+          onClose={() => setShowRecurringModal(false)}
+        />
+      )}
+
+      {attendanceModal && (
+        <LiveAttendanceModal
+          courseId={courseId}
+          activityId={attendanceModal.activityId}
+          activityTitle={attendanceModal.title}
+          onClose={() => setAttendanceModal(null)}
+        />
+      )}
     </section>
   )
 }

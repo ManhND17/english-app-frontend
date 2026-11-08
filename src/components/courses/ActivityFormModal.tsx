@@ -54,6 +54,7 @@ export default function ActivityFormModal({
   const [liveDuration, setLiveDuration] = useState<number | ''>(activity?.liveDurationMinutes ?? 60)
   const [liveMeetingUrl, setLiveMeetingUrl] = useState(activity?.liveMeetingUrl ?? '')
   const [liveRecordingUrl, setLiveRecordingUrl] = useState(activity?.liveRecordingUrl ?? '')
+  const [rescheduleReason, setRescheduleReason] = useState(activity?.rescheduleReason ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -98,6 +99,7 @@ export default function ActivityFormModal({
       liveDurationMinutes: kind === 'LIVE_SESSION' ? Number(liveDuration) : null,
       liveMeetingUrl: kind === 'LIVE_SESSION' ? liveMeetingUrl.trim() : null,
       liveRecordingUrl: kind === 'LIVE_SESSION' && liveRecordingUrl.trim() ? liveRecordingUrl.trim() : null,
+      rescheduleReason: kind === 'LIVE_SESSION' && isEdit && rescheduleReason.trim() ? rescheduleReason.trim() : null,
       sortOrder: activity?.sortOrder ?? 0,
     }
     try {
@@ -215,6 +217,19 @@ export default function ActivityFormModal({
                   <label htmlFor="cw-live-recording">Link ghi hình (sau buổi học, tùy chọn)</label>
                   <input id="cw-live-recording" className="cf-input" value={liveRecordingUrl} disabled={saving} onChange={event => setLiveRecordingUrl(event.target.value)} />
                 </div>
+                {isEdit && (
+                  <div className="cf-field cf-span-2">
+                    <label htmlFor="cw-reschedule-reason">Lý do dời lịch (sẽ gửi thông báo cho học viên nếu đổi ngày/giờ)</label>
+                    <input
+                      id="cw-reschedule-reason"
+                      className="cf-input"
+                      value={rescheduleReason}
+                      disabled={saving}
+                      placeholder="Ví dụ: Giáo viên có việc bận đột xuất, dời sang 20:00..."
+                      onChange={event => setRescheduleReason(event.target.value)}
+                    />
+                  </div>
+                )}
               </>
             )}
 

@@ -465,6 +465,8 @@ export type ModuleType = 'PRONUNCIATION' | 'VOCABULARY' | 'SPEAKING' | 'READING'
 /** One activity of a day in a course's weekly plan: a library item (makes an assignment), a material, or a live lesson. */
 export type CourseActivityType = ModuleType | 'MATERIAL' | 'LIVE_SESSION'
 export type CourseWeekStatus = 'DRAFT' | 'PUBLISHED'
+export type CourseLiveStatus = 'SCHEDULED' | 'LIVE_NOW' | 'COMPLETED' | 'CANCELLED'
+export type LiveAttendanceStatus = 'ON_TIME' | 'LATE' | 'ABSENT' | 'EXCUSED'
 
 export interface CourseWeek {
   id: number
@@ -499,6 +501,12 @@ export interface CourseWeekActivity {
   liveDurationMinutes?: number | null
   liveMeetingUrl?: string | null
   liveRecordingUrl?: string | null
+  exactStartsAt?: string | null
+  exactEndsAt?: string | null
+  liveStatus?: CourseLiveStatus
+  rescheduleReason?: string | null
+  attendanceCount?: number
+  userAttended?: boolean
   sortOrder: number
   /** The assignment made when the week was published (null while a draft, and for materials and live lessons). */
   assignmentId?: number | null
@@ -540,7 +548,64 @@ export interface CourseWeekActivityPayload {
   liveDurationMinutes?: number | null
   liveMeetingUrl?: string | null
   liveRecordingUrl?: string | null
+  rescheduleReason?: string | null
   sortOrder?: number
+}
+
+export interface ApplyLiveSchedulePayload {
+  dayOfWeek: number
+  liveStartsAt: string
+  liveDurationMinutes: number
+  liveMeetingUrl: string
+  title: string
+  note?: string
+  weekIds?: number[]
+}
+
+export interface ApplyLiveScheduleResponse {
+  appliedCount: number
+  skippedCount: number
+  messages: string[]
+  createdActivities: CourseWeekActivity[]
+}
+
+export interface LiveSessionJoinResponse {
+  activityId: number
+  activityTitle: string
+  meetingUrl: string
+  startsAt: string
+  endsAt: string
+  attendanceStatus: LiveAttendanceStatus
+  joinedAt: string
+  studyMinutes: number
+}
+
+export interface StudentLiveAttendance {
+  studentId: number
+  studentName: string
+  email: string
+  avatarUrl?: string | null
+  status: LiveAttendanceStatus
+  joinedAt?: string | null
+  studyMinutes: number
+  note?: string | null
+}
+
+export interface LiveAttendanceResponse {
+  activityId: number
+  activityTitle: string
+  exactStartsAt?: string | null
+  exactEndsAt?: string | null
+  totalStudents: number
+  attendedCount: number
+  lateCount: number
+  absentCount: number
+  students: StudentLiveAttendance[]
+}
+
+export interface UpdateLiveAttendancePayload {
+  status: LiveAttendanceStatus
+  note?: string
 }
 
 export interface CourseWeekProgress {
