@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
@@ -10,6 +10,7 @@ import CourseDetailPage from './CourseDetailPage'
 import CourseManagementPage from './CourseManagementPage'
 import EnrollmentRequestsPage from './EnrollmentRequestsPage'
 import IpaManagementPage from './IpaManagementPage'
+import LeaderboardPage from './LeaderboardPage'
 import MaterialDetailPage from './MaterialDetailPage'
 import NotificationCenterPage from './NotificationCenterPage'
 import PlacementQuestionManagementPage from './PlacementQuestionManagementPage'
@@ -76,6 +77,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         // Học viên, lộ trình và tài liệu của một lớp nằm trong trang chi tiết khóa học.
         { key: 'courses', label: 'Khóa học', icon: <GraduationCap size={15} />, apiPath: '/api/v1/admin/courses' },
         { key: 'enrollment-requests', label: 'Xét duyệt vào lớp', icon: <ClipboardCheck size={15} />, apiPath: '/api/v1/admin/enrollment-requests' },
+        { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} />, apiPath: '/api/v1/admin/leaderboards/global' },
       ],
     },
     {
@@ -111,6 +113,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       items: [
         // Học viên, lộ trình, tài liệu, bài tập, chấm điểm và nhật ký của một lớp nằm trong trang chi tiết khóa học.
         { key: 'my_courses', label: 'Khóa học của tôi', icon: <GraduationCap size={15} />, apiPath: '/api/v1/teacher/courses' },
+        { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} />, apiPath: '/api/v1/leaderboards/global' },
       ],
     },
     {
@@ -363,6 +366,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <EnrollmentRequestsPage />
           ) : active === 'questions' ? (
             <PlacementQuestionManagementPage canManage={role === 'ADMIN'} onNavigate={setActive} />
+          ) : active === 'leaderboard' ? (
+            <LeaderboardPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'subscriptions' && role === 'ADMIN' ? (
             <SubscriptionManagementPage />
           ) : active === 'announcements' ? (

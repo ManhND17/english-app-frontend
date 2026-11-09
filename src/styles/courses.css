@@ -2384,6 +2384,7 @@
 .course-leaderboard-th--student { min-width: 220px; }
 .course-leaderboard-th--progress { min-width: 180px; }
 .course-leaderboard-th--score { width: 100px; text-align: center; }
+.course-leaderboard-th--xp { width: 90px; }
 .course-leaderboard-th--study { width: 130px; }
 .course-leaderboard-th--badge { width: 150px; }
 

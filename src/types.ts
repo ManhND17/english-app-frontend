@@ -630,12 +630,14 @@ export interface CourseWeekProgress {
 }
 
 export type CourseLeaderboardPeriod = 'WEEK' | 'COURSE'
+export type CourseLeaderboardMetric = 'COURSE_POINTS' | 'XP' | 'STUDY_TIME'
 
 export interface CourseLeaderboardEntry {
   rank: number
   studentId: number
   displayName: string
-  email: string
+  /** Only teachers and admins of the course receive it; students get null. */
+  email?: string | null
   avatarUrl?: string | null
   submittedCount: number
   totalAssignments: number
@@ -643,6 +645,7 @@ export interface CourseLeaderboardEntry {
   averageScore: number
   leaderboardScore: number
   studyMinutes: number
+  xpEarned: number
   lastSubmittedAt?: string | null
   isCurrentViewer: boolean
   badge?: string | null
@@ -651,6 +654,7 @@ export interface CourseLeaderboardEntry {
 export interface CourseLeaderboardResponse {
   courseId: number
   courseName: string
+  metric: CourseLeaderboardMetric
   period: CourseLeaderboardPeriod
   weekId?: number | null
   weekNumber?: number | null
@@ -1580,4 +1584,86 @@ export interface FinalAssessment {
   recommendation: { rule?: string; targetCefr?: string; focusSkills?: string[]; dailyStudyMinutes?: number | null }
   nextRoadmapVersion?: number | null
   completedAt: string
+}
+
+export type LeaderboardMetric = 'XP' | 'STUDY_TIME'
+export type LeaderboardPeriod = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'ALL_TIME'
+
+/** Score is XP for metric XP and minutes for STUDY_TIME. */
+export interface GlobalLeaderboardEntry {
+  rank: number
+  userId: number
+  displayName: string
+  avatarUrl?: string | null
+  score: number
+  currentViewer: boolean
+  /** Set for teacher viewers: the entry is a student of one of their courses. */
+  myStudent: boolean
+}
+
+export interface GlobalLeaderboardResponse {
+  metric: LeaderboardMetric
+  period: LeaderboardPeriod
+  periodStart: string
+  periodEnd: string
+  resetsAt?: string | null
+  totalParticipants: number
+  top: GlobalLeaderboardEntry[]
+  around: GlobalLeaderboardEntry[]
+}
+
+export interface AdminLeaderboardEntry {
+  rank: number
+  userId: number
+  fullName: string
+  email: string
+  avatarUrl?: string | null
+  score: number
+}
+
+export interface AdminLeaderboardPage {
+  metric: LeaderboardMetric
+  period: LeaderboardPeriod
+  periodStart: string
+  periodEnd: string
+  resetsAt?: string | null
+  totalParticipants: number
+  matched: number
+  page: number
+  size: number
+  entries: AdminLeaderboardEntry[]
+}
+
+export interface LeaderboardExclusion {
+  userId: number
+  fullName: string
+  email: string
+  reason: string
+  excludedByName?: string | null
+  createdAt: string
+}
+
+export type LeaderboardJobStatus = 'RUNNING' | 'SUCCESS' | 'PARTIAL' | 'FAILED'
+
+export interface LeaderboardJobRun {
+  id: number
+  jobType: string
+  runDate: string
+  status: LeaderboardJobStatus
+  dryRun: boolean
+  globalNotifications: number
+  courseCount: number
+  courseNotifications: number
+  error?: string | null
+  startedAt: string
+  finishedAt?: string | null
+}
+
+export type LeagueTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'SAPPHIRE' | 'DIAMOND'
+
+export interface LeagueOverview {
+  weekStart: string
+  weekEnd: string
+  totalMembers: number
+  tiers: Array<{ tier: LeagueTier; cohorts: number; members: number }>
 }
