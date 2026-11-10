@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Crown, Gem, ImagePlus, Save, Users, X } from 'lucide-react'
 import Button from '../common/Button'
 import { CEFR_LEVELS, COURSE_PLANS, COURSE_STATUSES, DEFAULT_MAX_STUDENTS, courseDurationWeeks, deriveCourseStatus, formatPlanPrice } from './courseDisplay'
@@ -25,6 +25,7 @@ type FormErrors = Partial<Record<'name' | 'teacherId' | 'endDate' | 'maxStudents
 const NAME_MAX = 150
 const DESCRIPTION_MAX = 1000
 const SHORT_DESCRIPTION_MAX = 300
+const FEATURED_ORDER_LAST = 999
 const PLAN_ICONS: Record<PlanName, JSX.Element> = { BASIC: <Users size={16} />, PREMIUM: <Gem size={16} />, PRO_MAX: <Crown size={16} /> }
 const planRank = (plan?: PlanName) => Math.max(0, COURSE_PLANS.findIndex(item => item.value === (plan ?? 'PREMIUM')))
 
@@ -60,6 +61,7 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
   useEffect(() => { onSavingChange?.(saving) }, [onSavingChange, saving])
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
   const derivedStatus = deriveCourseStatus(form)
   const derivedLabel = COURSE_STATUSES.find(item => item.value === derivedStatus)
   const [plans, setPlans] = useState<Partial<Record<PlanName, SubscriptionPlan>>>({})
@@ -110,7 +112,7 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!validate()) return
+    if (uploading || !validate()) return
     setSaving(true)
     setError('')
     const payload: CoursePayload = {
@@ -130,7 +132,8 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
       shortDescription: isEdit ? (form.shortDescription ?? '').trim() : form.shortDescription?.trim() || undefined,
       thumbnailUrl: isEdit ? form.thumbnailUrl ?? '' : form.thumbnailUrl || undefined,
       isFeatured: form.isFeatured,
-      featuredOrder: form.isFeatured ? form.featuredOrder : undefined,
+      // Blank means "last": sending 999 also replaces an older order, which an omitted field could not.
+      featuredOrder: form.isFeatured ? form.featuredOrder ?? FEATURED_ORDER_LAST : undefined,
     }
     try {
       const saved = isEdit ? await courseService.update(course.id, payload) : await courseService.create(payload)
@@ -263,11 +266,11 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
             <div className="cf-field cf-span-2">
               <span className="cf-label">Ảnh bìa (trang Khám phá)</span>
               {form.thumbnailUrl && <img src={form.thumbnailUrl} alt="Ảnh bìa khóa học" style={{ maxWidth: 240, maxHeight: 135, objectFit: 'cover', borderRadius: 8 }} />}
-              <div className="cf-inline-actions">
-                <label className="app-btn app-btn--secondary app-btn--md" style={{ cursor: saving || uploading ? 'not-allowed' : 'pointer' }}>
-                  <ImagePlus size={16} aria-hidden="true" /> {uploading ? 'Đang tải…' : form.thumbnailUrl ? 'Đổi ảnh' : 'Tải ảnh lên'}
-                  <input type="file" accept="image/*" hidden disabled={saving || uploading} onChange={event => { void uploadThumbnail(event.target.files?.[0]); event.target.value = '' }} />
-                </label>
+              <div className="cf-upload-actions">
+                <input ref={fileInput} type="file" accept="image/*" hidden disabled={saving || uploading} onChange={event => { void uploadThumbnail(event.target.files?.[0]); event.target.value = '' }} />
+                <Button variant="secondary" icon={<ImagePlus size={16} />} loading={uploading} loadingText="Đang tải…" disabled={saving} onClick={() => fileInput.current?.click()}>
+                  {form.thumbnailUrl ? 'Đổi ảnh' : 'Tải ảnh lên'}
+                </Button>
                 {form.thumbnailUrl && <Button variant="secondary" icon={<X size={16} />} disabled={saving || uploading} onClick={() => set('thumbnailUrl', '')}>Xóa ảnh</Button>}
               </div>
               <span className="cf-inline-note">Tối đa 5 MB. Khuyến nghị tỉ lệ 16:9.</span>
@@ -285,7 +288,7 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
               <div className="cf-field">
                 <label htmlFor="cf-featured-order">Thứ tự nổi bật</label>
                 <input id="cf-featured-order" type="number" min={0} max={999} className="cf-input" value={form.featuredOrder ?? ''} disabled={saving} onChange={event => set('featuredOrder', event.target.value === '' ? undefined : Number(event.target.value))} />
-                <span className="cf-inline-note">Số nhỏ hiển thị trước. Để trống: xếp sau các khóa đã đặt thứ tự.</span>
+                <span className="cf-inline-note">Số nhỏ hiển thị trước (0–999). Để trống: xếp cuối cùng.</span>
               </div>
             )}
 
@@ -303,7 +306,7 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
 
           <footer className={isModal ? 'cc-modal-footer' : 'cf-inline-actions'}>
             {onCancel && <Button variant="secondary" disabled={saving} onClick={onCancel}>Hủy</Button>}
-            <Button type="submit" variant="primary" icon={<Save size={16} />} loading={saving} loadingText="Đang lưu…">{isEdit ? 'Lưu thay đổi' : 'Tạo khóa học'}</Button>
+            <Button type="submit" variant="primary" icon={<Save size={16} />} loading={saving} loadingText="Đang lưu…" disabled={uploading}>{isEdit ? 'Lưu thay đổi' : 'Tạo khóa học'}</Button>
           </footer>
     </form>
   )
