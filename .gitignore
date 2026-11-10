@@ -37,3 +37,6 @@ desktop.ini
 
 # Test coverage
 coverage/
+
+### Claude Code (personal) ###
+.claude/settings.local.json

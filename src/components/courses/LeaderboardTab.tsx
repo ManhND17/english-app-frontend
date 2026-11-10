@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Award, Calendar, CheckCircle2, Clock, Flame, Medal, RefreshCw, Trophy, User, Users } from 'lucide-react'
+import { Award, Calendar, CheckCircle2, Clock, Download, Flame, Medal, RefreshCw, Trophy, User, Users, Zap } from 'lucide-react'
 import Button from '../common/Button'
 import EmptyIllustration from '../common/EmptyIllustration'
 import MessageComponent from '../MessageComponent'
 import { courseLeaderboardService } from '../../services/courseLeaderboardService'
 import { courseWeekService } from '../../services/courseWeekService'
-import type { Course, CourseLeaderboardEntry, CourseLeaderboardPeriod, CourseLeaderboardResponse, CourseWeek } from '../../types'
+import type { Course, CourseLeaderboardEntry, CourseLeaderboardMetric, CourseLeaderboardPeriod, CourseLeaderboardResponse, CourseWeek } from '../../types'
+import { downloadCsv } from '../../utils/csv'
 import { formatDate } from '../../utils/format'
 
 export interface LeaderboardTabProps {
@@ -22,8 +23,34 @@ function formatStudyTime(minutes: number): string {
   return `${mins}m`
 }
 
+const METRIC_OPTIONS: Array<{ value: CourseLeaderboardMetric; label: string }> = [
+  { value: 'COURSE_POINTS', label: 'Điểm khóa học' },
+  { value: 'XP', label: 'XP' },
+  { value: 'STUDY_TIME', label: 'Thời gian học' },
+]
+
+const METRIC_RULES: Record<CourseLeaderboardMetric, string> = {
+  COURSE_POINTS: 'Ưu tiên: 1. Số bài nộp → 2. Điểm trung bình → 3. Thời gian rèn luyện → 4. Hoàn thành sớm hơn',
+  XP: 'Xếp theo XP kiếm được trong kỳ, tính từ ngày học viên vào lớp. Bằng XP thì cùng hạng.',
+  STUDY_TIME: 'Xếp theo thời gian học trong kỳ, tính từ ngày học viên vào lớp. Bằng thời gian thì cùng hạng.',
+}
+
+/** Medals and the champion card only go to someone who has a score in the ranked metric. */
+function hasScore(entry: CourseLeaderboardEntry, metric: CourseLeaderboardMetric): boolean {
+  if (metric === 'XP') return entry.xpEarned > 0
+  if (metric === 'STUDY_TIME') return entry.studyMinutes > 0
+  return entry.submittedCount > 0
+}
+
+function podiumMeta(entry: CourseLeaderboardEntry, metric: CourseLeaderboardMetric): string {
+  if (metric === 'XP') return `${entry.xpEarned} XP`
+  if (metric === 'STUDY_TIME') return formatStudyTime(entry.studyMinutes)
+  return `${entry.submittedCount}/${entry.totalAssignments} bài • ${entry.averageScore.toFixed(1)} đ`
+}
+
 export default function LeaderboardTab({ course }: LeaderboardTabProps) {
   const courseId = course.id
+  const [metric, setMetric] = useState<CourseLeaderboardMetric>('COURSE_POINTS')
   const [period, setPeriod] = useState<CourseLeaderboardPeriod>('COURSE')
   const [weeks, setWeeks] = useState<CourseWeek[]>([])
   const [selectedWeekId, setSelectedWeekId] = useState<number | undefined>(undefined)
@@ -49,14 +76,24 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
     setError('')
     try {
       const weekParam = period === 'WEEK' ? selectedWeekId : undefined
-      const response = await courseLeaderboardService.getCourseLeaderboard(courseId, period, weekParam)
+      const response = await courseLeaderboardService.getCourseLeaderboard(courseId, period, weekParam, metric)
       setData(response)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải bảng xếp hạng.')
     } finally {
       setLoading(false)
     }
-  }, [courseId, period, selectedWeekId])
+  }, [courseId, period, selectedWeekId, metric])
+
+  const exportCsv = () => {
+    const rows = [
+      ['Hạng', 'Họ tên', 'Email', 'Số bài nộp', 'Điểm TB', 'XP', 'Phút học'],
+      ...(data?.rankings ?? []).map(entry => [
+        entry.rank, entry.displayName, entry.email, entry.submittedCount, entry.averageScore, entry.xpEarned, entry.studyMinutes,
+      ]),
+    ]
+    downloadCsv(`bang-xep-hang-${course.id}-${metric.toLowerCase()}.csv`, rows)
+  }
 
   useEffect(() => {
     void loadLeaderboard()
@@ -76,12 +113,24 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
             <Trophy className="course-leaderboard-header__icon" size={24} />
             <h2 className="course-leaderboard-header__title">Bảng xếp hạng lớp học</h2>
           </div>
-          <p className="course-leaderboard-header__subtitle">
-            Ưu tiên: 1. Số bài nộp → 2. Điểm trung bình → 3. Thời gian rèn luyện → 4. Hoàn thành sớm hơn
-          </p>
+          <p className="course-leaderboard-header__subtitle">{METRIC_RULES[metric]}</p>
         </div>
 
         <div className="course-leaderboard-header__controls">
+          <div className="course-leaderboard-toggle-group" role="group" aria-label="Tiêu chí xếp hạng">
+            {METRIC_OPTIONS.map(option => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={metric === option.value}
+                className={`course-leaderboard-toggle-btn ${metric === option.value ? 'course-leaderboard-toggle-btn--active' : ''}`}
+                onClick={() => setMetric(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
           <div className="course-leaderboard-toggle-group">
             <button
               type="button"
@@ -112,6 +161,16 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
               ))}
             </select>
           )}
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={exportCsv}
+            disabled={rankings.length === 0}
+            icon={<Download size={14} />}
+          >
+            Xuất CSV
+          </Button>
 
           <Button
             variant="secondary"
@@ -167,7 +226,7 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
           </div>
           <div>
             <div className="course-leaderboard-stat-card__value course-leaderboard-stat-card__value--name">
-              {top1 && top1.submittedCount > 0 ? top1.displayName : 'Chưa có'}
+              {top1 && hasScore(top1, metric) ? top1.displayName : 'Chưa có'}
             </div>
             <div className="course-leaderboard-stat-card__label">Quán quân (Thủ khoa 👑)</div>
           </div>
@@ -175,7 +234,7 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
       </div>
 
       {/* Top 3 Podium Cards */}
-      {rankings.length > 0 && top1 && top1.submittedCount > 0 && (
+      {rankings.length > 0 && top1 && hasScore(top1, metric) && (
         <div className="course-leaderboard-podium">
           {/* 2nd Place */}
           {top2 ? (
@@ -193,7 +252,7 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
               </div>
               <h4 className="course-leaderboard-podium__name">{top2.displayName}</h4>
               <p className="course-leaderboard-podium__meta">
-                {top2.submittedCount}/{top2.totalAssignments} bài • {top2.averageScore.toFixed(1)} đ
+                {podiumMeta(top2, metric)}
               </p>
               <div className="course-leaderboard-podium__study-time">
                 <Clock size={12} /> {formatStudyTime(top2.studyMinutes)}
@@ -222,7 +281,7 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
             </div>
             <h4 className="course-leaderboard-podium__name course-leaderboard-podium__name--gold">{top1.displayName}</h4>
             <p className="course-leaderboard-podium__meta">
-              {top1.submittedCount}/{top1.totalAssignments} bài • {top1.averageScore.toFixed(1)} đ
+              {podiumMeta(top1, metric)}
             </p>
             <div className="course-leaderboard-podium__study-time">
               <Clock size={12} /> {formatStudyTime(top1.studyMinutes)}
@@ -248,7 +307,7 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
               </div>
               <h4 className="course-leaderboard-podium__name">{top3.displayName}</h4>
               <p className="course-leaderboard-podium__meta">
-                {top3.submittedCount}/{top3.totalAssignments} bài • {top3.averageScore.toFixed(1)} đ
+                {podiumMeta(top3, metric)}
               </p>
               <div className="course-leaderboard-podium__study-time">
                 <Clock size={12} /> {formatStudyTime(top3.studyMinutes)}
@@ -282,13 +341,14 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
                   <th className="course-leaderboard-th--student">Học viên</th>
                   <th className="course-leaderboard-th--progress">Tiến độ bài tập</th>
                   <th className="course-leaderboard-th--score">Điểm TB</th>
+                  <th className="course-leaderboard-th--xp">XP</th>
                   <th className="course-leaderboard-th--study">Thời gian học</th>
                   <th className="course-leaderboard-th--badge">Danh hiệu</th>
                 </tr>
               </thead>
               <tbody>
                 {rankings.map((entry: CourseLeaderboardEntry) => {
-                  const isTop3 = entry.rank <= 3 && entry.submittedCount > 0
+                  const isTop3 = entry.rank <= 3 && hasScore(entry, metric)
                   return (
                     <tr
                       key={entry.studentId}
@@ -296,11 +356,11 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
                     >
                       {/* Rank Column */}
                       <td className="course-leaderboard-td--rank">
-                        {entry.rank === 1 && entry.submittedCount > 0 ? (
+                        {entry.rank === 1 && hasScore(entry, metric) ? (
                           <span className="course-leaderboard-medal">🥇</span>
-                        ) : entry.rank === 2 && entry.submittedCount > 0 ? (
+                        ) : entry.rank === 2 && hasScore(entry, metric) ? (
                           <span className="course-leaderboard-medal">🥈</span>
-                        ) : entry.rank === 3 && entry.submittedCount > 0 ? (
+                        ) : entry.rank === 3 && hasScore(entry, metric) ? (
                           <span className="course-leaderboard-medal">🥉</span>
                         ) : (
                           <span className="course-leaderboard-rank-num">#{entry.rank}</span>
@@ -324,7 +384,7 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
                                 <span className="course-leaderboard-current-pill">Bạn</span>
                               )}
                             </div>
-                            <div className="course-leaderboard-student-email">{entry.email}</div>
+                            {entry.email && <div className="course-leaderboard-student-email">{entry.email}</div>}
                           </div>
                         </div>
                       </td>
@@ -354,6 +414,13 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
                         <span className={`course-leaderboard-score-pill ${entry.averageScore >= 8.0 ? 'course-leaderboard-score-pill--high' : entry.averageScore >= 5.0 ? 'course-leaderboard-score-pill--mid' : 'course-leaderboard-score-pill--low'}`}>
                           {entry.submittedCount > 0 ? entry.averageScore.toFixed(1) : '—'}
                         </span>
+                      </td>
+
+                      <td className="course-leaderboard-td--xp">
+                        <div className="course-leaderboard-study-cell">
+                          <Zap size={14} className="course-leaderboard-study-icon" />
+                          <span>{entry.xpEarned}</span>
+                        </div>
                       </td>
 
                       {/* Study Minutes Column */}
