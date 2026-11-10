@@ -33,6 +33,7 @@ Chưa có lint/test runner; `npm run build` là cổng kiểm tra kiểu duy nh�
 
 Bổ sung (chi tiết trong `.claude/rules/`):
 - UI text tiếng Việt; tên biến/hàm/comment tiếng Anh.
+- Comment: chỉ giải thích **vì sao**, không lặp lại code, không JSDoc thừa khi đã có type, không ghi lịch sử thay đổi (xem `.claude/rules/comments.md`).
 - Ẩn/hiện theo role chỉ là UX — backend mới là nơi phân quyền thật.
 - Không dùng `any`; type API đặt trong `src/types.ts`.
 - Không lưu thêm dữ liệu nhạy cảm vào `localStorage` ngoài session hiện có.
