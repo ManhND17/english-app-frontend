@@ -28,6 +28,7 @@ description: Review code React + TypeScript của web admin/teacher (component, 
 - Network qua `src/services/*` + `api()`; không `fetch` trong component.
 - Tái dùng `components/common/*`, `useDebouncedSearch`, `toast`; không trùng lặp logic format (dùng `utils/`).
 - lucide-react import một dòng; component có `interface Props`, export default.
+- Comment thừa: lặp lại code, JSDoc khi đã có type, ghi lịch sử thay đổi, block ngăn cách, code bị comment ra. Chỉ giữ comment giải thích lý do (`.claude/rules/comments.md`). Chỉ xét comment do diff thêm vào.
 
 **Hiệu năng & bảo trì**
 - Page quá lớn → đề xuất tách component cụ thể.

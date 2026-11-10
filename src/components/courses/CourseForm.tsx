@@ -1,9 +1,10 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Crown, Gem, Save, Users } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Crown, Gem, ImagePlus, Save, Users, X } from 'lucide-react'
 import Button from '../common/Button'
 import { CEFR_LEVELS, COURSE_PLANS, COURSE_STATUSES, DEFAULT_MAX_STUDENTS, courseDurationWeeks, deriveCourseStatus, formatPlanPrice } from './courseDisplay'
 import { courseService } from '../../services/courseService'
 import { subscriptionPlanService } from '../../services/subscriptionPlanService'
+import { uploadService } from '../../services/uploadService'
 import type { CefrLevel, Course, CoursePayload, PlanName, SubscriptionPlan, UserSummary } from '../../types'
 import DatePicker from '../common/DatePicker'
 
@@ -23,6 +24,7 @@ type FormErrors = Partial<Record<'name' | 'teacherId' | 'endDate' | 'maxStudents
 
 const NAME_MAX = 150
 const DESCRIPTION_MAX = 1000
+const SHORT_DESCRIPTION_MAX = 300
 const PLAN_ICONS: Record<PlanName, JSX.Element> = { BASIC: <Users size={16} />, PREMIUM: <Gem size={16} />, PRO_MAX: <Crown size={16} /> }
 const planRank = (plan?: PlanName) => Math.max(0, COURSE_PLANS.findIndex(item => item.value === (plan ?? 'PREMIUM')))
 
@@ -40,6 +42,10 @@ function toForm(course: Course | null): CoursePayload {
     startDate: course?.startDate ?? '',
     endDate: course?.endDate ?? '',
     isActive: course?.isActive ?? true,
+    shortDescription: course?.shortDescription ?? '',
+    thumbnailUrl: course?.thumbnailUrl ?? '',
+    isFeatured: course?.isFeatured ?? false,
+    featuredOrder: course?.featuredOrder ?? undefined,
   }
 }
 
@@ -53,6 +59,7 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
   const [saving, setSaving] = useState(false)
   useEffect(() => { onSavingChange?.(saving) }, [onSavingChange, saving])
   const [error, setError] = useState('')
+  const [uploading, setUploading] = useState(false)
   const derivedStatus = deriveCourseStatus(form)
   const derivedLabel = COURSE_STATUSES.find(item => item.value === derivedStatus)
   const [plans, setPlans] = useState<Partial<Record<PlanName, SubscriptionPlan>>>({})
@@ -72,6 +79,19 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
   const set = <K extends keyof CoursePayload>(key: K, value: CoursePayload[K]) => {
     setForm(current => ({ ...current, [key]: value }))
     setErrors(current => ({ ...current, [key]: undefined }))
+  }
+
+  const uploadThumbnail = async (file: File | undefined) => {
+    if (!file) return
+    setUploading(true)
+    setError('')
+    try {
+      set('thumbnailUrl', (await uploadService.image(file)).url)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể tải ảnh bìa lên.')
+    } finally {
+      setUploading(false)
+    }
   }
 
   const validate = () => {
@@ -106,6 +126,11 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
       startDate: form.startDate || undefined,
       endDate: form.endDate || undefined,
       isActive: form.isActive,
+      // On edit, '' clears the value; on create an empty value is simply omitted.
+      shortDescription: isEdit ? (form.shortDescription ?? '').trim() : form.shortDescription?.trim() || undefined,
+      thumbnailUrl: isEdit ? form.thumbnailUrl ?? '' : form.thumbnailUrl || undefined,
+      isFeatured: form.isFeatured,
+      featuredOrder: form.isFeatured ? form.featuredOrder : undefined,
     }
     try {
       const saved = isEdit ? await courseService.update(course.id, payload) : await courseService.create(payload)
@@ -228,6 +253,41 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
               <textarea id="cf-description" className="cf-input cf-textarea" value={form.description} maxLength={DESCRIPTION_MAX} disabled={saving} placeholder="Mục tiêu, đối tượng học viên, nội dung chính…" onChange={event => set('description', event.target.value)} />
               <span className="cf-counter">{(form.description ?? '').length}/{DESCRIPTION_MAX}</span>
             </div>
+
+            <div className="cf-field cf-span-2">
+              <label htmlFor="cf-short">Mô tả ngắn (trang Khám phá)</label>
+              <input id="cf-short" className="cf-input" value={form.shortDescription ?? ''} maxLength={SHORT_DESCRIPTION_MAX} disabled={saving} placeholder="Một câu giới thiệu khóa học. Để trống: dùng phần đầu của mô tả." onChange={event => set('shortDescription', event.target.value)} />
+              <span className="cf-counter">{(form.shortDescription ?? '').length}/{SHORT_DESCRIPTION_MAX}</span>
+            </div>
+
+            <div className="cf-field cf-span-2">
+              <span className="cf-label">Ảnh bìa (trang Khám phá)</span>
+              {form.thumbnailUrl && <img src={form.thumbnailUrl} alt="Ảnh bìa khóa học" style={{ maxWidth: 240, maxHeight: 135, objectFit: 'cover', borderRadius: 8 }} />}
+              <div className="cf-inline-actions">
+                <label className="app-btn app-btn--secondary app-btn--md" style={{ cursor: saving || uploading ? 'not-allowed' : 'pointer' }}>
+                  <ImagePlus size={16} aria-hidden="true" /> {uploading ? 'Đang tải…' : form.thumbnailUrl ? 'Đổi ảnh' : 'Tải ảnh lên'}
+                  <input type="file" accept="image/*" hidden disabled={saving || uploading} onChange={event => { void uploadThumbnail(event.target.files?.[0]); event.target.value = '' }} />
+                </label>
+                {form.thumbnailUrl && <Button variant="secondary" icon={<X size={16} />} disabled={saving || uploading} onClick={() => set('thumbnailUrl', '')}>Xóa ảnh</Button>}
+              </div>
+              <span className="cf-inline-note">Tối đa 5 MB. Khuyến nghị tỉ lệ 16:9.</span>
+            </div>
+
+            <label className="cm-switch cf-switch cf-span-2">
+              <input type="checkbox" checked={Boolean(form.isFeatured)} disabled={saving} onChange={event => set('isFeatured', event.target.checked)} />
+              <span className="cm-switch-track" aria-hidden="true"><i /></span>
+              <span className="cm-switch-text">
+                <strong>Nổi bật trên trang Khám phá</strong>
+                <small>Khóa nổi bật hiển thị trước cho học viên (kể cả gói Basic).</small>
+              </span>
+            </label>
+            {form.isFeatured && (
+              <div className="cf-field">
+                <label htmlFor="cf-featured-order">Thứ tự nổi bật</label>
+                <input id="cf-featured-order" type="number" min={0} max={999} className="cf-input" value={form.featuredOrder ?? ''} disabled={saving} onChange={event => set('featuredOrder', event.target.value === '' ? undefined : Number(event.target.value))} />
+                <span className="cf-inline-note">Số nhỏ hiển thị trước. Để trống: xếp sau các khóa đã đặt thứ tự.</span>
+              </div>
+            )}
 
             <label className="cm-switch cf-switch cf-span-2">
               <input type="checkbox" checked={form.isActive} disabled={saving} onChange={event => set('isActive', event.target.checked)} />

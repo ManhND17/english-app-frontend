@@ -119,6 +119,11 @@ export interface Course {
   startDate?: string
   endDate?: string
   isActive: boolean
+  /** Teaser and cover shown on the student "explore courses" catalog. */
+  shortDescription?: string | null
+  thumbnailUrl?: string | null
+  isFeatured?: boolean
+  featuredOrder?: number | null
   createdAt?: string
   updatedAt?: string
   students?: number
@@ -138,6 +143,11 @@ export interface CoursePayload {
   startDate?: string
   endDate?: string
   isActive: boolean
+  /** Backend: null keeps the stored value, '' clears it. */
+  shortDescription?: string
+  thumbnailUrl?: string
+  isFeatured?: boolean
+  featuredOrder?: number
 }
 
 export interface UserSummary {
