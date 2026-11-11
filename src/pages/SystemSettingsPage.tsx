@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import Button from '../components/common/Button'
 import AlgorithmsPanel from '../components/settings/AlgorithmsPanel'
+import SectionLayout from '../components/settings/SectionLayout'
 import SettingGroupCard from '../components/settings/SettingGroupCard'
 import SettingHistoryPanel from '../components/settings/SettingHistoryPanel'
-import { GROUP_ORDER } from '../components/settings/settingsMeta'
+import { GROUP_META, GROUP_ORDER } from '../components/settings/settingsMeta'
 import { toast } from '../lib/toast'
 import { leagueService } from '../services/leaderboardService'
 import { systemSettingService } from '../services/systemSettingService'
-import type { AnySystemSetting, LeagueRules } from '../types'
+import type { AnySystemSetting, LeagueRules, SettingGroup } from '../types'
 
 type Tab = 'formulas' | 'algorithms' | 'history'
 
@@ -21,6 +22,7 @@ const TABS: Array<{ key: Tab; label: string }> = [
 /** Admin only: XP, daily-goal and league formulas an admin may tune, the calibrated algorithms (read only) and the change log. */
 export default function SystemSettingsPage() {
   const [tab, setTab] = useState<Tab>('formulas')
+  const [group, setGroup] = useState<SettingGroup>(GROUP_ORDER[0])
   const [settings, setSettings] = useState<AnySystemSetting[]>([])
   const [leagueRules, setLeagueRules] = useState<LeagueRules | null>(null)
   const [loading, setLoading] = useState(true)
@@ -78,12 +80,13 @@ export default function SystemSettingsPage() {
               <Button variant="outline" icon={<RefreshCw size={15} />} onClick={reload}>Thử lại</Button>
             </div>
           ) : (
-            <div className="ss-groups">
-              {ordered.map(setting => (
+            <SectionLayout active={group} onSelect={key => setGroup(key as SettingGroup)}
+              items={ordered.map(setting => ({ key: setting.group, label: GROUP_META[setting.group].title, marked: setting.customized }))}>
+              {ordered.filter(setting => setting.group === group).map(setting => (
                 <SettingGroupCard key={setting.group} setting={setting} activeLeagueRules={setting.group === 'LEAGUE' ? leagueRules : undefined}
                   onSaved={replace} onStale={reload} />
               ))}
-            </div>
+            </SectionLayout>
           )
         )}
         {tab === 'algorithms' && <AlgorithmsPanel />}

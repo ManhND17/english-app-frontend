@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react'
 import { Lock, RefreshCw } from 'lucide-react'
 import Button from '../common/Button'
+import SectionLayout from './SectionLayout'
 import { toast } from '../../lib/toast'
 import { systemSettingService } from '../../services/systemSettingService'
 import type { AlgorithmParameters } from '../../types'
@@ -17,6 +18,15 @@ const WEIGHT_LABELS: Array<[keyof AlgorithmParameters['recommendation']['weights
 
 const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 })
 const num = (value: number) => number.format(value)
+
+type AlgorithmSection = 'sm2' | 'placement' | 'learner' | 'recommendation'
+
+const SECTIONS: Array<{ key: AlgorithmSection; label: string }> = [
+  { key: 'sm2', label: 'Lịch ôn từ vựng (SM-2)' },
+  { key: 'placement', label: 'Bài kiểm tra thích ứng' },
+  { key: 'learner', label: 'Mức thành thạo kỹ năng' },
+  { key: 'recommendation', label: 'Gợi ý học mỗi ngày' },
+]
 
 function Params({ rows }: { rows: Array<[string, ReactNode]> }) {
   return (
@@ -46,6 +56,7 @@ export default function AlgorithmsPanel() {
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [section, setSection] = useState<AlgorithmSection>('sm2')
 
   useEffect(() => {
     let cancelled = false
@@ -74,13 +85,13 @@ export default function AlgorithmsPanel() {
 
   const { sm2, placement, learner, recommendation } = data
   return (
-    <div className="ss-algorithms">
+    <SectionLayout items={SECTIONS} active={section} onSelect={key => setSection(key as AlgorithmSection)}>
       <p className="ss-note">
         Các tham số này đã được hiệu chỉnh cho thuật toán học thích ứng nên cố ý không cho chỉnh trên giao diện; muốn đổi cần cập nhật cấu hình và triển khai lại.
         Giá trị hiển thị lấy trực tiếp từ hệ thống đang chạy.
       </p>
 
-      <AlgorithmCard title="Lịch ôn từ vựng (SM-2)"
+      {section === 'sm2' && (<AlgorithmCard title="Lịch ôn từ vựng (SM-2)"
         formula={`Nhớ lần đầu: ôn lại sau ${sm2.firstIntervalDays} ngày; lần hai: ${sm2.secondIntervalDays} ngày; sau đó: khoảng cách trước × hệ số dễ. Quên: quay về ${sm2.firstIntervalDays} ngày. Hệ số dễ mỗi lần điều chỉnh theo chất lượng nhớ, không thấp hơn ${num(sm2.minEasiness)}.`}>
         <Params rows={[
           ['Hệ số dễ ban đầu', num(sm2.initialEasiness)],
@@ -91,9 +102,9 @@ export default function AlgorithmsPanel() {
           ['Chất lượng theo đánh giá', Object.entries(sm2.qualityByRating).map(([rating, quality]) => `${rating} = ${quality}`).join(' · ')],
           ['Chất lượng theo số câu đúng trong lượt chơi', Object.entries(sm2.qualityByCorrectAnswersInRound).map(([correct, quality]) => `${correct} đúng = ${quality}`).join(' · ')],
         ]} />
-      </AlgorithmCard>
+      </AlgorithmCard>)}
 
-      <AlgorithmCard title="Bài kiểm tra đầu vào và cuối khóa (thích ứng)"
+      {section === 'placement' && (<AlgorithmCard title="Bài kiểm tra đầu vào và cuối khóa (thích ứng)"
         formula={`Câu hỏi luân phiên theo thứ tự kỹ năng. Mỗi kỹ năng bắt đầu ở ${placement.startLevel}; trả lời đúng thì ước lượng tăng một bậc CEFR, sai thì giảm một bậc. Mức mỗi kỹ năng không vượt quá bậc khó nhất học viên thực sự gặp; trình độ chung là trung vị các kỹ năng.`}>
         <Params rows={[
           ['Thứ tự kỹ năng', placement.skillOrder.map(skill => SKILL_LABELS[skill] ?? skill).join(' → ')],
@@ -102,9 +113,9 @@ export default function AlgorithmsPanel() {
           ['Số câu bài đầu vào', placement.placementQuestions],
           ['Số câu bài cuối khóa', placement.finalTestQuestions],
         ]} />
-      </AlgorithmCard>
+      </AlgorithmCard>)}
 
-      <AlgorithmCard title="Cập nhật mức thành thạo kỹ năng"
+      {section === 'learner' && (<AlgorithmCard title="Cập nhật mức thành thạo kỹ năng"
         formula={`Mức mới = mức cũ + alpha × độ tin cậy × (điểm − mức cũ). Điểm gần đây dịch chuyển theo hệ số ${num(learner.recentScoreWeight)}.`}>
         <Params rows={[
           ['Alpha (tốc độ học)', num(learner.alpha)],
@@ -113,9 +124,9 @@ export default function AlgorithmsPanel() {
           ['Độ tin cậy bài cuối khóa', num(learner.finalTestConfidence)],
           ...Object.entries(learner.reliabilityBySource).map(([source, value]): [string, ReactNode] => [`Độ tin cậy: ${SOURCE_LABELS[source] ?? source}`, num(value)]),
         ]} />
-      </AlgorithmCard>
+      </AlgorithmCard>)}
 
-      <AlgorithmCard title="Gợi ý học mỗi ngày"
+      {section === 'recommendation' && (<AlgorithmCard title="Gợi ý học mỗi ngày"
         formula="Mỗi gợi ý được chấm bằng tổng có trọng số của năm yếu tố; các gợi ý điểm cao nhất được xếp vào kế hoạch trong ngân sách thời gian."
       >
         <div className="ss-weights">
@@ -138,7 +149,7 @@ export default function AlgorithmsPanel() {
           ['Từ mới của lớp mỗi khóa mỗi ngày', recommendation.classSyllabusWords],
           ['Làm mới kế hoạch sau', `${recommendation.refreshAfterMinutes} phút`],
         ]} />
-      </AlgorithmCard>
-    </div>
+      </AlgorithmCard>)}
+    </SectionLayout>
   )
 }
