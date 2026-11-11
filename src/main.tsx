@@ -36,6 +36,7 @@ import './styles/skill-exercises.css'
 import './styles/subscriptions.css'
 import './styles/enrollment-requests.css'
 import './styles/leaderboard.css'
+import './styles/settings.css'
 import App from './App'
 import ToastViewport from './components/common/ToastViewport'
 

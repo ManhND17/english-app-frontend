@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
@@ -19,6 +19,7 @@ import SkillExerciseManagementPage from './SkillExerciseManagementPage'
 import SpeakingScenarioManagementPage from './SpeakingScenarioManagementPage'
 import StudentDetailPage from './StudentDetailPage'
 import SubscriptionManagementPage from './SubscriptionManagementPage'
+import SystemSettingsPage from './SystemSettingsPage'
 import TeacherOverviewPage from './TeacherOverviewPage'
 import TopicManagementPage from './TopicManagementPage'
 import UserManagementPage from './UserManagementPage'
@@ -97,6 +98,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         { key: 'users', label: 'Quản lý người dùng', icon: <Users size={15} />, apiPath: '/api/v1/admin/users' },
         { key: 'subscriptions', label: 'Gói cước & Đăng ký', icon: <CreditCard size={15} />, apiPath: '/api/v1/subscription-plans' },
         { key: 'announcements', label: 'Thông báo & nhắc nhở', icon: <Megaphone size={15} />, apiPath: '/api/v1/notifications/announcements' },
+        { key: 'settings', label: 'Cấu hình hệ thống', icon: <SlidersHorizontal size={15} />, apiPath: '/api/v1/admin/settings' },
       ],
     },
   ]
@@ -370,6 +372,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <LeaderboardPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'subscriptions' && role === 'ADMIN' ? (
             <SubscriptionManagementPage />
+          ) : active === 'settings' && role === 'ADMIN' ? (
+            <SystemSettingsPage />
           ) : active === 'announcements' ? (
             <AnnouncementManagementPage isAdmin={role === 'ADMIN'} />
           ) : active === 'skill-exercises' ? (

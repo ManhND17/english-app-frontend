@@ -11,4 +11,5 @@ export const routes = [
   { path: '/skill-exercises', label: 'Bài luyện kỹ năng', roles: ['ADMIN', 'TEACHER'] as Role[] },
   { path: '/announcements', label: 'Thông báo & nhắc nhở', roles: ['ADMIN', 'TEACHER'] as Role[] },
   { path: '/ipa', label: 'Phát âm IPA', roles: ['ADMIN'] as Role[] },
+  { path: '/settings', label: 'Cấu hình hệ thống', roles: ['ADMIN'] as Role[] },
 ]
