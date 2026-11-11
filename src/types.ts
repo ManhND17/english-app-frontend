@@ -1676,4 +1676,117 @@ export interface LeagueOverview {
   weekEnd: string
   totalMembers: number
   tiers: Array<{ tier: LeagueTier; cohorts: number; members: number }>
+  /** Rules this week runs under; null until the week's rules are fixed (league off, or the daily job has not run). */
+  activeRules: LeagueRules | null
+}
+
+export type SettingGroup = 'MINIGAME_XP' | 'REVIEW_XP' | 'PRONUNCIATION_XP' | 'SPEAKING_XP' | 'DAILY_GOAL' | 'LEAGUE'
+
+export type MinigameXpConfig = {
+  matchingFlash: number
+  listenChoose: number
+  wordScramble: number
+  fillContext: number
+  speedBonusXp: number
+  fastAnswerSeconds: number
+}
+
+export type ReviewXpConfig = { again: number; hard: number; fair: number; good: number; easy: number }
+
+export type PronunciationXpConfig = {
+  minScoreForXp: number
+  mediumScore: number
+  highScore: number
+  xpLow: number
+  xpMedium: number
+  xpHigh: number
+  dailyXpCap: number
+}
+
+export type SpeakingXpConfig = { baseXp: number; maxHintBonus: number; penaltyPerHint: number; customScenarioXp: number }
+
+export type DailyGoalConfig = { options: number[] }
+
+export type LeagueRules = { cohortSize: number; promoteCount: number; demoteCount: number; minXpToPromote: number }
+
+export interface SettingValueMap {
+  MINIGAME_XP: MinigameXpConfig
+  REVIEW_XP: ReviewXpConfig
+  PRONUNCIATION_XP: PronunciationXpConfig
+  SPEAKING_XP: SpeakingXpConfig
+  DAILY_GOAL: DailyGoalConfig
+  LEAGUE: LeagueRules
+}
+
+/** `version` is 0 while the group uses its defaults; send it back unchanged when saving. */
+export interface SystemSetting<G extends SettingGroup = SettingGroup> {
+  group: G
+  value: SettingValueMap[G]
+  defaultValue: SettingValueMap[G]
+  customized: boolean
+  version: number
+  updatedById: number | null
+  updatedByName: string | null
+  updatedAt: string | null
+}
+
+export type AnySystemSetting = { [G in SettingGroup]: SystemSetting<G> }[SettingGroup]
+
+export interface SettingFieldError {
+  field: string
+  message: string
+}
+
+export type SettingAuditAction = 'UPDATE' | 'RESET'
+
+export interface SettingAudit {
+  id: number
+  group: SettingGroup
+  action: SettingAuditAction
+  oldValue: SettingValueMap[SettingGroup]
+  newValue: SettingValueMap[SettingGroup]
+  changedById: number | null
+  changedByName: string | null
+  changedAt: string
+}
+
+export interface AlgorithmParameters {
+  sm2: {
+    initialEasiness: number
+    minEasiness: number
+    maxQuality: number
+    rememberedQuality: number
+    firstIntervalDays: number
+    secondIntervalDays: number
+    masteredRepetitions: number
+    masteredMinQuality: number
+    qualityByRating: Record<string, number>
+    qualityByCorrectAnswersInRound: Record<string, number>
+  }
+  placement: {
+    skillOrder: string[]
+    levels: string[]
+    startLevel: string
+    placementQuestions: number
+    finalTestQuestions: number
+  }
+  learner: {
+    alpha: number
+    recentScoreWeight: number
+    placementConfidence: number
+    finalTestConfidence: number
+    reliabilityBySource: Record<string, number>
+  }
+  recommendation: {
+    rulesVersion: string
+    defaultBudgetMinutes: number
+    weakPhonemeThreshold: number
+    assignmentHorizonDays: number
+    maxWeakPhonemes: number
+    recentPracticeMinutes: number
+    refreshAfterMinutes: number
+    maxOverdueAssignments: number
+    classSyllabusWords: number
+    weights: { dueUrgency: number; weakness: number; roadmap: number; goal: number; freshness: number }
+  }
 }
