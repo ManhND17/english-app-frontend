@@ -233,7 +233,11 @@ export default function ChatSidebar({
                   <div className="chat-contact-top">
                     <strong className="chat-contact-name">{contact.fullName}</strong>
                     <span className="chat-contact-role">
-                      {contact.role === 'TEACHER' ? 'Giáo viên' : 'Học viên'}
+                      {contact.role === 'TEACHER'
+                        ? 'Giáo viên'
+                        : contact.role === 'ADMIN'
+                          ? 'Quản trị viên'
+                          : 'Học viên'}
                     </span>
                   </div>
                   <div className="chat-contact-meta">

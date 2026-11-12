@@ -396,7 +396,9 @@ export default function ChatPage() {
                     <span className="chat-header-sub">
                       {activeConversation.counterpartRole === 'TEACHER'
                         ? 'Giáo viên phụ trách'
-                        : 'Học viên'}
+                        : activeConversation.counterpartRole === 'ADMIN'
+                          ? 'Quản trị viên'
+                          : 'Học viên'}
                     </span>
                   </div>
                 </div>

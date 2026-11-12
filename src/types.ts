@@ -1797,7 +1797,7 @@ export interface ChatContact {
   fullName: string
   email: string
   avatarUrl: string | null
-  role: 'TEACHER' | 'STUDENT'
+  role: 'TEACHER' | 'STUDENT' | 'ADMIN'
   courseNames: string[]
   canChat: boolean
   cannotChatReason?: string | null
@@ -1810,7 +1810,7 @@ export interface ChatConversation {
   counterpartName: string
   counterpartEmail?: string
   counterpartAvatar: string | null
-  counterpartRole: 'TEACHER' | 'STUDENT'
+  counterpartRole: 'TEACHER' | 'STUDENT' | 'ADMIN'
   lastMessageId?: number | null
   lastMessageContent?: string | null
   lastMessageAt: string | null
