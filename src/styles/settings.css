@@ -18,11 +18,7 @@
 }
 .ss-badge--custom { border-color: transparent; background: var(--brand-50); color: var(--brand-600); }
 
-.ss-formula {
-  display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--brand-50);
-  color: var(--text); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere;
-}
-.ss-formula p { margin: 0; }
+
 
 .ss-note { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 
@@ -70,11 +66,23 @@
   .ss-sidenav-item { width: auto; flex-shrink: 0; white-space: nowrap; border: 1px solid var(--border); }
 }
 
-.ss-formula-tex { overflow-x: auto; padding: 4px 0; }
-.ss-formula-tex .katex-display { margin: 0.4em 0; }
-.ss-formula-tex .katex { font-size: 1.15em; }
-.ss-legend { display: grid; gap: 4px; margin: 0; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 13px; }
-.ss-legend dt { color: var(--muted); font-weight: 700; }
-.ss-legend div { display: grid; grid-template-columns: minmax(70px, max-content) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; }
-.ss-legend dd { margin: 0; }
-.ss-formula-note { color: var(--muted); font-size: 12.5px; }
+.ss-formula { display: grid; gap: 14px; min-width: 0; color: var(--text); }
+.ss-formula-line { display: grid; gap: 8px; min-width: 0; }
+.ss-formula-label { margin: 0; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+.ss-formula-main, .ss-formula-sub { min-width: 0; overflow-x: auto; }
+.ss-formula-main { padding: 6px 16px; border-radius: 12px; background: var(--brand-50); }
+.ss-formula-sub { display: flex; align-items: center; gap: 12px; padding: 0 16px; flex-wrap: wrap; }
+.ss-formula-sub-label { flex-shrink: 0; color: var(--muted); font-size: 12.5px; font-style: italic; }
+.ss-formula-sub .ss-tex--display { flex: 1 1 auto; text-align: left; }
+.ss-formula .katex-display { margin: 0.5em 0; }
+.ss-formula-main .katex { font-size: 1.35em; }
+.ss-formula-sub .katex { font-size: 1.15em; color: var(--muted); }
+.ss-formula-note { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+
+.ss-legend { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ss-legend caption { padding: 0 0 6px; text-align: left; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+.ss-legend th, .ss-legend td { padding: 7px 8px; border-top: 1px solid var(--border); vertical-align: middle; text-align: left; }
+.ss-legend th { width: 1%; white-space: nowrap; padding-left: 0; font-weight: 400; }
+.ss-legend .katex { font-size: 1.1em; }
+.ss-legend-value { width: 1%; white-space: nowrap; text-align: right; font-weight: 600; }
+@media (max-width: 600px) { .ss-legend-value { white-space: normal; } }

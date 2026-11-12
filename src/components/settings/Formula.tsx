@@ -2,11 +2,24 @@ import { useMemo } from 'react'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 
-export interface FormulaDef {
-  /** LaTeX of the formula, with the values being typed already substituted in. */
+export interface FormulaLine {
+  /** Short caption in plain text: the maths font has no Vietnamese letters, so words stay out of the LaTeX. */
+  label?: string
   tex: string
-  /** "Trong đó": each symbol of the formula and what it means. */
-  legend?: Array<{ tex: string; text: string }>
+  /** The same formula with the current numbers in place of the symbols. */
+  substituted?: string
+}
+
+export interface LegendItem {
+  tex: string
+  text: string
+  /** Current value of the symbol, as LaTeX. */
+  value?: string
+}
+
+export interface FormulaDef {
+  lines: FormulaLine[]
+  legend?: LegendItem[]
   notes?: string[]
 }
 
@@ -14,24 +27,39 @@ function render(tex: string, displayMode: boolean) {
   return katex.renderToString(tex, { displayMode, throwOnError: false, trust: false, strict: 'ignore' })
 }
 
-export function Math({ tex }: { tex: string }) {
-  const html = useMemo(() => render(tex, false), [tex])
-  return <span className="ss-math" dangerouslySetInnerHTML={{ __html: html }} />
+function Tex({ tex, display = false }: { tex: string; display?: boolean }) {
+  const html = useMemo(() => render(tex, display), [tex, display])
+  return <span className={display ? 'ss-tex ss-tex--display' : 'ss-tex'} dangerouslySetInnerHTML={{ __html: html }} />
 }
 
-/** A formula in mathematical notation with a legend for its symbols and plain-text notes underneath. */
 export default function Formula({ formula }: { formula: FormulaDef }) {
-  const html = useMemo(() => render(formula.tex, true), [formula.tex])
   return (
     <div className="ss-formula">
-      <div className="ss-formula-tex" role="math" dangerouslySetInnerHTML={{ __html: html }} />
+      {formula.lines.map(line => (
+        <div key={line.tex} className="ss-formula-line">
+          {line.label && <p className="ss-formula-label">{line.label}</p>}
+          <div className="ss-formula-main" role="math"><Tex tex={line.tex} display /></div>
+          {line.substituted && (
+            <div className="ss-formula-sub">
+              <span className="ss-formula-sub-label">Với giá trị hiện tại</span>
+              <Tex tex={line.substituted} display />
+            </div>
+          )}
+        </div>
+      ))}
       {formula.legend && formula.legend.length > 0 && (
-        <dl className="ss-legend">
-          <dt>Trong đó:</dt>
-          {formula.legend.map(item => (
-            <div key={item.tex}><dd><Math tex={item.tex} /></dd><dd>{item.text}</dd></div>
-          ))}
-        </dl>
+        <table className="ss-legend">
+          <caption>Ý nghĩa các ký hiệu</caption>
+          <tbody>
+            {formula.legend.map(item => (
+              <tr key={item.tex}>
+                <th scope="row"><Tex tex={item.tex} /></th>
+                <td>{item.text}</td>
+                <td className="ss-legend-value">{item.value ? <Tex tex={item.value} /> : null}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
       {formula.notes?.map(note => <p key={note} className="ss-formula-note">{note}</p>)}
     </div>

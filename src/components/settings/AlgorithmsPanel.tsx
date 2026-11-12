@@ -94,11 +94,23 @@ export default function AlgorithmsPanel() {
 
       {section === 'sm2' && (<AlgorithmCard title="Lịch ôn từ vựng (SM-2)"
         formula={{
-          tex: String.raw`I_n = \begin{cases} ${sm2.firstIntervalDays} & n = 1 \ ${sm2.secondIntervalDays} & n = 2 \ I_{n-1} \times EF & n \ge 3 \end{cases} \qquad EF' = \max\bigl(${num(sm2.minEasiness)},\; EF + 0{,}1 - (5 - q)(0{,}08 + 0{,}02\,(5 - q))\bigr)`,
+          lines: [
+            {
+              label: 'Khoảng cách đến lần ôn kế tiếp (sau khi nhớ)',
+              tex: String.raw`I_n = \begin{cases} I_1 & n = 1 \\ I_2 & n = 2 \\ I_{n-1} \cdot EF & n \ge 3 \end{cases}`,
+              substituted: String.raw`I_n = \begin{cases} ${sm2.firstIntervalDays} & n = 1 \\ ${sm2.secondIntervalDays} & n = 2 \\ I_{n-1} \cdot EF & n \ge 3 \end{cases}`,
+            },
+            {
+              label: 'Cập nhật hệ số dễ sau mỗi lần ôn',
+              tex: String.raw`EF' = \max\bigl(EF_{\min},\; EF + 0{,}1 - (5 - q)\,(0{,}08 + 0{,}02\,(5 - q))\bigr)`,
+              substituted: String.raw`EF' = \max\bigl(${num(sm2.minEasiness)},\; EF + 0{,}1 - (${sm2.maxQuality} - q)\,(0{,}08 + 0{,}02\,(${sm2.maxQuality} - q))\bigr)`,
+            },
+          ],
           legend: [
-            { tex: 'I_n', text: 'số ngày đến lần ôn thứ n' },
-            { tex: 'EF', text: `hệ số dễ (ban đầu ${num(sm2.initialEasiness)}, không thấp hơn ${num(sm2.minEasiness)})` },
-            { tex: 'q', text: `chất lượng nhớ, từ 0 đến ${sm2.maxQuality}` },
+            { tex: 'I_n', text: 'số ngày đến lần ôn thứ n', value: String.raw`I_1 = ${sm2.firstIntervalDays},\ I_2 = ${sm2.secondIntervalDays}` },
+            { tex: 'EF', text: 'hệ số dễ của từ', value: String.raw`EF_0 = ${num(sm2.initialEasiness)}` },
+            { tex: String.raw`EF_{\min}`, text: 'hệ số dễ tối thiểu', value: num(sm2.minEasiness) },
+            { tex: 'q', text: 'chất lượng nhớ của lần ôn', value: String.raw`0 \le q \le ${sm2.maxQuality}` },
           ],
           notes: [`Quên (q < ${sm2.rememberedQuality}): quay về lần ôn thứ nhất, ${sm2.firstIntervalDays} ngày.`],
         }}>
@@ -115,8 +127,14 @@ export default function AlgorithmsPanel() {
 
       {section === 'placement' && (<AlgorithmCard title="Bài kiểm tra đầu vào và cuối khóa (thích ứng)"
         formula={{
-          tex: String.raw`L_0 = \text{${placement.startLevel}} \qquad L_{k+1} = \begin{cases} L_k + 1 & \text{trả lời đúng} \ L_k - 1 & \text{trả lời sai} \end{cases}`,
-          legend: [{ tex: 'L_k', text: 'ước lượng bậc CEFR của một kỹ năng sau k câu; mỗi kỹ năng được ước lượng riêng' }],
+          lines: [
+            { label: 'Bậc khởi đầu của mỗi kỹ năng', tex: String.raw`L_0 = L_{\text{start}}`, substituted: String.raw`L_0 = \text{${placement.startLevel}}` },
+            { label: 'Sau mỗi câu trả lời', tex: String.raw`L_{k+1} = L_k + c_k`, substituted: String.raw`c_k = \begin{cases} +1 & \text{correct} \\ -1 & \text{wrong} \end{cases}` },
+          ],
+          legend: [
+            { tex: 'L_k', text: 'ước lượng bậc CEFR của một kỹ năng sau k câu (mỗi kỹ năng ước lượng riêng)' },
+            { tex: 'c_k', text: 'tăng một bậc nếu trả lời đúng, giảm một bậc nếu sai' },
+          ],
           notes: ['Câu hỏi luân phiên theo thứ tự kỹ năng. Mức mỗi kỹ năng không vượt quá bậc khó nhất học viên thực sự gặp; trình độ chung là trung vị các kỹ năng.'],
         }}>
         <Params rows={[
@@ -130,13 +148,25 @@ export default function AlgorithmsPanel() {
 
       {section === 'learner' && (<AlgorithmCard title="Cập nhật mức thành thạo kỹ năng"
         formula={{
-          tex: String.raw`M' = M + \alpha \cdot r \cdot (x - M) \qquad R' = R + ${num(learner.recentScoreWeight)}\,(x - R)`,
+          lines: [
+            {
+              label: 'Mức thành thạo kỹ năng',
+              tex: String.raw`M' = M + \alpha \cdot r \cdot (x - M)`,
+              substituted: String.raw`M' = M + ${num(learner.alpha)} \cdot r \cdot (x - M)`,
+            },
+            {
+              label: 'Điểm gần đây (trung bình trượt)',
+              tex: String.raw`R' = R + \beta \cdot (x - R)`,
+              substituted: String.raw`R' = R + ${num(learner.recentScoreWeight)} \cdot (x - R)`,
+            },
+          ],
           legend: [
-            { tex: 'M', text: 'mức thành thạo kỹ năng (mức mới là M′)' },
-            { tex: String.raw`\alpha`, text: `tốc độ học, bằng ${num(learner.alpha)}` },
-            { tex: 'r', text: 'độ tin cậy của nguồn dữ liệu (xem bảng bên dưới)' },
+            { tex: 'M', text: 'mức thành thạo hiện tại (M′ là mức mới)' },
+            { tex: 'R', text: 'điểm gần đây hiện tại (R′ là giá trị mới)' },
             { tex: 'x', text: 'điểm của lần quan sát mới' },
-            { tex: 'R', text: 'điểm gần đây (trung bình trượt, R′ là giá trị mới)' },
+            { tex: 'r', text: 'độ tin cậy của nguồn dữ liệu (xem bảng bên dưới)' },
+            { tex: String.raw`\alpha`, text: 'tốc độ học', value: num(learner.alpha) },
+            { tex: String.raw`\beta`, text: 'hệ số điểm gần đây', value: num(learner.recentScoreWeight) },
           ],
           notes: ['Lần quan sát đầu tiên của một kỹ năng đặt M và R bằng đúng điểm x.'],
         }}>
@@ -151,11 +181,16 @@ export default function AlgorithmsPanel() {
 
       {section === 'recommendation' && (<AlgorithmCard title="Gợi ý học mỗi ngày"
         formula={{
-          tex: String.raw`\text{Điểm} = \sum_{i=1}^{5} w_i \, f_i`,
-          legend: [
-            { tex: 'w_i', text: 'trọng số của yếu tố i (xem thanh bên dưới)' },
-            { tex: 'f_i', text: 'mức độ gợi ý đáp ứng yếu tố i, từ 0 đến 1' },
-          ],
+          lines: [{
+            label: 'Điểm của mỗi gợi ý',
+            tex: String.raw`S = \sum_{i=1}^{5} w_i \, f_i`,
+            substituted: `S = ${WEIGHT_LABELS.map(([key], index) => `${num(recommendation.weights[key])}\\,f_${index + 1}`).join(' + ')}`,
+          }],
+          legend: WEIGHT_LABELS.map(([key, label], index) => ({
+            tex: `f_${index + 1}`,
+            text: `${label}, mức đáp ứng từ 0 đến 1`,
+            value: `w_${index + 1} = ${num(recommendation.weights[key])}`,
+          })),
           notes: ['Các gợi ý điểm cao nhất được xếp vào kế hoạch trong ngân sách thời gian.'],
         }}>
         <div className="ss-weights">

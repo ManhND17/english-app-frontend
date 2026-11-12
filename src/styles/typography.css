@@ -13,7 +13,7 @@ select {
 }
 
 #root,
-#root * {
+#root *:not(.katex, .katex *) {
   font-family: var(--font-sans);
 }
 

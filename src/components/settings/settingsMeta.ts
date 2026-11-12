@@ -51,12 +51,21 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
       { key: 'fastAnswerSeconds', label: 'Ngưỡng "trả lời nhanh"', unit: 'giây', min: 1, max: 30 },
     ],
     formula: draft => ({
-      tex: String.raw`XP = B_{\text{loại}} + \begin{cases} ${shown(draft, 'speedBonusXp')} & t \le ${shown(draft, 'fastAnswerSeconds')} \ 0 & t > ${shown(draft, 'fastAnswerSeconds')} \end{cases}`,
+      lines: [{
+        label: 'XP của một câu trả lời đúng',
+        tex: String.raw`XP = B_g + \begin{cases} b & t \le T \\ 0 & t > T \end{cases}`,
+        substituted: String.raw`XP = B_g + \begin{cases} ${shown(draft, 'speedBonusXp')} & t \le ${shown(draft, 'fastAnswerSeconds')} \\ 0 & t > ${shown(draft, 'fastAnswerSeconds')} \end{cases}`,
+      }],
       legend: [
-        { tex: String.raw`B_{\text{loại}}`, text: `XP theo loại game: Matching Flash ${shown(draft, 'matchingFlash')} · Listen & Choose ${shown(draft, 'listenChoose')} · Word Scramble ${shown(draft, 'wordScramble')} · Fill Context ${shown(draft, 'fillContext')}` },
-        { tex: 't', text: 'thời gian trả lời câu hỏi (giây)' },
+        { tex: String.raw`B_{\text{Matching Flash}}`, text: 'XP cơ bản của Matching Flash', value: String.raw`${shown(draft, 'matchingFlash')}\ \text{XP}` },
+        { tex: String.raw`B_{\text{Listen \& Choose}}`, text: 'XP cơ bản của Listen & Choose', value: String.raw`${shown(draft, 'listenChoose')}\ \text{XP}` },
+        { tex: String.raw`B_{\text{Word Scramble}}`, text: 'XP cơ bản của Word Scramble', value: String.raw`${shown(draft, 'wordScramble')}\ \text{XP}` },
+        { tex: String.raw`B_{\text{Fill Context}}`, text: 'XP cơ bản của Fill Context', value: String.raw`${shown(draft, 'fillContext')}\ \text{XP}` },
+        { tex: 'b', text: 'XP thưởng khi trả lời nhanh', value: String.raw`${shown(draft, 'speedBonusXp')}\ \text{XP}` },
+        { tex: 'T', text: 'ngưỡng "trả lời nhanh"', value: String.raw`${shown(draft, 'fastAnswerSeconds')}\ \text{s}` },
+        { tex: 't', text: 'thời gian học viên trả lời câu hỏi (giây)' },
       ],
-      notes: ['Công thức áp dụng cho câu trả lời đúng; câu sai không nhận XP (XP = 0).'],
+      notes: ['Chỉ áp dụng cho câu trả lời đúng; câu sai không nhận XP.'],
     }),
   },
   REVIEW_XP: {
@@ -71,8 +80,18 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
       xp('easy', 'Rất dễ (EASY)', 50),
     ],
     formula: draft => ({
-      tex: String.raw`XP = \begin{cases} ${shown(draft, 'again')} & \text{AGAIN} \ ${shown(draft, 'hard')} & \text{HARD} \ ${shown(draft, 'fair')} & \text{FAIR} \ ${shown(draft, 'good')} & \text{GOOD} \ ${shown(draft, 'easy')} & \text{EASY} \end{cases}`,
-      legend: [{ tex: String.raw`\text{AGAIN}, \dots, \text{EASY}`, text: 'mức học viên tự đánh giá sau khi ôn một từ' }],
+      lines: [{
+        label: 'XP của một lần ôn từ, theo mức học viên tự đánh giá q',
+        tex: String.raw`XP = x_q`,
+        substituted: String.raw`x_q \in \{ ${shown(draft, 'again')},\ ${shown(draft, 'hard')},\ ${shown(draft, 'fair')},\ ${shown(draft, 'good')},\ ${shown(draft, 'easy')} \}`,
+      }],
+      legend: [
+        { tex: String.raw`x_{\text{AGAIN}}`, text: 'Quên hẳn', value: String.raw`${shown(draft, 'again')}\ \text{XP}` },
+        { tex: String.raw`x_{\text{HARD}}`, text: 'Khó nhớ', value: String.raw`${shown(draft, 'hard')}\ \text{XP}` },
+        { tex: String.raw`x_{\text{FAIR}}`, text: 'Tạm được', value: String.raw`${shown(draft, 'fair')}\ \text{XP}` },
+        { tex: String.raw`x_{\text{GOOD}}`, text: 'Nhớ tốt', value: String.raw`${shown(draft, 'good')}\ \text{XP}` },
+        { tex: String.raw`x_{\text{EASY}}`, text: 'Rất dễ', value: String.raw`${shown(draft, 'easy')}\ \text{XP}` },
+      ],
       notes: ['XP không giảm khi mức đánh giá tăng. Lịch ôn lại (SM-2) không bị ảnh hưởng.'],
     }),
   },
@@ -90,12 +109,25 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
       { key: 'dailyXpCap', label: 'Trần XP phát âm mỗi ngày', unit: 'XP', min: 1, max: 1000 },
     ],
     formula: draft => ({
-      tex: String.raw`XP_{\text{từ}} = \begin{cases} 0 & s < ${shown(draft, 'minScoreForXp')} \ ${shown(draft, 'xpLow')} & ${shown(draft, 'minScoreForXp')} \le s < ${shown(draft, 'mediumScore')} \ ${shown(draft, 'xpMedium')} & ${shown(draft, 'mediumScore')} \le s < ${shown(draft, 'highScore')} \ ${shown(draft, 'xpHigh')} & s \ge ${shown(draft, 'highScore')} \end{cases} \qquad \sum_{\text{ngày}} XP \le ${shown(draft, 'dailyXpCap')}`,
+      lines: [
+        {
+          label: 'XP của một từ theo điểm phát âm s',
+          tex: String.raw`XP_w = \begin{cases} 0 & s < s_1 \\ x_1 & s_1 \le s < s_2 \\ x_2 & s_2 \le s < s_3 \\ x_3 & s \ge s_3 \end{cases}`,
+          substituted: String.raw`XP_w = \begin{cases} 0 & s < ${shown(draft, 'minScoreForXp')} \\ ${shown(draft, 'xpLow')} & ${shown(draft, 'minScoreForXp')} \le s < ${shown(draft, 'mediumScore')} \\ ${shown(draft, 'xpMedium')} & ${shown(draft, 'mediumScore')} \le s < ${shown(draft, 'highScore')} \\ ${shown(draft, 'xpHigh')} & s \ge ${shown(draft, 'highScore')} \end{cases}`,
+        },
+        { label: 'Trần XP phát âm mỗi ngày', tex: String.raw`\sum_{w} XP_w \le C`, substituted: String.raw`\sum_{w} XP_w \le ${shown(draft, 'dailyXpCap')}` },
+      ],
       legend: [
         { tex: 's', text: 'điểm phát âm tổng thể của từ (0–100)' },
-        { tex: String.raw`XP_{\text{từ}}`, text: 'XP của một từ trong ngày' },
+        { tex: 's_1', text: 'điểm tối thiểu để nhận XP', value: shown(draft, 'minScoreForXp') },
+        { tex: 's_2', text: 'điểm bắt đầu mức trung bình', value: shown(draft, 'mediumScore') },
+        { tex: 's_3', text: 'điểm bắt đầu mức cao', value: shown(draft, 'highScore') },
+        { tex: 'x_1', text: 'XP mức thấp', value: String.raw`${shown(draft, 'xpLow')}\ \text{XP}` },
+        { tex: 'x_2', text: 'XP mức trung bình', value: String.raw`${shown(draft, 'xpMedium')}\ \text{XP}` },
+        { tex: 'x_3', text: 'XP mức cao', value: String.raw`${shown(draft, 'xpHigh')}\ \text{XP}` },
+        { tex: 'C', text: 'trần XP phát âm mỗi ngày', value: String.raw`${shown(draft, 'dailyXpCap')}\ \text{XP}` },
       ],
-      notes: [`Mỗi từ chỉ nhận phần chênh khi điểm tốt hơn trong ngày; tổng XP phát âm tối đa ${shown(draft, 'dailyXpCap')} mỗi ngày.`],
+      notes: ['Mỗi từ chỉ nhận phần chênh khi điểm tốt hơn trong ngày.'],
     }),
   },
   SPEAKING_XP: {
@@ -109,8 +141,17 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
       xp('customScenarioXp', 'XP tình huống học viên tự tạo', 200),
     ],
     formula: draft => ({
-      tex: String.raw`XP = ${shown(draft, 'baseXp')} + \max\bigl(0,\; ${shown(draft, 'maxHintBonus')} - n \times ${shown(draft, 'penaltyPerHint')}\bigr)`,
-      legend: [{ tex: 'n', text: 'số lần học viên dùng gợi ý trong phiên' }],
+      lines: [{
+        label: 'XP của một phiên luyện nói',
+        tex: String.raw`XP = a + \max\bigl(0,\; h - p \cdot n\bigr)`,
+        substituted: String.raw`XP = ${shown(draft, 'baseXp')} + \max\bigl(0,\; ${shown(draft, 'maxHintBonus')} - ${shown(draft, 'penaltyPerHint')} \cdot n\bigr)`,
+      }],
+      legend: [
+        { tex: 'a', text: 'XP cơ bản', value: String.raw`${shown(draft, 'baseXp')}\ \text{XP}` },
+        { tex: 'h', text: 'XP thưởng tối đa (khi không dùng gợi ý)', value: String.raw`${shown(draft, 'maxHintBonus')}\ \text{XP}` },
+        { tex: 'p', text: 'XP trừ cho mỗi lần dùng gợi ý', value: String.raw`${shown(draft, 'penaltyPerHint')}\ \text{XP}` },
+        { tex: 'n', text: 'số lần học viên dùng gợi ý trong phiên' },
+      ],
       notes: [`Tình huống học viên tự tạo: cố định ${shown(draft, 'customScenarioXp')} XP.`],
     }),
   },
@@ -121,9 +162,17 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
     fields: [{ key: 'options', label: 'Các mức mục tiêu (XP/ngày)', unit: 'XP', min: 5, max: 500 }],
     list: true,
     formula: draft => ({
-      tex: String.raw`G \in \{\, ${listShown(draft.options)} \,\}`,
-      legend: [{ tex: 'G', text: 'mục tiêu XP mỗi ngày mà học viên chọn (XP/ngày)' }],
-      notes: ['Từ 2 đến 6 mức, tăng dần.'],
+      lines: [{
+        label: 'Mục tiêu XP mỗi ngày học viên được chọn',
+        tex: String.raw`G \in \{\, g_1, g_2, \dots, g_k \,\}`,
+        substituted: String.raw`G \in \{\, ${listShown(draft.options)} \,\}`,
+      }],
+      legend: [
+        { tex: 'G', text: 'mục tiêu XP/ngày mà học viên chọn' },
+        { tex: 'g_i', text: 'một mức mục tiêu do admin đặt (XP/ngày)' },
+        { tex: 'k', text: 'số mức mục tiêu', value: String.raw`2 \le k \le 6` },
+      ],
+      notes: ['Các mức phải tăng dần.'],
     }),
   },
   LEAGUE: {
@@ -137,13 +186,24 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
       { key: 'minXpToPromote', label: 'XP tối thiểu để được lên hạng', unit: 'XP', min: 0, max: 10000 },
     ],
     formula: draft => ({
-      tex: String.raw`\begin{aligned} \text{Lên hạng:} \quad & r \le P \;\text{và}\; XP \ge X_{\min} \ \text{Xuống hạng:} \quad & r > n - D \end{aligned}`,
+      lines: [
+        {
+          label: 'Điều kiện lên hạng',
+          tex: String.raw`r \le P \;\wedge\; XP \ge X_{\min}`,
+          substituted: String.raw`r \le ${shown(draft, 'promoteCount')} \;\wedge\; XP \ge ${shown(draft, 'minXpToPromote')}`,
+        },
+        {
+          label: 'Điều kiện xuống hạng',
+          tex: String.raw`r > n - D`,
+          substituted: String.raw`r > ${shown(draft, 'cohortSize')} - ${shown(draft, 'demoteCount')}`,
+        },
+      ],
       legend: [
         { tex: 'r', text: 'thứ hạng của học viên trong nhóm cuối tuần' },
-        { tex: String.raw`n = ${shown(draft, 'cohortSize')}`, text: 'số người tối đa mỗi nhóm' },
-        { tex: String.raw`P = ${shown(draft, 'promoteCount')}`, text: 'số người đầu nhóm được lên hạng' },
-        { tex: String.raw`D = ${shown(draft, 'demoteCount')}`, text: 'số người cuối nhóm bị xuống hạng' },
-        { tex: String.raw`X_{\min} = ${shown(draft, 'minXpToPromote')}`, text: 'XP tối thiểu trong tuần để được lên hạng' },
+        { tex: 'n', text: 'số người tối đa mỗi nhóm', value: shown(draft, 'cohortSize') },
+        { tex: 'P', text: 'số người đầu nhóm được lên hạng', value: shown(draft, 'promoteCount') },
+        { tex: 'D', text: 'số người cuối nhóm bị xuống hạng', value: shown(draft, 'demoteCount') },
+        { tex: 'X_{\\min}', text: 'XP tối thiểu trong tuần để được lên hạng', value: String.raw`${shown(draft, 'minXpToPromote')}\ \text{XP}` },
       ],
       notes: ['Nhóm nhỏ hơn thì số người lên/xuống giảm theo tỷ lệ.'],
     }),
