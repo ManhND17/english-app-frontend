@@ -1,3 +1,4 @@
+import type { FormulaDef } from './Formula'
 import type { SettingFieldError, SettingGroup, SettingValueMap } from '../../types'
 
 export type Draft = Record<string, string>
@@ -18,7 +19,7 @@ export interface GroupMeta {
   fields: FieldDef[]
   /** Daily goals are one comma-separated list instead of separate numbers. */
   list?: boolean
-  formula: (draft: Draft) => string[]
+  formula: (draft: Draft) => FormulaDef
 }
 
 const NOT_RECOMPUTED = 'Áp dụng cho XP nhận từ lúc lưu; XP đã nhận không bị tính lại.'
@@ -27,6 +28,12 @@ const xp = (key: string, label: string, max = 100): FieldDef => ({ key, label, u
 
 /** Shows what the admin is typing, or "?" while a field is empty or not a number yet. */
 const shown = (draft: Draft, key: string) => (/^\d+$/.test((draft[key] ?? '').trim()) ? draft[key].trim() : '?')
+
+/** A list the admin is typing, reduced to digits and commas so only numbers reach the formula. */
+const listShown = (raw: string | undefined) => {
+  const cleaned = (raw ?? '').replace(/[^0-9,]/g, '').replace(/,+/g, ', ').replace(/^, |, $/g, '')
+  return cleaned || '?'
+}
 
 export const GROUP_ORDER: SettingGroup[] = ['MINIGAME_XP', 'REVIEW_XP', 'PRONUNCIATION_XP', 'SPEAKING_XP', 'DAILY_GOAL', 'LEAGUE']
 
@@ -43,11 +50,14 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
       xp('speedBonusXp', 'XP thưởng trả lời nhanh'),
       { key: 'fastAnswerSeconds', label: 'Ngưỡng "trả lời nhanh"', unit: 'giây', min: 1, max: 30 },
     ],
-    formula: draft => [
-      'XP mỗi câu đúng = XP theo loại game + (trả lời trong ≤ ' + shown(draft, 'fastAnswerSeconds') + ' giây ? ' + shown(draft, 'speedBonusXp') + ' : 0)',
-      `Loại game: Matching Flash ${shown(draft, 'matchingFlash')} · Listen & Choose ${shown(draft, 'listenChoose')} · Word Scramble ${shown(draft, 'wordScramble')} · Fill Context ${shown(draft, 'fillContext')}`,
-      'Câu sai không nhận XP.',
-    ],
+    formula: draft => ({
+      tex: String.raw`XP = B_{\text{loại}} + \begin{cases} ${shown(draft, 'speedBonusXp')} & t \le ${shown(draft, 'fastAnswerSeconds')} \ 0 & t > ${shown(draft, 'fastAnswerSeconds')} \end{cases}`,
+      legend: [
+        { tex: String.raw`B_{\text{loại}}`, text: `XP theo loại game: Matching Flash ${shown(draft, 'matchingFlash')} · Listen & Choose ${shown(draft, 'listenChoose')} · Word Scramble ${shown(draft, 'wordScramble')} · Fill Context ${shown(draft, 'fillContext')}` },
+        { tex: 't', text: 'thời gian trả lời câu hỏi (giây)' },
+      ],
+      notes: ['Công thức áp dụng cho câu trả lời đúng; câu sai không nhận XP (XP = 0).'],
+    }),
   },
   REVIEW_XP: {
     title: 'XP ôn từ vựng (flashcard)',
@@ -60,10 +70,11 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
       xp('good', 'Nhớ tốt (GOOD)', 50),
       xp('easy', 'Rất dễ (EASY)', 50),
     ],
-    formula: draft => [
-      `XP = theo mức đánh giá: AGAIN ${shown(draft, 'again')} · HARD ${shown(draft, 'hard')} · FAIR ${shown(draft, 'fair')} · GOOD ${shown(draft, 'good')} · EASY ${shown(draft, 'easy')}`,
-      'XP không giảm khi mức đánh giá tăng. Lịch ôn lại (SM-2) không bị ảnh hưởng.',
-    ],
+    formula: draft => ({
+      tex: String.raw`XP = \begin{cases} ${shown(draft, 'again')} & \text{AGAIN} \ ${shown(draft, 'hard')} & \text{HARD} \ ${shown(draft, 'fair')} & \text{FAIR} \ ${shown(draft, 'good')} & \text{GOOD} \ ${shown(draft, 'easy')} & \text{EASY} \end{cases}`,
+      legend: [{ tex: String.raw`\text{AGAIN}, \dots, \text{EASY}`, text: 'mức học viên tự đánh giá sau khi ôn một từ' }],
+      notes: ['XP không giảm khi mức đánh giá tăng. Lịch ôn lại (SM-2) không bị ảnh hưởng.'],
+    }),
   },
   PRONUNCIATION_XP: {
     title: 'XP luyện phát âm',
@@ -78,10 +89,14 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
       xp('xpHigh', 'XP mức cao'),
       { key: 'dailyXpCap', label: 'Trần XP phát âm mỗi ngày', unit: 'XP', min: 1, max: 1000 },
     ],
-    formula: draft => [
-      `Điểm < ${shown(draft, 'minScoreForXp')}: 0 XP · từ ${shown(draft, 'minScoreForXp')}: ${shown(draft, 'xpLow')} XP · từ ${shown(draft, 'mediumScore')}: ${shown(draft, 'xpMedium')} XP · từ ${shown(draft, 'highScore')}: ${shown(draft, 'xpHigh')} XP`,
-      `Mỗi từ chỉ nhận phần chênh khi điểm tốt hơn trong ngày; tổng tối đa ${shown(draft, 'dailyXpCap')} XP mỗi ngày.`,
-    ],
+    formula: draft => ({
+      tex: String.raw`XP_{\text{từ}} = \begin{cases} 0 & s < ${shown(draft, 'minScoreForXp')} \ ${shown(draft, 'xpLow')} & ${shown(draft, 'minScoreForXp')} \le s < ${shown(draft, 'mediumScore')} \ ${shown(draft, 'xpMedium')} & ${shown(draft, 'mediumScore')} \le s < ${shown(draft, 'highScore')} \ ${shown(draft, 'xpHigh')} & s \ge ${shown(draft, 'highScore')} \end{cases} \qquad \sum_{\text{ngày}} XP \le ${shown(draft, 'dailyXpCap')}`,
+      legend: [
+        { tex: 's', text: 'điểm phát âm tổng thể của từ (0–100)' },
+        { tex: String.raw`XP_{\text{từ}}`, text: 'XP của một từ trong ngày' },
+      ],
+      notes: [`Mỗi từ chỉ nhận phần chênh khi điểm tốt hơn trong ngày; tổng XP phát âm tối đa ${shown(draft, 'dailyXpCap')} mỗi ngày.`],
+    }),
   },
   SPEAKING_XP: {
     title: 'XP luyện nói với AI',
@@ -93,10 +108,11 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
       xp('penaltyPerHint', 'XP trừ mỗi lần dùng gợi ý', 50),
       xp('customScenarioXp', 'XP tình huống học viên tự tạo', 200),
     ],
-    formula: draft => [
-      `XP = ${shown(draft, 'baseXp')} + max(0, ${shown(draft, 'maxHintBonus')} − số gợi ý × ${shown(draft, 'penaltyPerHint')})`,
-      `Tình huống học viên tự tạo: cố định ${shown(draft, 'customScenarioXp')} XP.`,
-    ],
+    formula: draft => ({
+      tex: String.raw`XP = ${shown(draft, 'baseXp')} + \max\bigl(0,\; ${shown(draft, 'maxHintBonus')} - n \times ${shown(draft, 'penaltyPerHint')}\bigr)`,
+      legend: [{ tex: 'n', text: 'số lần học viên dùng gợi ý trong phiên' }],
+      notes: [`Tình huống học viên tự tạo: cố định ${shown(draft, 'customScenarioXp')} XP.`],
+    }),
   },
   DAILY_GOAL: {
     title: 'Mục tiêu XP mỗi ngày',
@@ -104,7 +120,11 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
     effect: 'Học viên đã chọn một mức không còn trong danh sách vẫn giữ mục tiêu của mình.',
     fields: [{ key: 'options', label: 'Các mức mục tiêu (XP/ngày)', unit: 'XP', min: 5, max: 500 }],
     list: true,
-    formula: draft => [`Học viên chọn một trong: ${(draft.options ?? '').trim() || '?'} XP mỗi ngày (2 đến 6 mức, tăng dần).`],
+    formula: draft => ({
+      tex: String.raw`G \in \{\, ${listShown(draft.options)} \,\}`,
+      legend: [{ tex: 'G', text: 'mục tiêu XP mỗi ngày mà học viên chọn (XP/ngày)' }],
+      notes: ['Từ 2 đến 6 mức, tăng dần.'],
+    }),
   },
   LEAGUE: {
     title: 'Giải đấu hằng tuần',
@@ -116,10 +136,17 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
       { key: 'demoteCount', label: 'Số người cuối nhóm xuống hạng', unit: 'người', min: 0, max: 50 },
       { key: 'minXpToPromote', label: 'XP tối thiểu để được lên hạng', unit: 'XP', min: 0, max: 10000 },
     ],
-    formula: draft => [
-      `Mỗi nhóm tối đa ${shown(draft, 'cohortSize')} người. Cuối tuần: tối đa ${shown(draft, 'promoteCount')} người đầu lên hạng (cần ≥ ${shown(draft, 'minXpToPromote')} XP), tối đa ${shown(draft, 'demoteCount')} người cuối xuống hạng.`,
-      'Nhóm nhỏ hơn thì số người lên/xuống giảm theo tỷ lệ.',
-    ],
+    formula: draft => ({
+      tex: String.raw`\begin{aligned} \text{Lên hạng:} \quad & r \le P \;\text{và}\; XP \ge X_{\min} \ \text{Xuống hạng:} \quad & r > n - D \end{aligned}`,
+      legend: [
+        { tex: 'r', text: 'thứ hạng của học viên trong nhóm cuối tuần' },
+        { tex: String.raw`n = ${shown(draft, 'cohortSize')}`, text: 'số người tối đa mỗi nhóm' },
+        { tex: String.raw`P = ${shown(draft, 'promoteCount')}`, text: 'số người đầu nhóm được lên hạng' },
+        { tex: String.raw`D = ${shown(draft, 'demoteCount')}`, text: 'số người cuối nhóm bị xuống hạng' },
+        { tex: String.raw`X_{\min} = ${shown(draft, 'minXpToPromote')}`, text: 'XP tối thiểu trong tuần để được lên hạng' },
+      ],
+      notes: ['Nhóm nhỏ hơn thì số người lên/xuống giảm theo tỷ lệ.'],
+    }),
   },
 }
 

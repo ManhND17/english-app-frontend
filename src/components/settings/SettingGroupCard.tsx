@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import Button from '../common/Button'
+import Formula from './Formula'
 import { ApiError } from '../../lib/api'
 import { toast } from '../../lib/toast'
 import { systemSettingService } from '../../services/systemSettingService'
@@ -94,9 +95,7 @@ export default function SettingGroupCard({ setting, activeLeagueRules, onSaved, 
         <span className={`ss-badge ${setting.customized ? 'ss-badge--custom' : ''}`}>{setting.customized ? 'Đã tùy chỉnh' : 'Mặc định'}</span>
       </header>
 
-      <div className="ss-formula">
-        {meta.formula(draft).map(line => <p key={line}>{line}</p>)}
-      </div>
+      <Formula formula={meta.formula(draft)} />
 
       {group === 'LEAGUE' && (
         <p className="ss-note">
