@@ -177,13 +177,13 @@ function roadmapPlan(startedAt: string | null | undefined, totalWeeks: number, c
   const today = new Date()
   const calendarWeek = Math.floor((new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() - start.getTime()) / DAY_MS / 7) + 1
   const behind = Math.min(calendarWeek, totalWeeks) - currentWeek
-  const pace = behind > 0 ? { label: `chậm ${behind} tuần`, tone: 'late' }
-    : behind < 0 ? { label: `vượt ${-behind} tuần`, tone: 'ahead' }
+  const pace = behind > 0 ? { label: `chậm ${behind} chặng so với dự kiến`, tone: 'late' }
+    : behind < 0 ? { label: `vượt ${-behind} chặng so với dự kiến`, tone: 'ahead' }
     : { label: 'đúng tiến độ', tone: 'ok' }
   return { start, end, pace }
 }
 
-/** "Tuần 1: Du lịch" -> "Du lịch"; the week number is shown separately. */
+/** Stage titles are now just the topic; this still strips the "Tuần N:" prefix of roadmaps not yet migrated. */
 const weekTitle = (title?: string) => (title ?? '').replace(/^\s*tuần\s*\d+\s*[:·\-–]\s*/i, '').trim()
 const percent = (value?: number | null) => Math.max(0, Math.min(100, Math.round(Number(value ?? 0))))
 
@@ -262,14 +262,14 @@ export function RoadmapBody({ roadmap, startedAt, endedAt }: { roadmap: RoadmapV
           <div><dt><CalendarDays size={13} /> Bắt đầu</dt><dd>{startedAt ? formatDate(startedAt) : '—'}</dd></div>
           <div><dt><CalendarDays size={13} /> Kết thúc</dt><dd>{endedAt ? formatDate(endedAt) : '—'}</dd></div>
           <div><dt>Trình độ</dt><dd>{roadmap.cefrLevel ?? '—'}{roadmap.targetCefrLevel ? ` → ${roadmap.targetCefrLevel}` : ''}</dd></div>
-          <div><dt>Hoàn thành</dt><dd>{roadmap.completedModules}/{roadmap.totalModules} module · {roadmap.completedWeeks}/{roadmap.totalWeeks} tuần</dd></div>
+          <div><dt>Hoàn thành</dt><dd>{roadmap.completedModules}/{roadmap.totalModules} module · {roadmap.completedWeeks}/{roadmap.totalWeeks} chặng</dd></div>
         </dl>
       ) : (
         <dl className="sd-rm-summary">
           <div><dt><CalendarDays size={13} /> Bắt đầu</dt><dd>{plan.start ? formatDate(isoDay(plan.start)) : '—'}</dd></div>
           <div><dt><CalendarDays size={13} /> Kết thúc dự kiến</dt><dd>{plan.end ? formatDate(isoDay(plan.end)) : '—'}</dd></div>
           <div><dt>Tiến độ</dt><dd className={plan.pace.tone ? `sd-rm-pace--${plan.pace.tone}` : undefined}>
-            {roadmap.completed ? 'Đã hoàn thành' : `Tuần ${roadmap.currentWeek ?? '—'}/${roadmap.totalWeeks}`}{plan.pace.label ? ` · ${plan.pace.label}` : ''}
+            {roadmap.completed ? 'Đã hoàn thành' : `Chặng ${roadmap.currentWeek ?? '—'}/${roadmap.totalWeeks}`}{plan.pace.label ? ` · ${plan.pace.label}` : ''}
           </dd></div>
           <div><dt>Đang học</dt><dd title={currentModule?.title}>{roadmap.completed ? '—' : currentModule?.title ?? '—'}</dd></div>
           <div><dt>Gợi ý tiếp theo</dt><dd title={nextModule?.title}>{nextModule?.title ?? '—'}</dd></div>
@@ -293,9 +293,9 @@ export function RoadmapBody({ roadmap, startedAt, endedAt }: { roadmap: RoadmapV
                   </span>
                   <div className="sd-rm-week-title">
                     <div className="sd-rm-week-line">
-                      <strong title={title}>Tuần {week.weekNumber}{title ? `: ${title}` : ''}</strong>
+                      <strong title={title}>Chặng {week.weekNumber}{title ? `: ${title}` : ''}</strong>
                       {plan.start && (
-                        <span className="sd-rm-week-dates"><CalendarDays size={12} /> {weekRange(plan.start, week.weekNumber)}</span>
+                        <span className="sd-rm-week-dates" title="Lịch dự kiến, mỗi chặng 7 ngày"><CalendarDays size={12} /> Dự kiến {weekRange(plan.start, week.weekNumber)}</span>
                       )}
                     </div>
                     {week.description && <span>{week.description}</span>}

@@ -32,8 +32,8 @@ export function describeMilestone(milestone: Milestone): { label: string; icon: 
       label: `${SKILL_NAMES[String(value('skill'))] ?? value('skill')} đạt ${value('threshold')} điểm`,
       icon: <Award size={15} />,
     }
-    case 'ROADMAP_MODULE': return { label: `Xong một bài của tuần ${value('weekNumber')} lộ trình`, icon: <MapIcon size={15} /> }
-    case 'ROADMAP_WEEK': return { label: `Hoàn thành tuần ${value('weekNumber')} lộ trình`, icon: <MapIcon size={15} /> }
+    case 'ROADMAP_MODULE': return { label: `Xong một bài của chặng ${value('weekNumber')} lộ trình`, icon: <MapIcon size={15} /> }
+    case 'ROADMAP_WEEK': return { label: `Hoàn thành chặng ${value('weekNumber')} lộ trình`, icon: <MapIcon size={15} /> }
     case 'ROADMAP': return { label: 'Hoàn thành toàn bộ lộ trình', icon: <Flag size={15} /> }
     default: return { label: milestone.type, icon: <Award size={15} /> }
   }
