@@ -1790,3 +1790,75 @@ export interface AlgorithmParameters {
     weights: { dueUrgency: number; weakness: number; roadmap: number; goal: number; freshness: number }
   }
 }
+
+// ── Teacher - Student Chat (Pro Max) ──────────────────────────────
+export interface ChatContact {
+  counterpartId: number
+  fullName: string
+  email: string
+  avatarUrl: string | null
+  role: 'TEACHER' | 'STUDENT'
+  courseNames: string[]
+  canChat: boolean
+  cannotChatReason?: string | null
+  conversationId?: number | null
+}
+
+export interface ChatConversation {
+  id: number
+  counterpartId: number
+  counterpartName: string
+  counterpartEmail?: string
+  counterpartAvatar: string | null
+  counterpartRole: 'TEACHER' | 'STUDENT'
+  lastMessageId?: number | null
+  lastMessageContent?: string | null
+  lastMessageAt: string | null
+  unreadCount: number
+  canSend: boolean
+}
+
+export interface ChatMessage {
+  id: number
+  conversationId: number
+  senderId: number
+  senderName: string
+  senderAvatar: string | null
+  clientMessageId: string
+  content: string
+  attachmentUrl: string | null
+  createdAt: string
+  isMine: boolean
+  isReadByCounterpart?: boolean
+  /** Local-only status for optimistic rendering. */
+  status?: 'SENDING' | 'SENT' | 'FAILED'
+}
+
+export interface ChatUnreadCount {
+  unreadCount: number
+}
+
+export interface RealtimeTicket {
+  ticket: string
+  expiresInSeconds: number
+}
+
+export interface RealtimeEvent<T = unknown> {
+  eventId: string
+  type: 'chat.message' | 'chat.read' | string
+  sentAt: string
+  targetUserId: number
+  data: T
+}
+
+export interface ChatMessageEventData {
+  conversationId: number
+  message: ChatMessage
+}
+
+export interface ChatReadEventData {
+  conversationId: number
+  userId: number
+  lastReadMessageId: number
+}
+

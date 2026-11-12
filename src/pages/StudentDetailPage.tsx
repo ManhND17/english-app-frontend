@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BookOpen, BookOpenText, CalendarDays, ClipboardCheck, ClipboardList, Clock, Flame, GraduationCap, LayoutDashboard, Mail, Map as MapIcon, Mic, PenLine, Pencil, Phone, UserMinus, Volume2 } from 'lucide-react'
+import { BookOpen, BookOpenText, CalendarDays, ClipboardCheck, ClipboardList, Clock, Flame, GraduationCap, LayoutDashboard, Mail, Map as MapIcon, MessageSquare, Mic, PenLine, Pencil, Phone, UserMinus, Volume2 } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -181,6 +181,7 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
           </div>
           {inCourse && (
             <div className="sd-hero-actions">
+              <Button variant="outline" icon={<MessageSquare size={15} />} onClick={() => navigate(`/chat?studentId=${studentId}`)}>Nhắn tin</Button>
               <Button variant="outline" icon={<Pencil size={15} />} onClick={() => setEditing(true)}>Sửa trạng thái</Button>
               <Button variant="ghost" className="cc-danger-button" icon={<UserMinus size={16} />} onClick={() => setRemoving(true)}>Loại khỏi khóa</Button>
             </div>

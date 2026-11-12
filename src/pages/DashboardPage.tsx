@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
+import ChatHeaderButton from '../components/layout/ChatHeaderButton'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
 import AnnouncementManagementPage from './AnnouncementManagementPage'
+import ChatPage from './ChatPage'
 import CourseCreatePage from './CourseCreatePage'
 import CourseDetailPage from './CourseDetailPage'
 import CourseManagementPage from './CourseManagementPage'
@@ -78,6 +80,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         // Học viên, lộ trình và tài liệu của một lớp nằm trong trang chi tiết khóa học.
         { key: 'courses', label: 'Khóa học', icon: <GraduationCap size={15} />, apiPath: '/api/v1/admin/courses' },
         { key: 'enrollment-requests', label: 'Xét duyệt vào lớp', icon: <ClipboardCheck size={15} />, apiPath: '/api/v1/admin/enrollment-requests' },
+        { key: 'chat', label: 'Tin nhắn', icon: <MessageSquare size={15} />, apiPath: '/api/v1/chat' },
         { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} />, apiPath: '/api/v1/admin/leaderboards/global' },
       ],
     },
@@ -115,6 +118,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       items: [
         // Học viên, lộ trình, tài liệu, bài tập, chấm điểm và nhật ký của một lớp nằm trong trang chi tiết khóa học.
         { key: 'my_courses', label: 'Khóa học của tôi', icon: <GraduationCap size={15} />, apiPath: '/api/v1/teacher/courses' },
+        { key: 'chat', label: 'Tin nhắn', icon: <MessageSquare size={15} />, apiPath: '/api/v1/chat' },
         { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} />, apiPath: '/api/v1/leaderboards/global' },
       ],
     },
@@ -300,6 +304,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
           </div>
 
           <div className="topbar-actions">
+            <ChatHeaderButton />
             <NotificationBell />
 
             <div className="topbar-account-box" ref={accountRef}>
@@ -364,6 +369,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <IpaManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'courses' || active === 'my_courses' ? (
             <CourseManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
+          ) : active === 'chat' ? (
+            <ChatPage />
           ) : active === 'enrollment-requests' && role === 'ADMIN' ? (
             <EnrollmentRequestsPage />
           ) : active === 'questions' ? (

@@ -37,6 +37,7 @@ import './styles/subscriptions.css'
 import './styles/enrollment-requests.css'
 import './styles/leaderboard.css'
 import './styles/settings.css'
+import './styles/chat.css'
 import App from './App'
 import ToastViewport from './components/common/ToastViewport'
 
