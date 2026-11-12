@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react'
 import { Lock, RefreshCw } from 'lucide-react'
 import Button from '../common/Button'
+import Formula, { FormulaDef } from './Formula'
 import SectionLayout from './SectionLayout'
 import { toast } from '../../lib/toast'
 import { systemSettingService } from '../../services/systemSettingService'
@@ -38,14 +39,14 @@ function Params({ rows }: { rows: Array<[string, ReactNode]> }) {
   )
 }
 
-function AlgorithmCard({ title, formula, children }: { title: string; formula: string; children: ReactNode }) {
+function AlgorithmCard({ title, formula, children }: { title: string; formula: FormulaDef; children: ReactNode }) {
   return (
     <section className="ss-card ss-card--readonly">
       <header className="ss-card-header">
         <h3>{title}</h3>
         <span className="ss-badge"><Lock size={12} aria-hidden="true" /> Chỉ xem</span>
       </header>
-      <div className="ss-formula"><p>{formula}</p></div>
+      <Formula formula={formula} />
       {children}
     </section>
   )
@@ -92,7 +93,27 @@ export default function AlgorithmsPanel() {
       </p>
 
       {section === 'sm2' && (<AlgorithmCard title="Lịch ôn từ vựng (SM-2)"
-        formula={`Nhớ lần đầu: ôn lại sau ${sm2.firstIntervalDays} ngày; lần hai: ${sm2.secondIntervalDays} ngày; sau đó: khoảng cách trước × hệ số dễ. Quên: quay về ${sm2.firstIntervalDays} ngày. Hệ số dễ mỗi lần điều chỉnh theo chất lượng nhớ, không thấp hơn ${num(sm2.minEasiness)}.`}>
+        formula={{
+          lines: [
+            {
+              label: 'Khoảng cách đến lần ôn kế tiếp (sau khi nhớ)',
+              tex: String.raw`I_n = \begin{cases} I_1 & n = 1 \\ I_2 & n = 2 \\ I_{n-1} \cdot EF & n \ge 3 \end{cases}`,
+              substituted: String.raw`I_n = \begin{cases} ${sm2.firstIntervalDays} & n = 1 \\ ${sm2.secondIntervalDays} & n = 2 \\ I_{n-1} \cdot EF & n \ge 3 \end{cases}`,
+            },
+            {
+              label: 'Cập nhật hệ số dễ sau mỗi lần ôn',
+              tex: String.raw`EF' = \max\bigl(EF_{\min},\; EF + 0{,}1 - (5 - q)\,(0{,}08 + 0{,}02\,(5 - q))\bigr)`,
+              substituted: String.raw`EF' = \max\bigl(${num(sm2.minEasiness)},\; EF + 0{,}1 - (${sm2.maxQuality} - q)\,(0{,}08 + 0{,}02\,(${sm2.maxQuality} - q))\bigr)`,
+            },
+          ],
+          legend: [
+            { tex: 'I_n', text: 'số ngày đến lần ôn thứ n', value: String.raw`I_1 = ${sm2.firstIntervalDays},\ I_2 = ${sm2.secondIntervalDays}` },
+            { tex: 'EF', text: 'hệ số dễ của từ', value: String.raw`EF_0 = ${num(sm2.initialEasiness)}` },
+            { tex: String.raw`EF_{\min}`, text: 'hệ số dễ tối thiểu', value: num(sm2.minEasiness) },
+            { tex: 'q', text: 'chất lượng nhớ của lần ôn', value: String.raw`0 \le q \le ${sm2.maxQuality}` },
+          ],
+          notes: [`Quên (q < ${sm2.rememberedQuality}): quay về lần ôn thứ nhất, ${sm2.firstIntervalDays} ngày.`],
+        }}>
         <Params rows={[
           ['Hệ số dễ ban đầu', num(sm2.initialEasiness)],
           ['Hệ số dễ tối thiểu', num(sm2.minEasiness)],
@@ -105,7 +126,17 @@ export default function AlgorithmsPanel() {
       </AlgorithmCard>)}
 
       {section === 'placement' && (<AlgorithmCard title="Bài kiểm tra đầu vào và cuối khóa (thích ứng)"
-        formula={`Câu hỏi luân phiên theo thứ tự kỹ năng. Mỗi kỹ năng bắt đầu ở ${placement.startLevel}; trả lời đúng thì ước lượng tăng một bậc CEFR, sai thì giảm một bậc. Mức mỗi kỹ năng không vượt quá bậc khó nhất học viên thực sự gặp; trình độ chung là trung vị các kỹ năng.`}>
+        formula={{
+          lines: [
+            { label: 'Bậc khởi đầu của mỗi kỹ năng', tex: String.raw`L_0 = L_{\text{start}}`, substituted: String.raw`L_0 = \text{${placement.startLevel}}` },
+            { label: 'Sau mỗi câu trả lời', tex: String.raw`L_{k+1} = L_k + c_k`, substituted: String.raw`c_k = \begin{cases} +1 & \text{correct} \\ -1 & \text{wrong} \end{cases}` },
+          ],
+          legend: [
+            { tex: 'L_k', text: 'ước lượng bậc CEFR của một kỹ năng sau k câu (mỗi kỹ năng ước lượng riêng)' },
+            { tex: 'c_k', text: 'tăng một bậc nếu trả lời đúng, giảm một bậc nếu sai' },
+          ],
+          notes: ['Câu hỏi luân phiên theo thứ tự kỹ năng. Mức mỗi kỹ năng không vượt quá bậc khó nhất học viên thực sự gặp; trình độ chung là trung vị các kỹ năng.'],
+        }}>
         <Params rows={[
           ['Thứ tự kỹ năng', placement.skillOrder.map(skill => SKILL_LABELS[skill] ?? skill).join(' → ')],
           ['Các bậc CEFR', placement.levels.join(' < ')],
@@ -116,7 +147,29 @@ export default function AlgorithmsPanel() {
       </AlgorithmCard>)}
 
       {section === 'learner' && (<AlgorithmCard title="Cập nhật mức thành thạo kỹ năng"
-        formula={`Mức mới = mức cũ + alpha × độ tin cậy × (điểm − mức cũ). Điểm gần đây dịch chuyển theo hệ số ${num(learner.recentScoreWeight)}.`}>
+        formula={{
+          lines: [
+            {
+              label: 'Mức thành thạo kỹ năng',
+              tex: String.raw`M' = M + \alpha \cdot r \cdot (x - M)`,
+              substituted: String.raw`M' = M + ${num(learner.alpha)} \cdot r \cdot (x - M)`,
+            },
+            {
+              label: 'Điểm gần đây (trung bình trượt)',
+              tex: String.raw`R' = R + \beta \cdot (x - R)`,
+              substituted: String.raw`R' = R + ${num(learner.recentScoreWeight)} \cdot (x - R)`,
+            },
+          ],
+          legend: [
+            { tex: 'M', text: 'mức thành thạo hiện tại (M′ là mức mới)' },
+            { tex: 'R', text: 'điểm gần đây hiện tại (R′ là giá trị mới)' },
+            { tex: 'x', text: 'điểm của lần quan sát mới' },
+            { tex: 'r', text: 'độ tin cậy của nguồn dữ liệu (xem bảng bên dưới)' },
+            { tex: String.raw`\alpha`, text: 'tốc độ học', value: num(learner.alpha) },
+            { tex: String.raw`\beta`, text: 'hệ số điểm gần đây', value: num(learner.recentScoreWeight) },
+          ],
+          notes: ['Lần quan sát đầu tiên của một kỹ năng đặt M và R bằng đúng điểm x.'],
+        }}>
         <Params rows={[
           ['Alpha (tốc độ học)', num(learner.alpha)],
           ['Hệ số điểm gần đây', num(learner.recentScoreWeight)],
@@ -127,8 +180,19 @@ export default function AlgorithmsPanel() {
       </AlgorithmCard>)}
 
       {section === 'recommendation' && (<AlgorithmCard title="Gợi ý học mỗi ngày"
-        formula="Mỗi gợi ý được chấm bằng tổng có trọng số của năm yếu tố; các gợi ý điểm cao nhất được xếp vào kế hoạch trong ngân sách thời gian."
-      >
+        formula={{
+          lines: [{
+            label: 'Điểm của mỗi gợi ý',
+            tex: String.raw`S = \sum_{i=1}^{5} w_i \, f_i`,
+            substituted: `S = ${WEIGHT_LABELS.map(([key], index) => `${num(recommendation.weights[key])}\\,f_${index + 1}`).join(' + ')}`,
+          }],
+          legend: WEIGHT_LABELS.map(([key, label], index) => ({
+            tex: `f_${index + 1}`,
+            text: `${label}, mức đáp ứng từ 0 đến 1`,
+            value: `w_${index + 1} = ${num(recommendation.weights[key])}`,
+          })),
+          notes: ['Các gợi ý điểm cao nhất được xếp vào kế hoạch trong ngân sách thời gian.'],
+        }}>
         <div className="ss-weights">
           {WEIGHT_LABELS.map(([key, label]) => (
             <div key={key} className="ss-weight">
