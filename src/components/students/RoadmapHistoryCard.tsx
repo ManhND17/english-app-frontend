@@ -59,7 +59,7 @@ export default function RoadmapHistoryCard({ studentId }: { studentId: number })
                 <span className="sd-rh-main">
                   <strong>
                     {item.cefrLevel ?? '—'}{item.targetCefrLevel ? <> <ArrowRight size={12} aria-hidden="true" /> {item.targetCefrLevel}</> : null}
-                    <small> · {item.totalWeeks} tuần</small>
+                    <small> · {item.totalWeeks} chặng</small>
                   </strong>
                   <small>{formatDate(item.generatedAt)} – {item.supersededAt ? formatDate(item.supersededAt) : 'nay'}</small>
                 </span>
