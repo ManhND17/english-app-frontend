@@ -23,8 +23,11 @@ export interface FormulaDef {
   notes?: string[]
 }
 
+// "XP" is one word, not the product X·P; \text{XP} and symbols with subscripts are left alone by the lookarounds.
+const XP_WORD = /(?<![\\A-Za-z{])XP(?![A-Za-z}])/g
+
 function render(tex: string, displayMode: boolean) {
-  return katex.renderToString(tex, { displayMode, throwOnError: false, trust: false, strict: 'ignore' })
+  return katex.renderToString(tex.replace(XP_WORD, '\\mathrm{XP}'), { displayMode, throwOnError: false, trust: false, strict: 'ignore' })
 }
 
 function Tex({ tex, display = false }: { tex: string; display?: boolean }) {
@@ -38,28 +41,30 @@ export default function Formula({ formula }: { formula: FormulaDef }) {
       {formula.lines.map(line => (
         <div key={line.tex} className="ss-formula-line">
           {line.label && <p className="ss-formula-label">{line.label}</p>}
-          <div className="ss-formula-main" role="math"><Tex tex={line.tex} display /></div>
-          {line.substituted && (
-            <div className="ss-formula-sub">
-              <span className="ss-formula-sub-label">Với giá trị hiện tại</span>
-              <Tex tex={line.substituted} display />
-            </div>
-          )}
+          <div className={`ss-formula-pair ${line.substituted ? '' : 'ss-formula-pair--single'}`}>
+            <div className="ss-formula-main" role="math"><Tex tex={line.tex} display /></div>
+            {line.substituted && (
+              <div className="ss-formula-sub">
+                <span className="ss-formula-sub-label">Với giá trị hiện tại</span>
+                <Tex tex={line.substituted} display />
+              </div>
+            )}
+          </div>
         </div>
       ))}
       {formula.legend && formula.legend.length > 0 && (
-        <table className="ss-legend">
-          <caption>Ý nghĩa các ký hiệu</caption>
-          <tbody>
+        <section aria-label="Ý nghĩa các ký hiệu">
+          <p className="ss-formula-label">Ý nghĩa các ký hiệu</p>
+          <ul className="ss-legend">
             {formula.legend.map(item => (
-              <tr key={item.tex}>
-                <th scope="row"><Tex tex={item.tex} /></th>
-                <td>{item.text}</td>
-                <td className="ss-legend-value">{item.value ? <Tex tex={item.value} /> : null}</td>
-              </tr>
+              <li key={item.tex} className="ss-legend-item">
+                <span className="ss-legend-symbol"><Tex tex={item.tex} /></span>
+                <span className="ss-legend-text">{item.text}</span>
+                {item.value && <span className="ss-legend-value"><Tex tex={item.value} /></span>}
+              </li>
             ))}
-          </tbody>
-        </table>
+          </ul>
+        </section>
       )}
       {formula.notes?.map(note => <p key={note} className="ss-formula-note">{note}</p>)}
     </div>
