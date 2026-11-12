@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Lock, MessageSquare, RotateCw, Search, Sparkles, User, Users } from 'lucide-react'
+import { Lock, MessageSquare, RotateCw, Search, Users, UsersRound } from 'lucide-react'
 import type { ChatContact, ChatConversation } from '../../types'
+import EmptyIllustration from '../common/EmptyIllustration'
+import ChatAvatar from './ChatAvatar'
+import { conversationAvatar, conversationTitle, isGroupConversation, roleLabel } from './chatUtils'
 
 export interface ChatSidebarProps {
   conversations: ChatConversation[]
@@ -8,8 +11,10 @@ export interface ChatSidebarProps {
   contacts: ChatContact[]
   loading: boolean
   currentUserId: number | null
+  canCreateGroup: boolean
   onSelectConversation: (conversation: ChatConversation) => void
   onSelectContact: (contact: ChatContact) => void
+  onCreateGroup: () => void
   onRefresh: () => void
 }
 
@@ -20,8 +25,7 @@ function formatMessageTime(dateStr: string | null): string {
   try {
     const d = new Date(dateStr)
     const now = new Date()
-    const isToday = d.toDateString() === now.toDateString()
-    if (isToday) {
+    if (d.toDateString() === now.toDateString()) {
       return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
     }
     return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })
@@ -35,8 +39,10 @@ export default function ChatSidebar({
   activeConversationId,
   contacts = [],
   loading,
+  canCreateGroup,
   onSelectConversation,
   onSelectContact,
+  onCreateGroup,
   onRefresh,
 }: ChatSidebarProps) {
   const [tab, setTab] = useState<SidebarTab>('conversations')
@@ -54,7 +60,7 @@ export default function ChatSidebar({
     const q = search.trim().toLowerCase()
     if (!q) return safeConversations
     return safeConversations.filter(c => {
-      const name = (c.counterpartName || '').toLowerCase()
+      const name = conversationTitle(c).toLowerCase()
       const lastMsg = (c.lastMessageContent || '').toLowerCase()
       return name.includes(q) || lastMsg.includes(q)
     })
@@ -78,19 +84,32 @@ export default function ChatSidebar({
       <div className="chat-sidebar-header">
         <div className="chat-sidebar-title-row">
           <div className="chat-sidebar-brand-badge">
-            <MessageSquare size={14} aria-hidden="true" />
+            <MessageSquare size={16} aria-hidden="true" />
             <span>Tin nhắn trao đổi</span>
           </div>
-          <button
-            type="button"
-            className="chat-sidebar-refresh-btn"
-            title="Làm mới"
-            aria-label="Làm mới danh sách"
-            onClick={onRefresh}
-            disabled={loading}
-          >
-            <RotateCw size={14} className={loading ? 'chat-spin' : ''} aria-hidden="true" />
-          </button>
+          <div className="chat-sidebar-header-actions">
+            {canCreateGroup && (
+              <button
+                type="button"
+                className="chat-sidebar-refresh-btn"
+                title="Tạo nhóm chat"
+                aria-label="Tạo nhóm chat"
+                onClick={onCreateGroup}
+              >
+                <UsersRound size={15} aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              className="chat-sidebar-refresh-btn"
+              title="Làm mới"
+              aria-label="Làm mới danh sách"
+              onClick={onRefresh}
+              disabled={loading}
+            >
+              <RotateCw size={14} className={loading ? 'chat-spin' : ''} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <div className="chat-sidebar-tabs">
@@ -119,17 +138,12 @@ export default function ChatSidebar({
           <input
             type="text"
             className="chat-search-input"
-            placeholder={tab === 'conversations' ? 'Tìm tin nhắn hoặc tên…' : 'Tìm học viên, giáo viên…'}
+            placeholder={tab === 'conversations' ? 'Tìm hội thoại hoặc nhóm…' : 'Tìm học viên, giáo viên…'}
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
           {search && (
-            <button
-              type="button"
-              className="chat-search-clear"
-              onClick={() => setSearch('')}
-              aria-label="Xóa tìm kiếm"
-            >
+            <button type="button" className="chat-search-clear" onClick={() => setSearch('')} aria-label="Xóa tìm kiếm">
               ×
             </button>
           )}
@@ -145,16 +159,15 @@ export default function ChatSidebar({
         ) : tab === 'conversations' ? (
           filteredConversations.length === 0 ? (
             <div className="chat-sidebar-empty">
-              <MessageSquare size={24} aria-hidden="true" />
+              <EmptyIllustration />
               <strong>{search ? 'Không tìm thấy cuộc trò chuyện' : 'Chưa có cuộc trò chuyện nào'}</strong>
-              <span>
-                {search ? 'Thử tìm với từ khóa khác' : 'Chọn mục "Danh bạ" để bắt đầu nhắn tin với học viên.'}
-              </span>
+              <span>{search ? 'Thử tìm với từ khóa khác' : 'Chọn mục "Danh bạ" để bắt đầu nhắn tin.'}</span>
             </div>
           ) : (
             filteredConversations.map(conv => {
               const isActive = conv.id === activeConversationId
               const isUnread = (conv.unreadCount || 0) > 0
+              const group = isGroupConversation(conv)
 
               return (
                 <button
@@ -164,34 +177,23 @@ export default function ChatSidebar({
                   onClick={() => onSelectConversation(conv)}
                 >
                   <div className="chat-avatar-wrap">
-                    {conv.counterpartAvatar ? (
-                      <img src={conv.counterpartAvatar} alt="" className="chat-avatar-img" />
-                    ) : (
-                      <div className="chat-avatar-placeholder">
-                        <User size={16} aria-hidden="true" />
-                      </div>
-                    )}
+                    <ChatAvatar src={conversationAvatar(conv)} group={group} />
                   </div>
 
                   <div className="chat-conv-info">
                     <div className="chat-conv-top">
-                      <strong className="chat-conv-name">{conv.counterpartName || 'Người dùng'}</strong>
+                      <strong className="chat-conv-name">{conversationTitle(conv)}</strong>
                       <span className="chat-conv-time">{formatMessageTime(conv.lastMessageAt)}</span>
                     </div>
-
                     <div className="chat-conv-bottom">
-                      <p className="chat-conv-preview">
-                        {conv.lastMessageContent || 'Chưa có tin nhắn'}
-                      </p>
+                      <p className="chat-conv-preview">{conv.lastMessageContent || 'Chưa có tin nhắn'}</p>
                       <div className="chat-conv-badges">
                         {!conv.canSend && (
                           <span className="chat-badge-readonly" title="Cuộc trò chuyện chỉ đọc">
                             <Lock size={10} aria-hidden="true" /> Chỉ đọc
                           </span>
                         )}
-                        {conv.unreadCount > 0 && (
-                          <span className="chat-conv-unread-pill">{conv.unreadCount}</span>
-                        )}
+                        {conv.unreadCount > 0 && <span className="chat-conv-unread-pill">{conv.unreadCount}</span>}
                       </div>
                     </div>
                   </div>
@@ -201,16 +203,13 @@ export default function ChatSidebar({
           )
         ) : filteredContacts.length === 0 ? (
           <div className="chat-sidebar-empty">
-            <Users size={24} aria-hidden="true" />
+            <EmptyIllustration />
             <strong>{search ? 'Không tìm thấy liên hệ' : 'Chưa có liên hệ nào'}</strong>
-            <span>Học viên thuộc các lớp học đang hoạt động sẽ xuất hiện ở đây.</span>
+            <span>Những người bạn có thể nhắn tin sẽ xuất hiện ở đây.</span>
           </div>
         ) : (
           filteredContacts.map(contact => {
-            const courseDisplay = Array.isArray(contact.courseNames)
-              ? contact.courseNames.join(', ')
-              : ''
-
+            const courseDisplay = Array.isArray(contact.courseNames) ? contact.courseNames.join(', ') : ''
             return (
               <button
                 key={contact.counterpartId}
@@ -220,25 +219,12 @@ export default function ChatSidebar({
                 title={!contact.canChat ? 'Chưa đủ điều kiện nhắn tin' : undefined}
               >
                 <div className="chat-avatar-wrap">
-                  {contact.avatarUrl ? (
-                    <img src={contact.avatarUrl} alt="" className="chat-avatar-img" />
-                  ) : (
-                    <div className="chat-avatar-placeholder">
-                      <User size={16} aria-hidden="true" />
-                    </div>
-                  )}
+                  <ChatAvatar src={contact.avatarUrl} />
                 </div>
-
                 <div className="chat-contact-info">
                   <div className="chat-contact-top">
                     <strong className="chat-contact-name">{contact.fullName}</strong>
-                    <span className="chat-contact-role">
-                      {contact.role === 'TEACHER'
-                        ? 'Giáo viên'
-                        : contact.role === 'ADMIN'
-                          ? 'Quản trị viên'
-                          : 'Học viên'}
-                    </span>
+                    <span className="chat-contact-role">{roleLabel(contact.role)}</span>
                   </div>
                   <div className="chat-contact-meta">
                     <span className="chat-contact-courses">{courseDisplay || contact.email}</span>

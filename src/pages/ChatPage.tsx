@@ -1,43 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Lock, MessageSquare, RotateCw, Sparkles, User, X } from 'lucide-react'
+import { MessageSquare, Upload, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
-import ChatInputBar from '../components/chat/ChatInputBar'
+import ChatConfirmDialog from '../components/chat/ChatConfirmDialog'
+import ChatConversationHeader from '../components/chat/ChatConversationHeader'
+import ChatInfoPanel from '../components/chat/ChatInfoPanel'
+import ChatInputBar, { type ChatInputBarHandle } from '../components/chat/ChatInputBar'
 import ChatMessageList from '../components/chat/ChatMessageList'
+import ChatSearchPanel from '../components/chat/ChatSearchPanel'
 import ChatSidebar from '../components/chat/ChatSidebar'
+import CreateGroupModal from '../components/chat/CreateGroupModal'
+import { mergeIncoming, newestConfirmedId, oldestConfirmedId, previewFor } from '../components/chat/chatUtils'
+import { useAuth } from '../hooks/useAuth'
+import { useChatLiveUpdates } from '../hooks/useChatLiveUpdates'
+import { useFileDropZone } from '../hooks/useFileDropZone'
+import { currentUserId as readCurrentUserId } from '../lib/currentUser'
 import { toast } from '../lib/toast'
 import { chatService } from '../services/chatService'
-import {
-  REALTIME_CHAT_MESSAGE_EVENT,
-  REALTIME_CHAT_READ_EVENT,
-  realtimeService,
-} from '../services/realtimeService'
-import type {
-  ChatAttachmentUpload,
-  ChatContact,
-  ChatConversation,
-  ChatMessage,
-  ChatMessageEventData,
-  ChatReadEventData,
-} from '../types'
+import { realtimeService } from '../services/realtimeService'
+import type { ChatAttachmentUpload, ChatContact, ChatConversation, ChatMessage } from '../types'
 import { generateClientMessageId } from '../utils/uuid'
 
-function decodeJwtUserId(): number | null {
-  try {
-    const token = localStorage.getItem('english-app.accessToken')
-    if (!token) return null
-    const parts = token.split('.')
-    if (parts.length < 2) return null
-    const payload = JSON.parse(atob(parts[1]))
-    if (typeof payload.userId === 'number') return payload.userId
-    if (typeof payload.sub === 'string' && !isNaN(Number(payload.sub))) return Number(payload.sub)
-    return null
-  } catch {
-    return null
-  }
-}
+const PAGE_SIZE = 30
+/** Polling fallback period (ms); the conversation list refreshes every third tick (~12 s). */
+const POLL_MS = 4000
+const HIGHLIGHT_MS = 2600
+
+type SidePanel = 'none' | 'search' | 'info'
 
 export default function ChatPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { role } = useAuth()
+  const canCreateGroup = role === 'TEACHER' || role === 'ADMIN'
+  const currentUserId = readCurrentUserId()
 
   const [conversations, setConversations] = useState<ChatConversation[]>([])
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null)
@@ -47,87 +41,176 @@ export default function ChatPage() {
   const [loading, setLoading] = useState(true)
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [loadingNewer, setLoadingNewer] = useState(false)
   const [hasMoreBefore, setHasMoreBefore] = useState(false)
+  const [hasMoreAfter, setHasMoreAfter] = useState(false)
   const [sending, setSending] = useState(false)
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null)
   const [showMobileChat, setShowMobileChat] = useState(false)
 
-  const currentUserId = decodeJwtUserId()
-  const activeConversationRef = useRef<ChatConversation | null>(null)
-  activeConversationRef.current = activeConversation
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null)
+  const [editing, setEditing] = useState<ChatMessage | null>(null)
+  const [highlightId, setHighlightId] = useState<number | null>(null)
+  const [sidePanel, setSidePanel] = useState<SidePanel>('none')
+  const [showCreateGroup, setShowCreateGroup] = useState(false)
+  const [recallTarget, setRecallTarget] = useState<ChatMessage | null>(null)
+  const [recalling, setRecalling] = useState(false)
+
+  // Latest values for async callbacks and event handlers that outlive a render.
+  const activeRef = useRef<ChatConversation | null>(null)
+  activeRef.current = activeConversation
   const messagesRef = useRef<ChatMessage[]>([])
   messagesRef.current = messages
+  const hasMoreAfterRef = useRef(false)
+  hasMoreAfterRef.current = hasMoreAfter
+  const conversationsRef = useRef<ChatConversation[]>([])
+  conversationsRef.current = conversations
+  const inputRef = useRef<ChatInputBarHandle>(null)
+  const highlightTimerRef = useRef<number | null>(null)
+  // Bumped on every message load so a slow response for a previous conversation is ignored.
+  const loadTokenRef = useRef(0)
 
-  // 1. Load conversations & contacts
+  const drop = useFileDropZone(!!activeConversation?.canSend && !editing, files => inputRef.current?.addFiles(files))
+
+  // ── Conversation list ───────────────────────────────────────────────────
+
+  const patchConversation = useCallback((id: number, patch: (c: ChatConversation) => ChatConversation) => {
+    setConversations(prev => prev.map(c => (c.id === id ? patch(c) : c)))
+    setActiveConversation(prev => (prev && prev.id === id ? patch(prev) : prev))
+  }, [])
+
+  const upsertConversation = useCallback((conv: ChatConversation) => {
+    setConversations(prev => (prev.some(c => c.id === conv.id) ? prev.map(c => (c.id === conv.id ? conv : c)) : [conv, ...prev]))
+    setActiveConversation(prev => (prev && prev.id === conv.id ? conv : prev))
+  }, [])
+
+  const bumpConversation = useCallback(
+    (convId: number, msg: ChatMessage, countUnread: boolean) => {
+      setConversations(prev => {
+        const index = prev.findIndex(c => c.id === convId)
+        if (index === -1) return prev
+        const target = prev[index]
+        const updated: ChatConversation = {
+          ...target,
+          lastMessageId: msg.id,
+          lastMessageSenderId: msg.senderId,
+          lastMessageContent: previewFor(msg, target, currentUserId),
+          lastMessageAt: msg.createdAt,
+          unreadCount: countUnread ? (target.unreadCount || 0) + 1 : target.unreadCount,
+        }
+        return [updated, ...prev.slice(0, index), ...prev.slice(index + 1)]
+      })
+    },
+    [currentUserId]
+  )
+
+  const advanceMyReadPointer = useCallback(
+    (convId: number, messageId: number) => {
+      patchConversation(convId, c => ({
+        ...c,
+        unreadCount: 0,
+        myLastReadId: Math.max(c.myLastReadId ?? 0, messageId),
+        members: c.members?.map(m => (m.userId === currentUserId ? { ...m, lastReadId: Math.max(m.lastReadId, messageId) } : m)),
+      }))
+    },
+    [currentUserId, patchConversation]
+  )
+
+  const markShownAsRead = useCallback(
+    (convId: number, list: ChatMessage[]) => {
+      const newest = newestConfirmedId(list)
+      if (!newest) return
+      const conv = activeRef.current
+      if (conv?.id === convId && (conv.myLastReadId ?? 0) >= newest && !conv.unreadCount) return
+      chatService.markRead(convId, newest).catch(() => {})
+      advanceMyReadPointer(convId, newest)
+    },
+    [advanceMyReadPointer]
+  )
+
+  const highlight = useCallback((id: number) => {
+    setHighlightId(id)
+    if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current)
+    highlightTimerRef.current = window.setTimeout(() => setHighlightId(null), HIGHLIGHT_MS)
+  }, [])
+
+  useEffect(() => () => {
+    if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current)
+  }, [])
+
   const loadSidebarData = useCallback(async () => {
     setLoading(true)
     try {
-      const [convRes, contactsRes] = await Promise.all([
+      const [convRes, contactRes] = await Promise.all([
         chatService.getConversations(0, 50).catch(() => ({ content: [] as ChatConversation[] })),
         chatService.getContacts().catch(() => [] as ChatContact[]),
       ])
       const convList = Array.isArray(convRes?.content) ? convRes.content : []
-      const contactList = Array.isArray(contactsRes) ? contactsRes : []
+      const contactList = Array.isArray(contactRes) ? contactRes : []
       setConversations(convList)
       setContacts(contactList)
-      return { convList, contactsRes: contactList }
-    } catch {
-      toast.error('Không thể tải danh sách cuộc trò chuyện')
-      return { convList: [], contactsRes: [] }
+      setActiveConversation(prev => {
+        const fresh = prev && convList.find(c => c.id === prev.id)
+        return fresh ? { ...fresh, unreadCount: 0 } : prev
+      })
+      return { convList, contactList }
     } finally {
       setLoading(false)
     }
   }, [])
 
-  // 2. Select conversation and load messages
+  // ── Message windows ─────────────────────────────────────────────────────
+
+  const loadLatest = useCallback(
+    async (convId: number) => {
+      const token = ++loadTokenRef.current
+      setMessagesLoading(true)
+      try {
+        const list = (await chatService.getMessages(convId, { size: PAGE_SIZE })) ?? []
+        if (token !== loadTokenRef.current) return
+        setMessages(list)
+        setHasMoreBefore(list.length >= PAGE_SIZE)
+        setHasMoreAfter(false)
+        markShownAsRead(convId, list)
+      } catch {
+        if (token === loadTokenRef.current) toast.error('Không thể tải tin nhắn')
+      } finally {
+        if (token === loadTokenRef.current) setMessagesLoading(false)
+      }
+    },
+    [markShownAsRead]
+  )
+
   const handleSelectConversation = useCallback(
-    async (conv: ChatConversation) => {
+    (conv: ChatConversation) => {
+      const switching = activeRef.current?.id !== conv.id
       setActiveConversation(conv)
       setShowMobileChat(true)
       setSearchParams({ conversationId: String(conv.id) }, { replace: true })
-      setMessagesLoading(true)
-
-      try {
-        const history = await chatService.getMessages(conv.id, { size: 30 })
-        const safeHistory = Array.isArray(history) ? history : []
-        setMessages(safeHistory)
-        setHasMoreBefore(safeHistory.length >= 30)
-
-        // Mark read if there are unread messages
-        if (safeHistory.length > 0) {
-          const newest = safeHistory[safeHistory.length - 1]
-          chatService.markRead(conv.id, newest.id).catch(() => {})
-          setConversations(prev =>
-            prev.map(c => (c.id === conv.id ? { ...c, unreadCount: 0 } : c))
-          )
-        }
-      } catch {
-        toast.error('Không thể tải tin nhắn')
-      } finally {
-        setMessagesLoading(false)
-      }
+      if (!switching) return
+      setReplyTo(null)
+      setEditing(null)
+      setHighlightId(null)
+      setMessages([])
+      setSidePanel(p => (p === 'info' ? 'none' : p))
+      loadLatest(conv.id)
     },
-    [setSearchParams]
+    [setSearchParams, loadLatest]
   )
 
-  // 3. Select contact -> start/get conversation
   const handleSelectContact = useCallback(
     async (contact: ChatContact) => {
       if (!contact.canChat) {
         toast.warning(
           contact.cannotChatReason === 'PLAN_REQUIRED'
-            ? 'Học viên cần nâng cấp gói để sử dụng tính năng Chat'
+            ? 'Học viên cần nâng cấp gói Pro Max để sử dụng tính năng Chat'
             : 'Chưa đủ điều kiện chat với người dùng này'
         )
         return
       }
-
       try {
         const conv = await chatService.startConversation(contact.counterpartId)
-        setConversations(prev => {
-          const exists = prev.some(c => c.id === conv.id)
-          return exists ? prev : [conv, ...prev]
-        })
+        setConversations(prev => (prev.some(c => c.id === conv.id) ? prev : [conv, ...prev]))
         handleSelectConversation(conv)
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'Không thể mở cuộc trò chuyện')
@@ -136,212 +219,41 @@ export default function ChatPage() {
     [handleSelectConversation]
   )
 
-  // 4. Initial mount: load data & handle URL parameters
-  useEffect(() => {
-    realtimeService.connect()
-
-    loadSidebarData().then(({ convList, contactsRes }) => {
-      const convIdParam = searchParams.get('conversationId')
-      const studentIdParam = searchParams.get('studentId')
-
-      if (convIdParam) {
-        const target = convList.find(c => c.id === Number(convIdParam))
-        if (target) {
-          handleSelectConversation(target)
-          return
-        }
+  /** Shows a message in place when it is loaded, otherwise loads the messages around it first. */
+  const jumpToMessage = useCallback(
+    async (messageId: number) => {
+      const conv = activeRef.current
+      if (!conv) return
+      if (messagesRef.current.some(m => m.id === messageId)) {
+        highlight(messageId)
+        return
       }
-
-      if (studentIdParam) {
-        const studentId = Number(studentIdParam)
-        const matchedConv = convList.find(c => c.counterpartId === studentId)
-        if (matchedConv) {
-          handleSelectConversation(matchedConv)
-          return
-        }
-        const matchedContact = contactsRes.find(c => c.counterpartId === studentId)
-        if (matchedContact) {
-          handleSelectContact(matchedContact)
-          return
-        }
+      const token = ++loadTokenRef.current
+      setMessagesLoading(true)
+      try {
+        const around = await chatService.getMessagesAround(conv.id, messageId, 20)
+        if (token !== loadTokenRef.current) return
+        setMessages(around.messages || [])
+        setHasMoreBefore(around.hasMoreBefore)
+        setHasMoreAfter(around.hasMoreAfter)
+        highlight(messageId)
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Không tìm thấy tin nhắn')
+      } finally {
+        if (token === loadTokenRef.current) setMessagesLoading(false)
       }
+    },
+    [highlight]
+  )
 
-      // Default: select first conversation if available
-      if (convList.length > 0 && !activeConversationRef.current) {
-        handleSelectConversation(convList[0])
-      }
-    })
-  }, [loadSidebarData, searchParams, handleSelectConversation, handleSelectContact])
-
-  // 5. Realtime WebSocket events
-  useEffect(() => {
-    const handleNewMessage = (e: Event) => {
-      const customEvent = e as CustomEvent<ChatMessageEventData>
-      const { conversationId, message } = customEvent.detail || {}
-      if (!conversationId || !message) return
-      const currentActive = activeConversationRef.current
-
-      // Update sidebar conversation preview & unread count
-      setConversations(prev => {
-        const index = prev.findIndex(c => c.id === conversationId)
-        if (index === -1) {
-          loadSidebarData()
-          return prev
-        }
-        const target = prev[index]
-        const isCurrentActive = currentActive?.id === conversationId
-        const updated: ChatConversation = {
-          ...target,
-          lastMessageId: message.id,
-          lastMessageContent: message.content,
-          lastMessageAt: message.createdAt,
-          unreadCount: isCurrentActive ? 0 : (target.unreadCount || 0) + 1,
-        }
-        const copy = [...prev]
-        copy.splice(index, 1)
-        return [updated, ...copy]
-      })
-
-      // If this message belongs to currently open conversation:
-      if (currentActive?.id === conversationId) {
-        setMessages(prev => {
-          if (
-            prev.some(
-              m =>
-                m.id === message.id ||
-                (m.clientMessageId && m.clientMessageId === message.clientMessageId)
-            )
-          ) {
-            return prev.map(m =>
-              m.clientMessageId === message.clientMessageId ? { ...message, status: 'SENT' } : m
-            )
-          }
-          return [...prev, message]
-        })
-
-        if (message.senderId !== currentUserId) {
-          chatService.markRead(conversationId, message.id).catch(() => {})
-        }
-      }
-    }
-
-    const handleReadEvent = (e: Event) => {
-      const customEvent = e as CustomEvent<ChatReadEventData>
-      const { conversationId, lastReadMessageId } = customEvent.detail || {}
-      if (!conversationId || !lastReadMessageId) return
-      const currentActive = activeConversationRef.current
-
-      if (currentActive?.id === conversationId) {
-        setMessages(prev =>
-          prev.map(m =>
-            m.id <= lastReadMessageId ? { ...m, isReadByCounterpart: true } : m
-          )
-        )
-      }
-    }
-
-    window.addEventListener(REALTIME_CHAT_MESSAGE_EVENT, handleNewMessage)
-    window.addEventListener(REALTIME_CHAT_READ_EVENT, handleReadEvent)
-
-    return () => {
-      window.removeEventListener(REALTIME_CHAT_MESSAGE_EVENT, handleNewMessage)
-      window.removeEventListener(REALTIME_CHAT_READ_EVENT, handleReadEvent)
-    }
-  }, [currentUserId, loadSidebarData])
-
-  // 5b. Polling fallback: keeps the UI live even when the WebSocket push is unavailable
-  // (e.g. WebSockets disabled on the host). When realtime works, this finds nothing new.
-  useEffect(() => {
-    const POLL_MS = 4000
-    let cancelled = false
-    let tick = 0
-
-    const poll = async () => {
-      tick += 1
-      const active = activeConversationRef.current
-
-      // (a) Pull new messages for the open conversation.
-      if (active) {
-        const realMessages = messagesRef.current.filter(
-          m => m.status !== 'SENDING' && m.status !== 'FAILED'
-        )
-        const lastId = realMessages.length ? realMessages[realMessages.length - 1].id : 0
-        try {
-          const newer = await chatService.getMessages(active.id, { after: lastId, size: 50 })
-          if (!cancelled && Array.isArray(newer) && newer.length > 0) {
-            let newestAppended: ChatMessage | null = null
-            setMessages(prev => {
-              const existingIds = new Set(prev.map(m => m.id))
-              const toAdd = newer.filter(
-                m =>
-                  !existingIds.has(m.id) &&
-                  !prev.some(p => p.clientMessageId && p.clientMessageId === m.clientMessageId)
-              )
-              if (toAdd.length === 0) return prev
-              newestAppended = toAdd[toAdd.length - 1]
-              return [...prev, ...toAdd]
-            })
-            if (newestAppended) {
-              const newest = newestAppended as ChatMessage
-              if (newest.senderId !== currentUserId) {
-                chatService.markRead(active.id, newest.id).catch(() => {})
-              }
-              setConversations(prev => {
-                const idx = prev.findIndex(c => c.id === active.id)
-                if (idx === -1) return prev
-                const target = prev[idx]
-                const updated: ChatConversation = {
-                  ...target,
-                  lastMessageId: newest.id,
-                  lastMessageContent: newest.content || target.lastMessageContent,
-                  lastMessageAt: newest.createdAt,
-                  unreadCount: 0,
-                }
-                const copy = [...prev]
-                copy.splice(idx, 1)
-                return [updated, ...copy]
-              })
-            }
-          }
-        } catch {
-          // ignore transient errors
-        }
-      }
-
-      // (b) Every ~12s refresh the conversation list so new conversations / previews / unread update.
-      if (tick % 3 === 0) {
-        try {
-          const res = await chatService.getConversations(0, 50)
-          if (!cancelled && Array.isArray(res?.content)) {
-            const activeId = activeConversationRef.current?.id
-            setConversations(res.content.map(c => (c.id === activeId ? { ...c, unreadCount: 0 } : c)))
-          }
-        } catch {
-          // ignore transient errors
-        }
-      }
-    }
-
-    const interval = window.setInterval(poll, POLL_MS)
-    return () => {
-      cancelled = true
-      window.clearInterval(interval)
-    }
-  }, [currentUserId])
-
-  // 6. Load earlier messages
   const handleLoadEarlier = async () => {
-    if (!activeConversation || messages.length === 0 || loadingMore) return
-    const oldestId = messages[0].id
+    const oldest = oldestConfirmedId(messages)
+    if (!activeConversation || oldest == null || loadingMore) return
     setLoadingMore(true)
     try {
-      const earlier = await chatService.getMessages(activeConversation.id, {
-        before: oldestId,
-        size: 30,
-      })
-      const safeEarlier = Array.isArray(earlier) ? earlier : []
-      setMessages(prev => [...safeEarlier, ...prev])
-      setHasMoreBefore(safeEarlier.length >= 30)
+      const list = (await chatService.getMessages(activeConversation.id, { before: oldest, size: PAGE_SIZE })) ?? []
+      setMessages(prev => [...list.filter(m => !prev.some(p => p.id === m.id)), ...prev])
+      setHasMoreBefore(list.length >= PAGE_SIZE)
     } catch {
       toast.error('Không thể tải tin nhắn cũ hơn')
     } finally {
@@ -349,95 +261,304 @@ export default function ChatPage() {
     }
   }
 
-  // 7. Send message with Optimistic UI
-  const handleSendMessage = async (content: string, attachment?: ChatAttachmentUpload) => {
-    if (!activeConversation) return
-    const clientMsgId = generateClientMessageId()
+  const handleLoadNewer = async () => {
+    if (!activeConversation || loadingNewer) return
+    setLoadingNewer(true)
+    try {
+      const list = (await chatService.getMessages(activeConversation.id, { after: newestConfirmedId(messages), size: PAGE_SIZE })) ?? []
+      const merged = mergeIncoming(messagesRef.current, list)
+      setMessages(merged)
+      if (list.length < PAGE_SIZE) {
+        setHasMoreAfter(false)
+        markShownAsRead(activeConversation.id, merged)
+      }
+    } catch {
+      toast.error('Không thể tải tin nhắn mới hơn')
+    } finally {
+      setLoadingNewer(false)
+    }
+  }
 
-    const optimisticMessage: ChatMessage = {
-      id: Date.now(),
-      conversationId: activeConversation.id,
+  // ── Sending & message actions ───────────────────────────────────────────
+
+  const sendOne = async (conv: ChatConversation, content: string, attachment?: ChatAttachmentUpload, reply?: ChatMessage | null) => {
+    const clientMessageId = generateClientMessageId()
+    const optimistic: ChatMessage = {
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      conversationId: conv.id,
       senderId: currentUserId || 0,
       senderName: 'Tôi',
       senderAvatar: null,
-      clientMessageId: clientMsgId,
+      clientMessageId,
       content,
       attachmentUrl: attachment?.url || null,
       attachmentName: attachment?.name || null,
       attachmentType: attachment?.type || null,
       attachmentSize: attachment?.size || null,
+      kind: 'USER',
+      replyTo: reply
+        ? {
+            id: reply.id,
+            senderId: reply.senderId,
+            senderName: reply.senderName,
+            content: reply.content,
+            attachmentType: reply.attachmentType,
+            attachmentName: reply.attachmentName,
+            deleted: !!reply.deleted,
+          }
+        : null,
       createdAt: new Date().toISOString(),
       isMine: true,
-      isReadByCounterpart: false,
       status: 'SENDING',
     }
-
-    setMessages(prev => [...prev, optimisticMessage])
-    setSending(true)
+    setMessages(prev => [...prev, optimistic])
 
     try {
-      const sent = await chatService.sendMessage(activeConversation.id, {
-        clientMessageId: clientMsgId,
+      const sent = await chatService.sendMessage(conv.id, {
+        clientMessageId,
         content,
         attachmentUrl: attachment?.url,
         attachmentName: attachment?.name,
         attachmentType: attachment?.type,
         attachmentSize: attachment?.size,
+        replyToId: reply?.id,
       })
-
-      setMessages(prev =>
-        prev.map(m => (m.clientMessageId === clientMsgId ? { ...sent, status: 'SENT' } : m))
-      )
-
-      setConversations(prev => {
-        const index = prev.findIndex(c => c.id === activeConversation.id)
-        if (index === -1) return prev
-        const target = prev[index]
-        const updated: ChatConversation = {
-          ...target,
-          lastMessageId: sent.id,
-          lastMessageContent: sent.content,
-          lastMessageAt: sent.createdAt,
-        }
-        const copy = [...prev]
-        copy.splice(index, 1)
-        return [updated, ...copy]
-      })
+      setMessages(prev => mergeIncoming(prev, [sent]))
+      bumpConversation(conv.id, sent, false)
+      advanceMyReadPointer(conv.id, sent.id)
     } catch (err) {
-      setMessages(prev =>
-        prev.map(m => (m.clientMessageId === clientMsgId ? { ...m, status: 'FAILED' } : m))
-      )
+      setMessages(prev => prev.map(m => (m.clientMessageId === clientMessageId ? { ...m, status: 'FAILED' } : m)))
       toast.error(err instanceof Error ? err.message : 'Gửi tin nhắn thất bại')
+    }
+  }
+
+  const handleSendMessage = async (content: string, attachments: ChatAttachmentUpload[]) => {
+    const conv = activeConversation
+    if (!conv) return
+    const reply = replyTo
+    setReplyTo(null)
+    setSending(true)
+    try {
+      // While an old window is shown, go back to the newest messages so the new one appears in context.
+      if (hasMoreAfterRef.current) await loadLatest(conv.id)
+      if (attachments.length === 0) {
+        await sendOne(conv, content, undefined, reply)
+      } else {
+        // The text and the reply go with the first file; each further file is its own message, in order.
+        for (let i = 0; i < attachments.length; i++) {
+          await sendOne(conv, i === 0 ? content : '', attachments[i], i === 0 ? reply : null)
+        }
+      }
     } finally {
       setSending(false)
     }
   }
 
-  // 8. Retry failed message
   const handleRetryMessage = async (msg: ChatMessage) => {
-    if (!activeConversation) return
-    setMessages(prev =>
-      prev.map(m => (m.clientMessageId === msg.clientMessageId ? { ...m, status: 'SENDING' } : m))
-    )
+    const conv = activeConversation
+    if (!conv) return
+    setMessages(prev => prev.map(m => (m.clientMessageId === msg.clientMessageId ? { ...m, status: 'SENDING' } : m)))
     try {
-      const sent = await chatService.sendMessage(activeConversation.id, {
+      const sent = await chatService.sendMessage(conv.id, {
         clientMessageId: msg.clientMessageId,
         content: msg.content,
         attachmentUrl: msg.attachmentUrl || undefined,
         attachmentName: msg.attachmentName || undefined,
         attachmentType: msg.attachmentType || undefined,
         attachmentSize: msg.attachmentSize || undefined,
+        replyToId: msg.replyTo?.id,
       })
-      setMessages(prev =>
-        prev.map(m => (m.clientMessageId === msg.clientMessageId ? { ...sent, status: 'SENT' } : m))
-      )
+      setMessages(prev => mergeIncoming(prev, [sent]))
+      bumpConversation(conv.id, sent, false)
     } catch {
-      setMessages(prev =>
-        prev.map(m => (m.clientMessageId === msg.clientMessageId ? { ...m, status: 'FAILED' } : m))
-      )
+      setMessages(prev => prev.map(m => (m.clientMessageId === msg.clientMessageId ? { ...m, status: 'FAILED' } : m)))
       toast.error('Thử lại gửi tin nhắn thất bại')
     }
   }
+
+  /** Replaces a message after an edit or a recall, including the quotes that point to it. */
+  const applyUpdatedMessage = useCallback(
+    (updated: ChatMessage) => {
+      setMessages(prev =>
+        prev.map(m => {
+          if (m.id === updated.id) return { ...updated, status: undefined }
+          if (m.replyTo?.id !== updated.id) return m
+          return {
+            ...m,
+            replyTo: {
+              ...m.replyTo,
+              deleted: !!updated.deleted,
+              content: updated.deleted ? null : updated.content,
+              attachmentType: updated.deleted ? null : updated.attachmentType,
+              attachmentName: updated.deleted ? null : updated.attachmentName,
+            },
+          }
+        })
+      )
+      setConversations(prev =>
+        prev.map(c =>
+          c.id === updated.conversationId && c.lastMessageId === updated.id
+            ? { ...c, lastMessageContent: previewFor(updated, c, currentUserId) }
+            : c
+        )
+      )
+      setReplyTo(prev => (prev?.id === updated.id ? (updated.deleted ? null : updated) : prev))
+    },
+    [currentUserId]
+  )
+
+  const handleSaveEdit = async (message: ChatMessage, content: string) => {
+    setSending(true)
+    try {
+      applyUpdatedMessage(await chatService.editMessage(message.id, content))
+      setEditing(null)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể sửa tin nhắn')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const handleConfirmRecall = async () => {
+    if (!recallTarget) return
+    setRecalling(true)
+    try {
+      applyUpdatedMessage(await chatService.recallMessage(recallTarget.id))
+      if (editing?.id === recallTarget.id) setEditing(null)
+      setRecallTarget(null)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể thu hồi tin nhắn')
+    } finally {
+      setRecalling(false)
+    }
+  }
+
+  const handleCopy = async (msg: ChatMessage) => {
+    try {
+      await navigator.clipboard.writeText(msg.content || '')
+      toast.success('Đã sao chép tin nhắn')
+    } catch {
+      toast.error('Trình duyệt không cho phép sao chép')
+    }
+  }
+
+  // ── Groups ──────────────────────────────────────────────────────────────
+
+  const closeActiveConversation = useCallback(() => {
+    setActiveConversation(null)
+    setMessages([])
+    setSidePanel('none')
+    setShowMobileChat(false)
+    setSearchParams({}, { replace: true })
+  }, [setSearchParams])
+
+  const refreshActiveConversation = useCallback(async () => {
+    const conv = activeRef.current
+    if (!conv) return
+    let fresh: ChatConversation
+    try {
+      fresh = await chatService.getConversation(conv.id)
+    } catch {
+      closeActiveConversation() // removed from the group
+      return
+    }
+    upsertConversation({ ...fresh, unreadCount: 0 })
+    if (hasMoreAfterRef.current) return
+    // Pull the system note that describes the change.
+    const newer = (await chatService.getMessages(conv.id, { after: newestConfirmedId(messagesRef.current), size: 50 }).catch(() => [])) ?? []
+    if (newer.length > 0) {
+      const merged = mergeIncoming(messagesRef.current, newer)
+      setMessages(merged)
+      markShownAsRead(conv.id, merged)
+    }
+  }, [closeActiveConversation, upsertConversation, markShownAsRead])
+
+  const handleGroupCreated = (conv: ChatConversation) => {
+    setShowCreateGroup(false)
+    setConversations(prev => [conv, ...prev.filter(c => c.id !== conv.id)])
+    handleSelectConversation(conv)
+  }
+
+  const handleLeftGroup = () => {
+    const convId = activeRef.current?.id
+    closeActiveConversation()
+    if (convId) setConversations(prev => prev.filter(c => c.id !== convId))
+  }
+
+  // ── Initial load & live updates ─────────────────────────────────────────
+
+  useEffect(() => {
+    realtimeService.connect()
+    loadSidebarData()
+      .then(({ convList, contactList }) => {
+        const convIdParam = Number(searchParams.get('conversationId'))
+        const studentIdParam = Number(searchParams.get('studentId'))
+        const byId = convIdParam ? convList.find(c => c.id === convIdParam) : undefined
+        const byStudent = studentIdParam ? convList.find(c => c.counterpartId === studentIdParam) : undefined
+        const contact = studentIdParam ? contactList.find(c => c.counterpartId === studentIdParam) : undefined
+
+        if (byId || byStudent) handleSelectConversation((byId || byStudent)!)
+        else if (contact) handleSelectContact(contact)
+        // On phones the list is the first screen; on desktop open the latest conversation, as Messenger does.
+        else if (convList.length > 0 && window.innerWidth > 768) handleSelectConversation(convList[0])
+      })
+      .catch(() => toast.error('Không thể tải danh sách cuộc trò chuyện'))
+    // Mount only: this page rewrites the URL itself and must not reload everything when it does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useChatLiveUpdates(
+    {
+      onMessage: (conversationId, message) => {
+        const msg = { ...message, isMine: message.senderId === currentUserId }
+        const isActive = activeRef.current?.id === conversationId
+        const mine = msg.senderId === currentUserId
+        if (conversationsRef.current.some(c => c.id === conversationId)) bumpConversation(conversationId, msg, !isActive && !mine)
+        else loadSidebarData().catch(() => {})
+        if (isActive && !hasMoreAfterRef.current) {
+          const merged = mergeIncoming(messagesRef.current, [msg])
+          setMessages(merged)
+          if (!mine) markShownAsRead(conversationId, merged)
+        }
+      },
+      onMessageUpdated: message => applyUpdatedMessage({ ...message, isMine: message.senderId === currentUserId }),
+      onRead: (conversationId, readerId, lastReadMessageId) =>
+        patchConversation(conversationId, c => ({
+          ...c,
+          members: c.members?.map(m => (m.userId === readerId ? { ...m, lastReadId: Math.max(m.lastReadId, lastReadMessageId) } : m)),
+        })),
+      onConversationChanged: conversationId => {
+        loadSidebarData().catch(() => {})
+        if (conversationId && activeRef.current?.id === conversationId) refreshActiveConversation()
+      },
+      onPoll: async tick => {
+        const active = activeRef.current
+        if (active && !hasMoreAfterRef.current) {
+          const newer = await chatService.getMessages(active.id, { after: newestConfirmedId(messagesRef.current) || undefined, size: 50 })
+          const before = messagesRef.current
+          if (newer?.length && activeRef.current?.id === active.id) {
+            const merged = mergeIncoming(before, newer)
+            if (merged !== before) {
+              setMessages(merged)
+              bumpConversation(active.id, merged[merged.length - 1], false)
+              markShownAsRead(active.id, merged)
+            }
+          }
+        }
+        if (tick % 3 === 0) {
+          const res = await chatService.getConversations(0, 50)
+          const activeId = activeRef.current?.id
+          setConversations(res.content.map(c => (c.id === activeId ? { ...c, unreadCount: 0 } : c)))
+          // Keeps "seen" pointers and permissions current even without WebSocket.
+          const fresh = res.content.find(c => c.id === activeId)
+          if (fresh) setActiveConversation(prev => (prev?.id === fresh.id ? { ...prev, ...fresh, unreadCount: 0 } : prev))
+        }
+      },
+    },
+    POLL_MS
+  )
+
+  // ── Render ──────────────────────────────────────────────────────────────
 
   return (
     <div className="chat-page-root">
@@ -448,79 +569,98 @@ export default function ChatPage() {
           contacts={contacts}
           loading={loading}
           currentUserId={currentUserId}
+          canCreateGroup={canCreateGroup}
           onSelectConversation={handleSelectConversation}
           onSelectContact={handleSelectContact}
-          onRefresh={loadSidebarData}
+          onCreateGroup={() => setShowCreateGroup(true)}
+          onRefresh={() => loadSidebarData().catch(() => toast.error('Không thể tải danh sách cuộc trò chuyện'))}
         />
 
-        <main className="chat-main-pane">
+        <main className="chat-main-pane" {...drop.handlers}>
           {activeConversation ? (
             <>
-              <header className="chat-main-header">
-                <div className="chat-header-user-info">
-                  <button
-                    type="button"
-                    className="chat-mobile-back-btn"
-                    onClick={() => setShowMobileChat(false)}
-                    aria-label="Quay lại danh bạ"
-                  >
-                    <ArrowLeft size={18} aria-hidden="true" />
-                  </button>
+              <section className="chat-main-column">
+                <ChatConversationHeader
+                  conversation={activeConversation}
+                  sidePanel={sidePanel}
+                  onBack={() => setShowMobileChat(false)}
+                  onTogglePanel={panel => setSidePanel(p => (p === panel ? 'none' : panel))}
+                />
 
-                  <div className="chat-avatar-wrap">
-                    {activeConversation.counterpartAvatar ? (
-                      <img
-                        src={activeConversation.counterpartAvatar}
-                        alt=""
-                        className="chat-avatar-img"
-                      />
-                    ) : (
-                      <div className="chat-avatar-placeholder">
-                        <User size={18} aria-hidden="true" />
-                      </div>
-                    )}
+                <ChatMessageList
+                  conversation={activeConversation}
+                  messages={messages}
+                  loading={messagesLoading}
+                  loadingMore={loadingMore}
+                  loadingNewer={loadingNewer}
+                  hasMoreBefore={hasMoreBefore}
+                  hasMoreAfter={hasMoreAfter}
+                  currentUserId={currentUserId}
+                  highlightId={highlightId}
+                  onLoadEarlier={handleLoadEarlier}
+                  onLoadNewer={handleLoadNewer}
+                  onJumpToLatest={() => loadLatest(activeConversation.id)}
+                  onRetryMessage={handleRetryMessage}
+                  onPreviewImage={setPreviewImageUrl}
+                  onReply={msg => {
+                    setEditing(null)
+                    setReplyTo(msg)
+                  }}
+                  onEdit={msg => {
+                    setReplyTo(null)
+                    setEditing(msg)
+                  }}
+                  onRecall={setRecallTarget}
+                  onCopy={handleCopy}
+                  onJumpToMessage={jumpToMessage}
+                />
+
+                <ChatInputBar
+                  ref={inputRef}
+                  conversation={activeConversation}
+                  sending={sending}
+                  currentUserId={currentUserId}
+                  replyTo={replyTo}
+                  editing={editing}
+                  onCancelReply={() => setReplyTo(null)}
+                  onCancelEdit={() => setEditing(null)}
+                  onSendMessage={handleSendMessage}
+                  onSaveEdit={handleSaveEdit}
+                />
+
+                {drop.dragOver && (
+                  <div className="chat-drop-overlay" aria-hidden="true">
+                    <Upload size={30} />
+                    <strong>Thả tệp để đính kèm</strong>
+                    <span>Ảnh, PDF, Word, Excel, PowerPoint, MP4, MP3 — tối đa 25 MB/tệp</span>
                   </div>
+                )}
+              </section>
 
-                  <div className="chat-header-text">
-                    <strong className="chat-header-title">
-                      {activeConversation.counterpartName || 'Người dùng'}
-                    </strong>
-                    <span className="chat-header-sub">
-                      {activeConversation.counterpartRole === 'TEACHER'
-                        ? 'Giáo viên phụ trách'
-                        : activeConversation.counterpartRole === 'ADMIN'
-                          ? 'Quản trị viên'
-                          : 'Học viên'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="chat-header-actions">
-                  {!activeConversation.canSend && (
-                    <span className="chat-header-readonly-tag">
-                      <Lock size={12} aria-hidden="true" /> Cuộc trò chuyện chỉ đọc
-                    </span>
-                  )}
-                </div>
-              </header>
-
-              <ChatMessageList
-                conversation={activeConversation}
-                messages={messages}
-                loading={messagesLoading}
-                loadingMore={loadingMore}
-                hasMoreBefore={hasMoreBefore}
-                currentUserId={currentUserId}
-                onLoadEarlier={handleLoadEarlier}
-                onRetryMessage={handleRetryMessage}
-                onPreviewImage={url => setPreviewImageUrl(url)}
-              />
-
-              <ChatInputBar
-                conversation={activeConversation}
-                sending={sending}
-                onSendMessage={handleSendMessage}
-              />
+              {sidePanel === 'search' && (
+                <ChatSearchPanel
+                  conversation={activeConversation}
+                  currentUserId={currentUserId}
+                  activeResultId={highlightId}
+                  onClose={() => setSidePanel('none')}
+                  onSelectResult={jumpToMessage}
+                />
+              )}
+              {sidePanel === 'info' && (
+                <ChatInfoPanel
+                  conversation={activeConversation}
+                  currentUserId={currentUserId}
+                  contacts={contacts}
+                  onClose={() => setSidePanel('none')}
+                  onOpenSearch={() => setSidePanel('search')}
+                  onChanged={conv => {
+                    upsertConversation({ ...conv, unreadCount: 0 })
+                    refreshActiveConversation()
+                  }}
+                  onRefresh={refreshActiveConversation}
+                  onLeft={handleLeftGroup}
+                />
+              )}
             </>
           ) : (
             <div className="chat-empty-state-pane">
@@ -529,27 +669,30 @@ export default function ChatPage() {
               </div>
               <h2>Kênh trao đổi học tập</h2>
               <p>
-                Chọn một cuộc trò chuyện từ danh sách hoặc mở tab <strong>Danh bạ</strong> để kết nối trực tiếp với học viên và giáo viên.
+                Chọn một cuộc trò chuyện từ danh sách hoặc mở tab <strong>Danh bạ</strong> để kết nối trực tiếp với học viên
+                và giáo viên.
               </p>
             </div>
           )}
         </main>
       </div>
 
+      <CreateGroupModal open={showCreateGroup} contacts={contacts} onClose={() => setShowCreateGroup(false)} onCreated={handleGroupCreated} />
+
+      <ChatConfirmDialog
+        open={recallTarget !== null}
+        busy={recalling}
+        title="Thu hồi tin nhắn?"
+        description="Tin nhắn sẽ bị thu hồi với mọi người trong cuộc trò chuyện. Hành động này không thể hoàn tác."
+        confirmLabel="Thu hồi"
+        onConfirm={handleConfirmRecall}
+        onCancel={() => setRecallTarget(null)}
+      />
+
       {previewImageUrl && (
-        <div
-          className="chat-image-modal-overlay"
-          onClick={() => setPreviewImageUrl(null)}
-          role="dialog"
-          aria-modal="true"
-        >
+        <div className="chat-image-modal-overlay" onClick={() => setPreviewImageUrl(null)} role="dialog" aria-modal="true">
           <div className="chat-image-modal-content" onClick={e => e.stopPropagation()}>
-            <button
-              type="button"
-              className="chat-image-modal-close"
-              onClick={() => setPreviewImageUrl(null)}
-              aria-label="Đóng"
-            >
+            <button type="button" className="chat-image-modal-close" onClick={() => setPreviewImageUrl(null)} aria-label="Đóng">
               <X size={20} aria-hidden="true" />
             </button>
             <img src={previewImageUrl} alt="Xem ảnh phóng to" className="chat-image-modal-img" />

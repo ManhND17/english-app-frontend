@@ -1,8 +1,29 @@
 import { chatService, CHAT_UNREAD_CHANGED } from './chatService'
-import type { ChatMessageEventData, ChatReadEventData, RealtimeEvent } from '../types'
+import type {
+  ChatConversationEventData,
+  ChatMessage,
+  ChatMessageEventData,
+  ChatReadEventData,
+  RealtimeEvent,
+} from '../types'
 
 export const REALTIME_CHAT_MESSAGE_EVENT = 'english-app:realtime-chat-message'
+export const REALTIME_CHAT_MESSAGE_UPDATED_EVENT = 'english-app:realtime-chat-message-updated'
 export const REALTIME_CHAT_READ_EVENT = 'english-app:realtime-chat-read'
+export const REALTIME_CHAT_CONVERSATION_EVENT = 'english-app:realtime-chat-conversation'
+
+/**
+ * The server sends the message itself as `data` (shared with the mobile app); older code expected
+ * `{ conversationId, message }`. Accept both shapes.
+ */
+function toMessageEvent(data: unknown): ChatMessageEventData | null {
+  if (!data || typeof data !== 'object') return null
+  const raw = data as Partial<ChatMessageEventData> & Partial<ChatMessage>
+  const message = (raw.message ?? raw) as ChatMessage
+  const conversationId = raw.conversationId ?? message.conversationId
+  if (!conversationId || !message || typeof message.id !== 'number') return null
+  return { conversationId, message }
+}
 
 class RealtimeClient {
   private socket: WebSocket | null = null
@@ -63,10 +84,25 @@ class RealtimeClient {
           if (!raw || raw === 'pong' || raw === 'ping') return
           const payload = JSON.parse(raw) as RealtimeEvent
 
-          if (payload.type === 'chat.message') {
+          if (payload.type === 'system.ping') {
+            ws.send(JSON.stringify({ type: 'pong' }))
+            return
+          }
+
+          if (payload.type === 'chat.message' || payload.type === 'chat.message.updated') {
+            const detail = toMessageEvent(payload.data)
+            if (!detail) return
             window.dispatchEvent(
-              new CustomEvent<ChatMessageEventData>(REALTIME_CHAT_MESSAGE_EVENT, {
-                detail: payload.data as ChatMessageEventData,
+              new CustomEvent<ChatMessageEventData>(
+                payload.type === 'chat.message' ? REALTIME_CHAT_MESSAGE_EVENT : REALTIME_CHAT_MESSAGE_UPDATED_EVENT,
+                { detail }
+              )
+            )
+            window.dispatchEvent(new Event(CHAT_UNREAD_CHANGED))
+          } else if (payload.type === 'chat.conversation.updated') {
+            window.dispatchEvent(
+              new CustomEvent<ChatConversationEventData>(REALTIME_CHAT_CONVERSATION_EVENT, {
+                detail: payload.data as ChatConversationEventData,
               })
             )
             window.dispatchEvent(new Event(CHAT_UNREAD_CHANGED))

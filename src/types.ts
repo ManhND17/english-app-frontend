@@ -1804,18 +1804,51 @@ export interface ChatContact {
   conversationId?: number | null
 }
 
+export type ChatConversationType = 'DIRECT' | 'GROUP'
+export type ChatMemberRole = 'ADMIN' | 'MEMBER'
+
+export interface ChatMember {
+  userId: number
+  fullName: string
+  email?: string | null
+  avatarUrl: string | null
+  role: 'TEACHER' | 'STUDENT' | 'ADMIN'
+  memberRole: ChatMemberRole
+  lastReadId: number
+}
+
 export interface ChatConversation {
   id: number
-  counterpartId: number
-  counterpartName: string
-  counterpartEmail?: string
+  type?: ChatConversationType
+  /** Group name, or the counterpart's name for a direct chat. */
+  name?: string | null
+  avatarUrl?: string | null
+  memberCount?: number
+  createdById?: number | null
+  /** Direct chats only. */
+  counterpartId: number | null
+  counterpartName: string | null
+  counterpartEmail?: string | null
   counterpartAvatar: string | null
-  counterpartRole: 'TEACHER' | 'STUDENT' | 'ADMIN'
+  counterpartRole: 'TEACHER' | 'STUDENT' | 'ADMIN' | null
   lastMessageId?: number | null
+  lastMessageSenderId?: number | null
   lastMessageContent?: string | null
   lastMessageAt: string | null
   unreadCount: number
   canSend: boolean
+  myLastReadId?: number
+  members?: ChatMember[]
+}
+
+export interface ChatReplyPreview {
+  id: number
+  senderId: number
+  senderName: string
+  content: string | null
+  attachmentType?: ChatAttachmentKind | null
+  attachmentName?: string | null
+  deleted: boolean
 }
 
 export interface ChatMessage {
@@ -1830,11 +1863,20 @@ export interface ChatMessage {
   attachmentName?: string | null
   attachmentType?: ChatAttachmentKind | null
   attachmentSize?: number | null
+  kind?: 'USER' | 'SYSTEM'
+  replyTo?: ChatReplyPreview | null
+  editedAt?: string | null
+  deleted?: boolean
   createdAt: string
   isMine: boolean
-  isReadByCounterpart?: boolean
   /** Local-only status for optimistic rendering. */
   status?: 'SENDING' | 'SENT' | 'FAILED'
+}
+
+export interface ChatMessageWindow {
+  messages: ChatMessage[]
+  hasMoreBefore: boolean
+  hasMoreAfter: boolean
 }
 
 export type ChatAttachmentKind = 'IMAGE' | 'VIDEO' | 'AUDIO' | 'FILE'
@@ -1870,7 +1912,11 @@ export interface ChatMessageEventData {
 
 export interface ChatReadEventData {
   conversationId: number
-  userId: number
+  readerId: number
   lastReadMessageId: number
+}
+
+export interface ChatConversationEventData {
+  conversationId: number
 }
 

@@ -3,6 +3,7 @@ import type {
   ChatContact,
   ChatConversation,
   ChatMessage,
+  ChatMessageWindow,
   ChatUnreadCount,
   PageResponse,
   RealtimeTicket,
@@ -53,12 +54,63 @@ export const chatService = {
       attachmentName?: string
       attachmentType?: string
       attachmentSize?: number
+      replyToId?: number
     }
   ): Promise<ChatMessage> => {
     return api<ChatMessage>(`/chat/conversations/${conversationId}/messages`, {
       method: 'POST',
       body: JSON.stringify(req),
     })
+  },
+
+  getConversation: (conversationId: number): Promise<ChatConversation> => {
+    return api<ChatConversation>(`/chat/conversations/${conversationId}`)
+  },
+
+  searchMessages: (conversationId: number, q: string, size = 30): Promise<ChatMessage[]> => {
+    const params = new URLSearchParams({ q, size: String(size) })
+    return api<ChatMessage[]>(`/chat/conversations/${conversationId}/messages/search?${params.toString()}`)
+  },
+
+  getMessagesAround: (conversationId: number, messageId: number, size = 20): Promise<ChatMessageWindow> => {
+    const params = new URLSearchParams({ messageId: String(messageId), size: String(size) })
+    return api<ChatMessageWindow>(`/chat/conversations/${conversationId}/messages/around?${params.toString()}`)
+  },
+
+  editMessage: (messageId: number, content: string): Promise<ChatMessage> => {
+    return api<ChatMessage>(`/chat/messages/${messageId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ content }),
+    })
+  },
+
+  recallMessage: (messageId: number): Promise<ChatMessage> => {
+    return api<ChatMessage>(`/chat/messages/${messageId}`, { method: 'DELETE' })
+  },
+
+  createGroup: (name: string, memberIds: number[]): Promise<ChatConversation> => {
+    return api<ChatConversation>('/chat/groups', {
+      method: 'POST',
+      body: JSON.stringify({ name, memberIds }),
+    })
+  },
+
+  renameGroup: (conversationId: number, name: string): Promise<ChatConversation> => {
+    return api<ChatConversation>(`/chat/groups/${conversationId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    })
+  },
+
+  addGroupMembers: (conversationId: number, memberIds: number[]): Promise<ChatConversation> => {
+    return api<ChatConversation>(`/chat/groups/${conversationId}/members`, {
+      method: 'POST',
+      body: JSON.stringify({ memberIds }),
+    })
+  },
+
+  removeGroupMember: (conversationId: number, memberId: number): Promise<void> => {
+    return api<void>(`/chat/groups/${conversationId}/members/${memberId}`, { method: 'DELETE' })
   },
 
   /** Đánh dấu đã đọc tới tin nhắn chỉ định. */

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
-import ChatHeaderButton from '../components/layout/ChatHeaderButton'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
 import AnnouncementManagementPage from './AnnouncementManagementPage'
@@ -304,7 +303,6 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
           </div>
 
           <div className="topbar-actions">
-            <ChatHeaderButton />
             <NotificationBell />
 
             <div className="topbar-account-box" ref={accountRef}>
@@ -342,7 +340,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
           </div>
         </header>
 
-        <div className="admin-body">
+        <div className={`admin-body ${active === 'chat' && !materialRoute && !studentRoute && !learnerRoute && !courseNewRoute && !courseRoute ? 'admin-body--fixed' : ''}`}>
           {materialRoute ? (
             <MaterialDetailPage key={location.pathname} courseId={materialRoute.courseId} materialId={materialRoute.materialId} role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : studentRoute ? (

@@ -612,6 +612,16 @@
   box-sizing: border-box;
 }
 
+/* Full-height pages (chat): the body fills exactly the space under the top bar and never scrolls itself;
+   only the page's own panels scroll. */
+.admin-body.admin-body--fixed {
+  height: calc(100vh - 60px);
+  height: calc(100dvh - 60px);
+  padding: 16px 20px;
+  overflow: hidden;
+  min-height: 0;
+}
+
 /* Row 1: KPI Stat Grid */
 .kpi-grid {
   display: grid;
@@ -877,6 +887,9 @@
   }
   .admin-body {
     padding: 16px;
+  }
+  .admin-body.admin-body--fixed {
+    padding: 0;
   }
 
   /* The sidebar leaves the page and becomes a drawer over it, opened by the menu button in the top bar. */
