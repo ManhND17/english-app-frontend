@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, LogOut, Pencil, Search, ShieldCheck, UserMinus, UserPlus, X } from 'lucide-react'
+import { Check, LogOut, Pencil, Search, ShieldCheck, Trash2, UserMinus, UserPlus, X } from 'lucide-react'
 import Button from '../common/Button'
 import { toast } from '../../lib/toast'
 import { chatService } from '../../services/chatService'
@@ -20,6 +20,7 @@ interface ChatInfoPanelProps {
   /** Membership changed in a way that needs a reload (member removed). */
   onRefresh: () => void
   onLeft: () => void
+  onRequestClear: () => void
 }
 
 type PendingConfirm = { kind: 'remove'; member: ChatMember } | { kind: 'leave' } | null
@@ -33,6 +34,7 @@ export default function ChatInfoPanel({
   onChanged,
   onRefresh,
   onLeft,
+  onRequestClear,
 }: ChatInfoPanelProps) {
   const isGroup = isGroupConversation(conversation)
   const members = conversation.members ?? []
@@ -240,12 +242,21 @@ export default function ChatInfoPanel({
               ))}
             </ul>
 
+          </section>
+        )}
+
+        <section className="chat-info-section chat-info-danger">
+          <button type="button" className="chat-info-leave" onClick={onRequestClear}>
+            <Trash2 size={15} aria-hidden="true" />
+            <span>Xóa đoạn chat</span>
+          </button>
+          {isGroup && (
             <button type="button" className="chat-info-leave" onClick={() => setConfirm({ kind: 'leave' })}>
               <LogOut size={15} aria-hidden="true" />
               <span>Rời nhóm</span>
             </button>
-          </section>
-        )}
+          )}
+        </section>
       </div>
 
       <ChatConfirmDialog

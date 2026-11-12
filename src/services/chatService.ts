@@ -67,6 +67,11 @@ export const chatService = {
     return api<ChatConversation>(`/chat/conversations/${conversationId}`)
   },
 
+  /** Deletes the chat for the current user only; other members keep the history. */
+  clearConversation: (conversationId: number): Promise<void> => {
+    return api<void>(`/chat/conversations/${conversationId}`, { method: 'DELETE' })
+  },
+
   searchMessages: (conversationId: number, q: string, size = 30): Promise<ChatMessage[]> => {
     const params = new URLSearchParams({ q, size: String(size) })
     return api<ChatMessage[]>(`/chat/conversations/${conversationId}/messages/search?${params.toString()}`)

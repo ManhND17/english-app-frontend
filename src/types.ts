@@ -1838,6 +1838,8 @@ export interface ChatConversation {
   unreadCount: number
   canSend: boolean
   myLastReadId?: number
+  /** Messages up to this id were deleted from the current user's view; 0 if never. */
+  myClearedBeforeId?: number
   members?: ChatMember[]
 }
 

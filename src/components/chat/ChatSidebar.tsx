@@ -1,38 +1,25 @@
 import { useMemo, useState } from 'react'
-import { Lock, MessageSquare, RotateCw, Search, Users, UsersRound } from 'lucide-react'
+import { MessageSquare, RotateCw, Search, Users, UsersRound } from 'lucide-react'
 import type { ChatContact, ChatConversation } from '../../types'
 import EmptyIllustration from '../common/EmptyIllustration'
 import ChatAvatar from './ChatAvatar'
-import { conversationAvatar, conversationTitle, isGroupConversation, roleLabel } from './chatUtils'
+import ChatConversationItem from './ChatConversationItem'
+import { conversationTitle, roleLabel } from './chatUtils'
 
-export interface ChatSidebarProps {
+interface Props {
   conversations: ChatConversation[]
   activeConversationId: number | null
   contacts: ChatContact[]
   loading: boolean
-  currentUserId: number | null
   canCreateGroup: boolean
   onSelectConversation: (conversation: ChatConversation) => void
   onSelectContact: (contact: ChatContact) => void
+  onRequestClear: (conversation: ChatConversation) => void
   onCreateGroup: () => void
   onRefresh: () => void
 }
 
 type SidebarTab = 'conversations' | 'contacts'
-
-function formatMessageTime(dateStr: string | null): string {
-  if (!dateStr) return ''
-  try {
-    const d = new Date(dateStr)
-    const now = new Date()
-    if (d.toDateString() === now.toDateString()) {
-      return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-    }
-    return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })
-  } catch {
-    return ''
-  }
-}
 
 export default function ChatSidebar({
   conversations = [],
@@ -42,9 +29,10 @@ export default function ChatSidebar({
   canCreateGroup,
   onSelectConversation,
   onSelectContact,
+  onRequestClear,
   onCreateGroup,
   onRefresh,
-}: ChatSidebarProps) {
+}: Props) {
   const [tab, setTab] = useState<SidebarTab>('conversations')
   const [search, setSearch] = useState('')
 
@@ -164,42 +152,15 @@ export default function ChatSidebar({
               <span>{search ? 'Thử tìm với từ khóa khác' : 'Chọn mục "Danh bạ" để bắt đầu nhắn tin.'}</span>
             </div>
           ) : (
-            filteredConversations.map(conv => {
-              const isActive = conv.id === activeConversationId
-              const isUnread = (conv.unreadCount || 0) > 0
-              const group = isGroupConversation(conv)
-
-              return (
-                <button
-                  key={conv.id}
-                  type="button"
-                  className={`chat-conv-card ${isActive ? 'active' : ''} ${isUnread ? 'unread' : ''}`}
-                  onClick={() => onSelectConversation(conv)}
-                >
-                  <div className="chat-avatar-wrap">
-                    <ChatAvatar src={conversationAvatar(conv)} group={group} />
-                  </div>
-
-                  <div className="chat-conv-info">
-                    <div className="chat-conv-top">
-                      <strong className="chat-conv-name">{conversationTitle(conv)}</strong>
-                      <span className="chat-conv-time">{formatMessageTime(conv.lastMessageAt)}</span>
-                    </div>
-                    <div className="chat-conv-bottom">
-                      <p className="chat-conv-preview">{conv.lastMessageContent || 'Chưa có tin nhắn'}</p>
-                      <div className="chat-conv-badges">
-                        {!conv.canSend && (
-                          <span className="chat-badge-readonly" title="Cuộc trò chuyện chỉ đọc">
-                            <Lock size={10} aria-hidden="true" /> Chỉ đọc
-                          </span>
-                        )}
-                        {conv.unreadCount > 0 && <span className="chat-conv-unread-pill">{conv.unreadCount}</span>}
-                      </div>
-                    </div>
-                  </div>
-                </button>
-              )
-            })
+            filteredConversations.map(conv => (
+              <ChatConversationItem
+                key={conv.id}
+                conversation={conv}
+                active={conv.id === activeConversationId}
+                onSelect={onSelectConversation}
+                onRequestClear={onRequestClear}
+              />
+            ))
           )
         ) : filteredContacts.length === 0 ? (
           <div className="chat-sidebar-empty">

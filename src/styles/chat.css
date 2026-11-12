@@ -346,6 +346,67 @@
   background: var(--brand-50);
 }
 
+/* Conversation row: the card plus a "⋯" options button that appears on hover, as in Messenger. */
+.chat-conv-item {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* The "⋯" wrapper is transformed, which traps the menu's z-index inside the row; lift the whole row
+   instead so the open menu is not painted under the rows that follow. */
+.chat-conv-item.menu-open {
+  z-index: 5;
+}
+
+.chat-conv-more {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.chat-conv-item:hover .chat-conv-more,
+.chat-conv-item:focus-within .chat-conv-more,
+.chat-conv-item.menu-open .chat-conv-more {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.chat-conv-more-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--chat-text-strong);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--text) 18%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.chat-conv-more-btn:hover,
+.chat-conv-more-btn[aria-expanded='true'] {
+  background: var(--chat-bubble-hover);
+}
+
+.chat-msg-menu.chat-conv-menu {
+  top: calc(100% + 6px);
+  bottom: auto;
+  left: auto;
+  right: 0;
+}
+
+/* Rows near the bottom of the list open the menu upwards so the scroll area does not clip it. */
+.chat-msg-menu.chat-conv-menu.up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
 .chat-conv-info,
 .chat-contact-info {
   flex: 1;
@@ -664,6 +725,12 @@
 
 .chat-bubble-row.mine {
   flex-direction: row-reverse;
+}
+
+/* Same stacking issue for the message menu: keep the row with an open menu above its neighbours. */
+.chat-bubble-row.menu-open {
+  position: relative;
+  z-index: 5;
 }
 
 .chat-bubble-avatar,
@@ -1586,6 +1653,16 @@
   gap: 3px;
   color: var(--brand);
   font-weight: 600;
+}
+
+.chat-info-danger {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chat-info-danger .chat-info-leave {
+  margin: 0;
 }
 
 .chat-info-leave {

@@ -9,7 +9,7 @@ import ChatMessageList from '../components/chat/ChatMessageList'
 import ChatSearchPanel from '../components/chat/ChatSearchPanel'
 import ChatSidebar from '../components/chat/ChatSidebar'
 import CreateGroupModal from '../components/chat/CreateGroupModal'
-import { mergeIncoming, newestConfirmedId, oldestConfirmedId, previewFor } from '../components/chat/chatUtils'
+import { conversationTitle, mergeIncoming, newestConfirmedId, oldestConfirmedId, previewFor } from '../components/chat/chatUtils'
 import { useAuth } from '../hooks/useAuth'
 import { useChatLiveUpdates } from '../hooks/useChatLiveUpdates'
 import { useFileDropZone } from '../hooks/useFileDropZone'
@@ -55,6 +55,8 @@ export default function ChatPage() {
   const [showCreateGroup, setShowCreateGroup] = useState(false)
   const [recallTarget, setRecallTarget] = useState<ChatMessage | null>(null)
   const [recalling, setRecalling] = useState(false)
+  const [clearTarget, setClearTarget] = useState<ChatConversation | null>(null)
+  const [clearing, setClearing] = useState(false)
 
   // Latest values for async callbacks and event handlers that outlive a render.
   const activeRef = useRef<ChatConversation | null>(null)
@@ -462,6 +464,11 @@ export default function ChatPage() {
       closeActiveConversation() // removed from the group
       return
     }
+    // Deleted on another of the user's devices: drop it here too.
+    if ((fresh.myClearedBeforeId ?? 0) > (conv.myClearedBeforeId ?? 0)) {
+      closeActiveConversation()
+      return
+    }
     upsertConversation({ ...fresh, unreadCount: 0 })
     if (hasMoreAfterRef.current) return
     // Pull the system note that describes the change.
@@ -483,6 +490,23 @@ export default function ChatPage() {
     const convId = activeRef.current?.id
     closeActiveConversation()
     if (convId) setConversations(prev => prev.filter(c => c.id !== convId))
+  }
+
+  const handleConfirmClear = async () => {
+    if (!clearTarget) return
+    const convId = clearTarget.id
+    setClearing(true)
+    try {
+      await chatService.clearConversation(convId)
+      setConversations(prev => prev.filter(c => c.id !== convId))
+      if (activeRef.current?.id === convId) closeActiveConversation()
+      setClearTarget(null)
+      toast.success('Đã xóa đoạn chat')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể xóa đoạn chat')
+    } finally {
+      setClearing(false)
+    }
   }
 
   // ── Initial load & live updates ─────────────────────────────────────────
@@ -568,10 +592,10 @@ export default function ChatPage() {
           activeConversationId={activeConversation?.id || null}
           contacts={contacts}
           loading={loading}
-          currentUserId={currentUserId}
           canCreateGroup={canCreateGroup}
           onSelectConversation={handleSelectConversation}
           onSelectContact={handleSelectContact}
+          onRequestClear={setClearTarget}
           onCreateGroup={() => setShowCreateGroup(true)}
           onRefresh={() => loadSidebarData().catch(() => toast.error('Không thể tải danh sách cuộc trò chuyện'))}
         />
@@ -659,6 +683,7 @@ export default function ChatPage() {
                   }}
                   onRefresh={refreshActiveConversation}
                   onLeft={handleLeftGroup}
+                  onRequestClear={() => setClearTarget(activeConversation)}
                 />
               )}
             </>
@@ -687,6 +712,21 @@ export default function ChatPage() {
         confirmLabel="Thu hồi"
         onConfirm={handleConfirmRecall}
         onCancel={() => setRecallTarget(null)}
+      />
+
+      <ChatConfirmDialog
+        open={clearTarget !== null}
+        busy={clearing}
+        title="Xóa đoạn chat?"
+        description={
+          <>
+            Toàn bộ tin nhắn với <strong>{clearTarget ? conversationTitle(clearTarget) : ''}</strong> sẽ bị xóa ở phía bạn.
+            Những người khác vẫn xem được. Nếu có tin nhắn mới, cuộc trò chuyện sẽ hiện lại. Hành động này không thể hoàn tác.
+          </>
+        }
+        confirmLabel="Xóa đoạn chat"
+        onConfirm={handleConfirmClear}
+        onCancel={() => setClearTarget(null)}
       />
 
       {previewImageUrl && (
