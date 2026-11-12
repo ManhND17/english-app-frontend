@@ -46,7 +46,14 @@ export const chatService = {
   /** Gửi tin nhắn mới vào cuộc trò chuyện. */
   sendMessage: (
     conversationId: number,
-    req: { clientMessageId: string; content?: string; attachmentUrl?: string }
+    req: {
+      clientMessageId: string
+      content?: string
+      attachmentUrl?: string
+      attachmentName?: string
+      attachmentType?: string
+      attachmentSize?: number
+    }
   ): Promise<ChatMessage> => {
     return api<ChatMessage>(`/chat/conversations/${conversationId}/messages`, {
       method: 'POST',

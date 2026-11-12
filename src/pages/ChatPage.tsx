@@ -12,6 +12,7 @@ import {
   realtimeService,
 } from '../services/realtimeService'
 import type {
+  ChatAttachmentUpload,
   ChatContact,
   ChatConversation,
   ChatMessage,
@@ -54,6 +55,8 @@ export default function ChatPage() {
   const currentUserId = decodeJwtUserId()
   const activeConversationRef = useRef<ChatConversation | null>(null)
   activeConversationRef.current = activeConversation
+  const messagesRef = useRef<ChatMessage[]>([])
+  messagesRef.current = messages
 
   // 1. Load conversations & contacts
   const loadSidebarData = useCallback(async () => {
@@ -246,6 +249,86 @@ export default function ChatPage() {
     }
   }, [currentUserId, loadSidebarData])
 
+  // 5b. Polling fallback: keeps the UI live even when the WebSocket push is unavailable
+  // (e.g. WebSockets disabled on the host). When realtime works, this finds nothing new.
+  useEffect(() => {
+    const POLL_MS = 4000
+    let cancelled = false
+    let tick = 0
+
+    const poll = async () => {
+      tick += 1
+      const active = activeConversationRef.current
+
+      // (a) Pull new messages for the open conversation.
+      if (active) {
+        const realMessages = messagesRef.current.filter(
+          m => m.status !== 'SENDING' && m.status !== 'FAILED'
+        )
+        const lastId = realMessages.length ? realMessages[realMessages.length - 1].id : 0
+        try {
+          const newer = await chatService.getMessages(active.id, { after: lastId, size: 50 })
+          if (!cancelled && Array.isArray(newer) && newer.length > 0) {
+            let newestAppended: ChatMessage | null = null
+            setMessages(prev => {
+              const existingIds = new Set(prev.map(m => m.id))
+              const toAdd = newer.filter(
+                m =>
+                  !existingIds.has(m.id) &&
+                  !prev.some(p => p.clientMessageId && p.clientMessageId === m.clientMessageId)
+              )
+              if (toAdd.length === 0) return prev
+              newestAppended = toAdd[toAdd.length - 1]
+              return [...prev, ...toAdd]
+            })
+            if (newestAppended) {
+              const newest = newestAppended as ChatMessage
+              if (newest.senderId !== currentUserId) {
+                chatService.markRead(active.id, newest.id).catch(() => {})
+              }
+              setConversations(prev => {
+                const idx = prev.findIndex(c => c.id === active.id)
+                if (idx === -1) return prev
+                const target = prev[idx]
+                const updated: ChatConversation = {
+                  ...target,
+                  lastMessageId: newest.id,
+                  lastMessageContent: newest.content || target.lastMessageContent,
+                  lastMessageAt: newest.createdAt,
+                  unreadCount: 0,
+                }
+                const copy = [...prev]
+                copy.splice(idx, 1)
+                return [updated, ...copy]
+              })
+            }
+          }
+        } catch {
+          // ignore transient errors
+        }
+      }
+
+      // (b) Every ~12s refresh the conversation list so new conversations / previews / unread update.
+      if (tick % 3 === 0) {
+        try {
+          const res = await chatService.getConversations(0, 50)
+          if (!cancelled && Array.isArray(res?.content)) {
+            const activeId = activeConversationRef.current?.id
+            setConversations(res.content.map(c => (c.id === activeId ? { ...c, unreadCount: 0 } : c)))
+          }
+        } catch {
+          // ignore transient errors
+        }
+      }
+    }
+
+    const interval = window.setInterval(poll, POLL_MS)
+    return () => {
+      cancelled = true
+      window.clearInterval(interval)
+    }
+  }, [currentUserId])
+
   // 6. Load earlier messages
   const handleLoadEarlier = async () => {
     if (!activeConversation || messages.length === 0 || loadingMore) return
@@ -267,7 +350,7 @@ export default function ChatPage() {
   }
 
   // 7. Send message with Optimistic UI
-  const handleSendMessage = async (content: string, attachmentUrl?: string) => {
+  const handleSendMessage = async (content: string, attachment?: ChatAttachmentUpload) => {
     if (!activeConversation) return
     const clientMsgId = generateClientMessageId()
 
@@ -279,7 +362,10 @@ export default function ChatPage() {
       senderAvatar: null,
       clientMessageId: clientMsgId,
       content,
-      attachmentUrl: attachmentUrl || null,
+      attachmentUrl: attachment?.url || null,
+      attachmentName: attachment?.name || null,
+      attachmentType: attachment?.type || null,
+      attachmentSize: attachment?.size || null,
       createdAt: new Date().toISOString(),
       isMine: true,
       isReadByCounterpart: false,
@@ -293,7 +379,10 @@ export default function ChatPage() {
       const sent = await chatService.sendMessage(activeConversation.id, {
         clientMessageId: clientMsgId,
         content,
-        attachmentUrl,
+        attachmentUrl: attachment?.url,
+        attachmentName: attachment?.name,
+        attachmentType: attachment?.type,
+        attachmentSize: attachment?.size,
       })
 
       setMessages(prev =>
@@ -335,6 +424,9 @@ export default function ChatPage() {
         clientMessageId: msg.clientMessageId,
         content: msg.content,
         attachmentUrl: msg.attachmentUrl || undefined,
+        attachmentName: msg.attachmentName || undefined,
+        attachmentType: msg.attachmentType || undefined,
+        attachmentSize: msg.attachmentSize || undefined,
       })
       setMessages(prev =>
         prev.map(m => (m.clientMessageId === msg.clientMessageId ? { ...sent, status: 'SENT' } : m))

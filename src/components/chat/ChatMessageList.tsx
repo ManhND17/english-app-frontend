@@ -1,6 +1,80 @@
 import { useEffect, useRef } from 'react'
-import { AlertCircle, Check, CheckCheck, Clock, RotateCw, User } from 'lucide-react'
+import { AlertCircle, Check, CheckCheck, Clock, Download, FileText, RotateCw, User } from 'lucide-react'
 import type { ChatConversation, ChatMessage } from '../../types'
+
+function formatSize(bytes?: number | null): string {
+  if (!bytes || bytes <= 0) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+/** Renders a message attachment according to its kind (image, video, audio or document). */
+function AttachmentView({
+  message,
+  onPreviewImage,
+}: {
+  message: ChatMessage
+  onPreviewImage: (url: string) => void
+}) {
+  const url = message.attachmentUrl
+  if (!url) return null
+  const kind = message.attachmentType
+
+  if (kind === 'VIDEO') {
+    return (
+      <div className="chat-bubble-media">
+        <video src={url} controls className="chat-attachment-video" />
+      </div>
+    )
+  }
+
+  if (kind === 'AUDIO') {
+    return (
+      <div className="chat-bubble-media">
+        <audio src={url} controls className="chat-attachment-audio" />
+      </div>
+    )
+  }
+
+  if (kind === 'FILE') {
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="chat-attachment-file"
+        title="Mở hoặc tải tệp"
+      >
+        <span className="chat-attachment-file-icon">
+          <FileText size={20} aria-hidden="true" />
+        </span>
+        <span className="chat-attachment-file-meta">
+          <span className="chat-attachment-file-name">{message.attachmentName || 'Tệp đính kèm'}</span>
+          {formatSize(message.attachmentSize) && (
+            <span className="chat-attachment-file-size">{formatSize(message.attachmentSize)}</span>
+          )}
+        </span>
+        <span className="chat-attachment-file-download">
+          <Download size={16} aria-hidden="true" />
+        </span>
+      </a>
+    )
+  }
+
+  // Default: image
+  return (
+    <div
+      className="chat-bubble-attachment"
+      onClick={() => onPreviewImage(url)}
+      role="button"
+      tabIndex={0}
+      title="Bấm để xem ảnh phóng to"
+    >
+      <img src={url} alt="Ảnh đính kèm" className="chat-attachment-thumb" />
+    </div>
+  )
+}
 
 export interface ChatMessageListProps {
   conversation: ChatConversation
@@ -147,40 +221,41 @@ export default function ChatMessageList({
               <span>{formatGroupDate(group.items[0].createdAt)}</span>
             </div>
 
-            {group.items.map(msg => {
+            {group.items.map((msg, i) => {
               const isMine = msg.isMine || (currentUserId != null && msg.senderId === currentUserId)
+              const prev = group.items[i - 1]
+              const next = group.items[i + 1]
+              const isMineOf = (m?: ChatMessage) =>
+                m ? m.isMine || (currentUserId != null && m.senderId === currentUserId) : null
+              const isFirstOfGroup = isMineOf(prev) !== isMine
+              const isLastOfGroup = isMineOf(next) !== isMine
 
               return (
                 <div
                   key={msg.clientMessageId || msg.id}
-                  className={`chat-bubble-row ${isMine ? 'mine' : 'counterpart'}`}
+                  className={`chat-bubble-row ${isMine ? 'mine' : 'counterpart'} ${
+                    isFirstOfGroup ? 'grp-start' : ''
+                  } ${isLastOfGroup ? 'grp-end' : ''}`}
                 >
-                  {!isMine && (
-                    <div className="chat-bubble-avatar">
-                      {msg.senderAvatar ? (
-                        <img src={msg.senderAvatar} alt="" className="chat-avatar-img" />
-                      ) : (
-                        <div className="chat-avatar-placeholder">
-                          <User size={13} aria-hidden="true" />
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {!isMine &&
+                    (isLastOfGroup ? (
+                      <div className="chat-bubble-avatar">
+                        {msg.senderAvatar ? (
+                          <img src={msg.senderAvatar} alt="" className="chat-avatar-img" />
+                        ) : (
+                          <div className="chat-avatar-placeholder">
+                            <User size={13} aria-hidden="true" />
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="chat-bubble-avatar-spacer" aria-hidden="true" />
+                    ))}
 
                   <div className="chat-bubble-content">
-                    {!isMine && <span className="chat-bubble-sender">{msg.senderName}</span>}
-
                     <div className={`chat-bubble ${isMine ? 'chat-bubble-mine' : 'chat-bubble-counterpart'}`}>
                       {msg.attachmentUrl && (
-                        <div
-                          className="chat-bubble-attachment"
-                          onClick={() => onPreviewImage(msg.attachmentUrl!)}
-                          role="button"
-                          tabIndex={0}
-                          title="Bấm để xem ảnh phóng to"
-                        >
-                          <img src={msg.attachmentUrl} alt="Ảnh đính kèm" className="chat-attachment-thumb" />
-                        </div>
+                        <AttachmentView message={msg} onPreviewImage={onPreviewImage} />
                       )}
 
                       {msg.content && <p className="chat-bubble-text">{msg.content}</p>}

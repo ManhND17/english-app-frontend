@@ -1827,11 +1827,23 @@ export interface ChatMessage {
   clientMessageId: string
   content: string
   attachmentUrl: string | null
+  attachmentName?: string | null
+  attachmentType?: ChatAttachmentKind | null
+  attachmentSize?: number | null
   createdAt: string
   isMine: boolean
   isReadByCounterpart?: boolean
   /** Local-only status for optimistic rendering. */
   status?: 'SENDING' | 'SENT' | 'FAILED'
+}
+
+export type ChatAttachmentKind = 'IMAGE' | 'VIDEO' | 'AUDIO' | 'FILE'
+
+export interface ChatAttachmentUpload {
+  url: string
+  name: string
+  type: ChatAttachmentKind
+  size: number
 }
 
 export interface ChatUnreadCount {

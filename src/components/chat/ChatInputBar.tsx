@@ -1,16 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
-import { Image as ImageIcon, Lock, RotateCw, Send, X } from 'lucide-react'
+import { FileText, Lock, Paperclip, RotateCw, Send, X } from 'lucide-react'
 import { toast } from '../../lib/toast'
 import { uploadService } from '../../services/uploadService'
-import type { ChatConversation } from '../../types'
+import type { ChatAttachmentUpload, ChatConversation } from '../../types'
 
 export interface ChatInputBarProps {
   conversation: ChatConversation
   sending: boolean
-  onSendMessage: (content: string, attachmentUrl?: string) => Promise<void>
+  onSendMessage: (content: string, attachment?: ChatAttachmentUpload) => Promise<void>
 }
 
 const MAX_CHARS = 2000
+const MAX_FILE_BYTES = 25 * 1024 * 1024
+const ACCEPT =
+  'image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.mp4,.mp3,video/mp4,audio/mpeg'
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
 
 export default function ChatInputBar({
   conversation,
@@ -18,8 +27,8 @@ export default function ChatInputBar({
   onSendMessage,
 }: ChatInputBarProps) {
   const [text, setText] = useState('')
-  const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null)
-  const [uploadingImage, setUploadingImage] = useState(false)
+  const [attachment, setAttachment] = useState<ChatAttachmentUpload | null>(null)
+  const [uploadingFile, setUploadingFile] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -31,7 +40,7 @@ export default function ChatInputBar({
       textareaRef.current?.focus()
     }
     setText('')
-    setAttachmentUrl(null)
+    setAttachment(null)
   }, [conversation.id, isReadOnly])
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -45,35 +54,31 @@ export default function ChatInputBar({
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (!file.type.startsWith('image/')) {
-      toast.warning('Vui lòng chọn tệp hình ảnh (PNG, JPG, JPEG, WEBP)')
+    if (file.size > MAX_FILE_BYTES) {
+      toast.warning('Kích thước tệp tối đa là 25 MB')
+      if (fileInputRef.current) fileInputRef.current.value = ''
       return
     }
 
-    if (file.size > 10 * 1024 * 1024) {
-      toast.warning('Kích thước ảnh tối đa là 10 MB')
-      return
-    }
-
-    setUploadingImage(true)
+    setUploadingFile(true)
     try {
-      const res = await uploadService.image(file)
+      const res = await uploadService.chatAttachment(file)
       if (res?.url) {
-        setAttachmentUrl(res.url)
+        setAttachment(res)
       } else {
-        toast.error('Không nhận được đường dẫn ảnh từ máy chủ')
+        toast.error('Không nhận được đường dẫn tệp từ máy chủ')
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Tải ảnh lên thất bại')
+      toast.error(err instanceof Error ? err.message : 'Tải tệp lên thất bại')
     } finally {
-      setUploadingImage(false)
+      setUploadingFile(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
   }
 
   const handleSubmit = async () => {
     const trimmed = text.trim()
-    if ((!trimmed && !attachmentUrl) || sending || uploadingImage || isReadOnly) {
+    if ((!trimmed && !attachment) || sending || uploadingFile || isReadOnly) {
       return
     }
 
@@ -83,13 +88,13 @@ export default function ChatInputBar({
     }
 
     const contentToSend = trimmed
-    const urlToSend = attachmentUrl || undefined
+    const attachmentToSend = attachment || undefined
 
     // Clear input immediately for smooth UX
     setText('')
-    setAttachmentUrl(null)
+    setAttachment(null)
 
-    await onSendMessage(contentToSend, urlToSend)
+    await onSendMessage(contentToSend, attachmentToSend)
     textareaRef.current?.focus()
   }
 
@@ -104,18 +109,39 @@ export default function ChatInputBar({
 
   return (
     <div className="chat-input-bar">
-      {attachmentUrl && (
-        <div className="chat-attachment-preview-box">
-          <img src={attachmentUrl} alt="Đính kèm" className="chat-attachment-preview-img" />
-          <button
-            type="button"
-            className="chat-attachment-remove-btn"
-            onClick={() => setAttachmentUrl(null)}
-            title="Xóa ảnh đính kèm"
-            aria-label="Xóa ảnh đính kèm"
-          >
-            <X size={12} aria-hidden="true" />
-          </button>
+      {attachment && (
+        <div className="chat-attachment-preview">
+          {attachment.type === 'IMAGE' ? (
+            <div className="chat-attachment-preview-box">
+              <img src={attachment.url} alt="Đính kèm" className="chat-attachment-preview-img" />
+              <button
+                type="button"
+                className="chat-attachment-remove-btn"
+                onClick={() => setAttachment(null)}
+                title="Xóa tệp đính kèm"
+                aria-label="Xóa tệp đính kèm"
+              >
+                <X size={12} aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <div className="chat-attachment-preview-file">
+              <FileText size={18} aria-hidden="true" />
+              <div className="chat-attachment-preview-meta">
+                <span className="chat-attachment-preview-name">{attachment.name}</span>
+                <span className="chat-attachment-preview-size">{formatSize(attachment.size)}</span>
+              </div>
+              <button
+                type="button"
+                className="chat-attachment-remove-inline"
+                onClick={() => setAttachment(null)}
+                title="Xóa tệp đính kèm"
+                aria-label="Xóa tệp đính kèm"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -124,7 +150,7 @@ export default function ChatInputBar({
           type="file"
           ref={fileInputRef}
           onChange={handleFileChange}
-          accept="image/*"
+          accept={ACCEPT}
           aria-hidden="true"
           className="chat-file-input-hidden"
         />
@@ -132,15 +158,15 @@ export default function ChatInputBar({
         <button
           type="button"
           className="chat-attach-btn"
-          title="Đính kèm hình ảnh"
-          aria-label="Đính kèm hình ảnh"
+          title="Đính kèm tệp (ảnh, PDF, Word, Excel, PowerPoint, MP4, MP3)"
+          aria-label="Đính kèm tệp"
           onClick={() => fileInputRef.current?.click()}
-          disabled={uploadingImage || sending}
+          disabled={uploadingFile || sending}
         >
-          {uploadingImage ? (
+          {uploadingFile ? (
             <RotateCw size={18} className="chat-spin" aria-hidden="true" />
           ) : (
-            <ImageIcon size={18} aria-hidden="true" />
+            <Paperclip size={18} aria-hidden="true" />
           )}
         </button>
 
@@ -148,7 +174,7 @@ export default function ChatInputBar({
           ref={textareaRef}
           rows={1}
           className="chat-textarea"
-          placeholder="Nhập tin nhắn… (Enter để gửi, Shift+Enter xuống dòng)"
+          placeholder="Nhập tin nhắn…"
           value={text}
           onChange={e => setText(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -166,7 +192,7 @@ export default function ChatInputBar({
           type="button"
           className="chat-send-btn"
           onClick={handleSubmit}
-          disabled={(!text.trim() && !attachmentUrl) || sending || uploadingImage}
+          disabled={(!text.trim() && !attachment) || sending || uploadingFile}
           title="Gửi tin nhắn"
           aria-label="Gửi tin nhắn"
         >
