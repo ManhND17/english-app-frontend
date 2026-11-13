@@ -511,6 +511,11 @@
   box-shadow: 0 1px 3px rgba(234, 88, 12, 0.3) !important;
 }
 
+.tm-pagination-btns button.tm-page-number { width: auto; min-width: 32px; }
+.tm-page-gap { min-width: 20px; text-align: center; color: #94a3b8; font-size: 13px; user-select: none; }
+.tm-page-compact { display: none; min-width: 52px; text-align: center; color: #475569; font-size: 13px; font-weight: 600; }
+.tm-pagination-btns button:focus-visible { outline: 2px solid #ea580c; outline-offset: 2px; }
+
 /* ── Modal overlay ───────────────────────────────────── */
 .tm-overlay {
   position: fixed;
@@ -771,6 +776,27 @@
   border-radius: 50%;
   background: #fee2e2;
   color: #dc2626;
+}
+
+.tm-icon-warning-bg {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ffedd5;
+  color: #ea580c;
+}
+
+.tm-alert-warning {
+  padding: 12px 14px;
+  background: #fff7ed;
+  border-left: 3px solid #ea580c;
+  color: #9a3412;
+  font-size: 13.5px;
+  font-weight: 500;
+  border-radius: 4px;
+  line-height: 1.4;
 }
 
 .tm-modal-title--lg {
@@ -1549,6 +1575,10 @@
     gap: 10px;
     align-items: flex-start;
   }
+
+  /* Page numbers do not fit a phone: keep first/prev/next/last around a "3 / 25" label. */
+  .tm-pagination-btns .tm-page-number { display: none !important; }
+  .tm-page-compact { display: inline-block; }
 
   .tm-vocab-actions,
   .tm-vocab-search-wrap,

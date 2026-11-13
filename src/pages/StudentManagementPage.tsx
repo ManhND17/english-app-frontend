@@ -17,6 +17,7 @@ import { enrollmentService } from '../services/enrollmentService'
 import type { Course, CourseStudentDetail, CourseStudentStatus, CourseStudentSummary } from '../types'
 import ScrollArea from '../components/common/ScrollArea'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
+import { usePagination } from '../hooks/usePagination'
 
 export interface StudentManagementPageProps {
   role: 'ADMIN' | 'TEACHER'
@@ -51,8 +52,7 @@ export default function StudentManagementPage({ role, fixedCourseId }: StudentMa
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(10)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 10 })
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
 
@@ -260,7 +260,7 @@ export default function StudentManagementPage({ role, fixedCourseId }: StudentMa
             </ScrollArea>
 
             {totalElements > 0 && (
-              <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="học viên" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+              <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="học viên" loading={loading} size={size} onPageChange={setPage} onSizeChange={setSize} />
             )}
           </>
         )}

@@ -13,6 +13,7 @@ import ExcludeStudentModal from './ExcludeStudentModal'
 import LeaderboardFilters from './LeaderboardFilters'
 import RankBadge from './RankBadge'
 import { formatScore } from './leaderboardLabels'
+import { usePagination } from '../../hooks/usePagination'
 
 const SEARCH_DEBOUNCE_MS = 350
 
@@ -22,8 +23,7 @@ export default function AdminRankingPanel() {
   const [period, setPeriod] = useState<LeaderboardPeriod>('WEEKLY')
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [data, setData] = useState<AdminLeaderboardPage | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -171,7 +171,7 @@ export default function AdminRankingPanel() {
             itemName="học viên"
             loading={loading}
             onPageChange={setPage}
-            onSizeChange={value => { setSize(value); setPage(0) }}
+            onSizeChange={setSize}
           />
         </div>
       )}

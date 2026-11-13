@@ -24,6 +24,7 @@ import { AssignSpeakingScenarioModal } from '../components/speaking/AssignSpeaki
 import { SpeakingScenarioSimulatorModal } from '../components/speaking/SpeakingScenarioSimulatorModal'
 import { formatHintPhrasesToJson, speakingService } from '../services/speakingService'
 import { topicService } from '../services/topicService'
+import { usePagination } from '../hooks/usePagination'
 import type {
   CefrLevel,
   SpeakingReportSummary,
@@ -59,8 +60,7 @@ export default function SpeakingScenarioManagementPage({
 
   const [reports, setReports] = useState<SpeakingReportSummary[]>([])
   const [reportsLoading, setReportsLoading] = useState(false)
-  const [reportPage, setReportPage] = useState(0)
-  const [reportSize, setReportSize] = useState(10)
+  const { page: reportPage, size: reportSize, setPage: setReportPage, setSize: setReportSize } = usePagination({ defaultSize: 10 })
   const [reportTotalPages, setReportTotalPages] = useState(0)
   const [reportTotalElements, setReportTotalElements] = useState(0)
 
@@ -69,8 +69,7 @@ export default function SpeakingScenarioManagementPage({
   const [selectedStatus, setSelectedStatus] = useState<'' | 'true' | 'false'>('')
   const [keyword, setKeyword] = useState('')
   const [debouncedKeyword, setDebouncedKeyword] = useState('')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(10)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 10 })
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
 

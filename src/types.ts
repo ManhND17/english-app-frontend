@@ -52,6 +52,14 @@ export interface UserUpdateParams {
   isActive?: boolean
 }
 
+export interface UserStats {
+  total: number
+  admins: number
+  teachers: number
+  students: number
+  locked: number
+}
+
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 
 /** Subscription tiers, lowest first; a course is open to its required plan and every higher one. */

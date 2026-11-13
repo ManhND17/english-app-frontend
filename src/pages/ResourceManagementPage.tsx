@@ -20,6 +20,7 @@ import type { Course, SyllabusItem, SyllabusSummary, TeachingMaterial, Topic } f
 import { formatDate } from '../utils/format'
 import ScrollArea from '../components/common/ScrollArea'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
+import { usePagination } from '../hooks/usePagination'
 
 type ResourceTab = 'syllabus' | 'materials'
 type DeleteTarget = { kind: ResourceTab; id: number; title: string } | null
@@ -52,8 +53,7 @@ export default function ResourceManagementPage({ role, fixedCourseId, fixedTab }
   const [search, setSearch] = useState('')
   const [weekInput, setWeekInput] = useState('')
   const [week, setWeek] = useState('')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(10)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 10 })
   const [syllabusTotal, setSyllabusTotal] = useState(0)
   const [syllabusPages, setSyllabusPages] = useState(0)
   // KPI cards count the whole syllabus: unlike the list, they ignore the search and the week filter.
@@ -296,7 +296,7 @@ export default function ResourceManagementPage({ role, fixedCourseId, fixedTab }
         </ScrollArea>
 
         {isSyllabus && syllabusTotal > 0 && (
-          <Pagination page={page} totalPages={syllabusPages} totalElements={syllabusTotal} itemName="bài học" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+          <Pagination page={page} totalPages={syllabusPages} totalElements={syllabusTotal} itemName="bài học" loading={loading} size={size} onPageChange={setPage} onSizeChange={setSize} />
         )}
       </section>
 

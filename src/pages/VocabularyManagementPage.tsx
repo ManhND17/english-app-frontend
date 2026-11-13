@@ -15,6 +15,7 @@ import { optimizedImageUrl } from '../utils/image'
 import ScrollArea from '../components/common/ScrollArea'
 import VocabularyDetailView, { missingForGamesText } from '../components/vocabulary/VocabularyDetailView'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
+import { usePagination } from '../hooks/usePagination'
 
 export interface VocabularyManagementPageProps {
   canManage?: boolean
@@ -178,8 +179,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
   const [selectedStatus, setSelectedStatus] = useState<VocabularyStatus | 'ALL'>('ALL')
 
   // Phân trang
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(10)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 10 })
   const [totalPages, setTotalPages] = useState(1)
   const [totalElements, setTotalElements] = useState(0)
 
@@ -618,7 +618,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
         </ScrollArea>
 
         {totalElements > 0 && (
-          <Pagination page={page} size={size} totalPages={totalPages} totalElements={totalElements} itemName="từ vựng" loading={loading} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+          <Pagination page={page} size={size} totalPages={totalPages} totalElements={totalElements} itemName="từ vựng" loading={loading} onPageChange={setPage} onSizeChange={setSize} />
         )}
       </section>
 

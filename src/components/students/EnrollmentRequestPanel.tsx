@@ -9,6 +9,7 @@ import { toast } from '../../lib/toast'
 import { enrollmentService } from '../../services/enrollmentService'
 import type { Course, EnrollmentRequest, EnrollmentRequestStatus } from '../../types'
 import { formatDateTime } from '../../utils/format'
+import { usePagination } from '../../hooks/usePagination'
 
 export interface EnrollmentRequestPanelProps {
   courses: Course[]
@@ -47,8 +48,7 @@ export default function EnrollmentRequestPanel({
   const navigate = useNavigate()
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('PENDING')
   const [selectedCourseId, setSelectedCourseId] = useState<number | ''>(fixedCourseId ?? initialCourseId ?? '')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [items, setItems] = useState<EnrollmentRequest[]>([])
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)

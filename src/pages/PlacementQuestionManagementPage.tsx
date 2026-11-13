@@ -8,6 +8,7 @@ import { PlacementQuestionFormModal } from '../components/placement/PlacementQue
 import { PlacementQuestionPreviewModal } from '../components/placement/PlacementQuestionPreviewModal'
 import { PlacementQuestionStats } from '../components/placement/PlacementQuestionStats'
 import { PlacementQuestionTable } from '../components/placement/PlacementQuestionTable'
+import { usePagination } from '../hooks/usePagination'
 import {
   QuestionFilterParams,
   placementQuestionService,
@@ -60,8 +61,7 @@ export default function PlacementQuestionManagementPage({
   const [selectedStatus, setSelectedStatus] = useState<'' | 'true' | 'false'>('')
   const [keyword, setKeyword] = useState('')
   const [debouncedKeyword, setDebouncedKeyword] = useState('')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
 
@@ -396,7 +396,7 @@ export default function PlacementQuestionManagementPage({
           statsLoading={statsLoading}
           generatingAudio={generatingAudio}
           onPageChange={setPage}
-          onSizeChange={newSize => { setSize(newSize); setPage(0) }}
+          onSizeChange={setSize}
           onLevelChange={(lvl) => {
             setSelectedLevel(lvl)
             setPage(0)

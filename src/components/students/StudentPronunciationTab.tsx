@@ -5,6 +5,7 @@ import ScrollArea from '../common/ScrollArea'
 import { studentLearningService } from '../../services/studentLearningService'
 import type { PageResponse, StudentPronunciation, StudentPronunciationPractice } from '../../types'
 import { formatDate, formatDateTime } from '../../utils/format'
+import { usePagination } from '../../hooks/usePagination'
 
 const TYPE_LABELS: Record<string, string> = {
   VOWEL_MONO: 'Nguyên âm đơn',
@@ -20,8 +21,7 @@ export default function StudentPronunciationTab({ studentId }: { studentId: numb
   const [summary, setSummary] = useState<StudentPronunciation | null>(null)
   const [summaryError, setSummaryError] = useState('')
   const [phonemeId, setPhonemeId] = useState<number | ''>('')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [practices, setPractices] = useState<PageResponse<StudentPronunciationPractice> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -156,7 +156,7 @@ export default function StudentPronunciationTab({ studentId }: { studentId: numb
         </ScrollArea>
         {practices && practices.totalElements > 0 && (
           <Pagination page={page} totalPages={practices.totalPages} totalElements={practices.totalElements} itemName="lần luyện"
-            loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+            loading={loading} size={size} onPageChange={setPage} onSizeChange={setSize} />
         )}
       </section>
     </div>

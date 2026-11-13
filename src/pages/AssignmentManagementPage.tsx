@@ -18,6 +18,7 @@ import type { Assignment, AssignmentSummary, Course, ModuleType, SpeakingScenari
 import { describeAssignmentTarget, moduleTypeLabels } from '../utils/assignment'
 import ScrollArea from '../components/common/ScrollArea'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
+import { usePagination } from '../hooks/usePagination'
 
 const MODULE_ICONS: Record<ModuleType, JSX.Element> = {
   VOCABULARY: <BookOpenCheck size={17} />,
@@ -42,8 +43,7 @@ export default function AssignmentManagementPage({ fixedCourseId }: { fixedCours
   const [exercises, setExercises] = useState<SkillExerciseCatalogItem[]>([])
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(10)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 10 })
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -243,7 +243,7 @@ export default function AssignmentManagementPage({ fixedCourseId }: { fixedCours
           </table>
         </ScrollArea>
 
-        {courseId !== '' && totalElements > 0 && <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="bài tập" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />}
+        {courseId !== '' && totalElements > 0 && <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="bài tập" loading={loading} size={size} onPageChange={setPage} onSizeChange={setSize} />}
       </section>
 
       {editing !== undefined && courseId !== '' && (

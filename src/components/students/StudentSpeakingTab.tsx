@@ -4,6 +4,7 @@ import Pagination from '../common/Pagination'
 import { studentLearningService } from '../../services/studentLearningService'
 import type { PageResponse, SpeakingSessionReport, StudentSpeakingSession } from '../../types'
 import { formatDateTime } from '../../utils/format'
+import { usePagination } from '../../hooks/usePagination'
 
 const STATUS_LABELS: Record<string, string> = {
   COMPLETED: 'Đã chấm',
@@ -98,8 +99,7 @@ function SessionReportModal({ studentId, session, onClose }: { studentId: number
 
 /** The student's speaking sessions, newest first, with scores and the AI's short comment; a click opens the report. */
 export default function StudentSpeakingTab({ studentId }: { studentId: number }) {
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(10)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 10 })
   const [sessions, setSessions] = useState<PageResponse<StudentSpeakingSession> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -152,7 +152,7 @@ export default function StudentSpeakingTab({ studentId }: { studentId: number })
         </div>
         {sessions && sessions.totalElements > 0 && (
           <Pagination page={page} totalPages={sessions.totalPages} totalElements={sessions.totalElements} itemName="phiên"
-            loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+            loading={loading} size={size} onPageChange={setPage} onSizeChange={setSize} />
         )}
       </section>
       {opened && <SessionReportModal studentId={studentId} session={opened} onClose={close} />}

@@ -1,23 +1,32 @@
 # Quy tắc comment
 
-Áp dụng cho mọi code mới hoặc code đang sửa. Code tự giải thích bằng tên rõ ràng; comment chỉ để nói điều code không nói được.
+**Mặc định không viết comment.** Tên rõ ràng và type TypeScript là tài liệu. Chỉ comment khi người đọc không thể tự suy ra điều đó từ code.
 
-## Không viết comment khi
-- Nó lặp lại điều code đã nói: `// set loading`, `// gọi API`, `// render danh sách`.
-- JSDoc cho component, props, hook hay hàm mà tên và type TypeScript đã đủ rõ. Type đã là tài liệu; không thêm `@param {string}` khi đã có type.
-- Nó mô tả thay đổi vừa làm hoặc lịch sử: `// added for phase 3`, `// fix`, `// mới`. Việc đó thuộc commit message/PR.
-- Block ngăn cách: `// ===== Handlers =====`, `{/* Header */}` bao quanh thẻ đã có tên rõ.
-- Code bị comment ra. Đã có Git, xóa luôn.
-- `TODO`/`FIXME` không có lý do cụ thể.
+## Được viết (một dòng là mặc định, tối đa 3)
+- **Vì sao**: quyết định UX có chủ đích, workaround trình duyệt/thư viện, hành vi bất thường của backend.
+- **Bẫy**: race condition, thứ tự bắt buộc, đơn vị đo (giây hay mili-giây), side effect khó thấy.
+- Regex hoặc công thức khó: nó khớp/tính cái gì.
 
-## Chỉ viết comment khi
-- Giải thích **vì sao**: workaround cho trình duyệt/thư viện, quyết định UX có chủ đích, hành vi bất thường của backend, lý do phải tránh một cách làm hiển nhiên (ví dụ chống chạy effect hai lần của StrictMode, token đặt trong body chứ không trong URL).
-- Cảnh báo bẫy: thứ tự bắt buộc, race condition, side effect khó thấy, đơn vị đo (giây hay mili-giây).
-- Regex hoặc công thức phức tạp: một dòng nói nó khớp/tính cái gì.
-- Hằng số thời gian/ngưỡng: nói nguồn hoặc lý do chọn giá trị đó nếu không hiển nhiên.
+## Không viết
+- Nói lại code: `// gọi API`, `// set loading`, `// render danh sách`.
+- JSDoc cho component, props, hook, hàm khi tên + type đã đủ; không `@param`/`@returns`.
+- Lịch sử thay đổi (`// added for…`, `// fix`, `// mới`), block ngăn cách, code bị comment ra, TODO không lý do.
+- Đoạn văn giải thích code khó hiểu: đổi tên hoặc tách component/hook thay vì giải thích.
 
-## Cách làm
-- Muốn comment để giải thích đoạn code khó hiểu → đổi tên biến/hàm hoặc tách component/hook trước, comment sau.
-- Ngắn: tối đa 1–3 dòng. Cần nhiều hơn thì thường là thiết kế đang phức tạp, nên nói với người dùng.
-- Comment code viết tiếng Anh; không dịch hay viết lại comment cũ.
-- Không xóa hay sửa comment cũ ở đoạn code mà bạn không động tới; chỉ cập nhật khi chính thay đổi của bạn làm nó sai.
+## Khi dùng AI agent
+- Không bắt chước mật độ comment của code xung quanh: code cũ nhiều comment không có nghĩa code mới cũng vậy.
+- Không thêm, sửa hay dịch comment ở dòng mình không thay đổi.
+- Trước khi báo xong, đọc lại diff và xóa mọi comment mà bỏ đi người đọc không mất thông tin.
+
+## Ví dụ
+```ts
+// Xấu: nói lại code
+// Load users from the API
+const loadUsers = useCallback(async () => { ... })
+
+// Tốt: điều code không nói được
+// Two setSearchParams calls in one tick do not queue; the second drops the first.
+updateParams(params => { params.set('role', value); params.delete('page') })
+```
+
+Comment viết tiếng Anh. `npm run lint` bắt code bị comment ra và TODO; phần còn lại do người review (`react-code-review`).
