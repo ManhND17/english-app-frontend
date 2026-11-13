@@ -5,10 +5,7 @@ import { DEFAULT_PAGE_SIZE_OPTIONS } from '../components/common/Pagination'
 export interface UsePaginationOptions {
   defaultSize?: number
   sizeOptions?: number[]
-  /**
-   * Keep `page` / `size` in the URL (`?page=3&size=20`) so Back and reload restore them. Only for a list that owns the
-   * page's URL together with its filters; panels inside a detail page or tab must keep it local.
-   */
+  /** Only for a list that owns the page URL together with its filters; panels inside a detail page or tab keep it local. */
   syncUrl?: boolean
 }
 
@@ -19,7 +16,6 @@ function readUrlPage(params: URLSearchParams) {
   return Number.isFinite(value) && value > 1 ? value - 1 : 0
 }
 
-/** Zero-based `page` and `size` for a paged list; changing the size returns to the first page. */
 export function usePagination({ defaultSize = 10, sizeOptions = DEFAULT_PAGE_SIZE_OPTIONS, syncUrl = false }: UsePaginationOptions = {}) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [local, setLocal] = useState({ page: 0, size: defaultSize })
@@ -56,10 +52,7 @@ export function usePagination({ defaultSize = 10, sizeOptions = DEFAULT_PAGE_SIZ
     }, { replace: true })
   }, [syncUrl, defaultSize, setSearchParams])
 
-  /**
-   * Change other URL params in the same navigation as the page reset. Two separate `setSearchParams` calls in one tick
-   * do not queue (the second starts from the same snapshot and drops the first), so a filter change must go through here.
-   */
+  // Two setSearchParams calls in one tick do not queue (the second drops the first), so filter changes go through here.
   const updateParams = useCallback((change: (params: URLSearchParams) => void, { resetPage = true } = {}) => {
     setSearchParams(current => {
       const params = new URLSearchParams(current)

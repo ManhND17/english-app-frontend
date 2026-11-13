@@ -8,7 +8,6 @@ export interface UserTableRowProps {
   user: UserProfile
   canManage: boolean
   isSelf: boolean
-  /** A lock/unlock request for this row is in flight. */
   busy: boolean
   onOpenLearning: (user: UserProfile) => void
   onEdit: (user: UserProfile) => void

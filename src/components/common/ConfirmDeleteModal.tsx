@@ -9,9 +9,7 @@ export interface ConfirmDeleteModalProps {
   isDeleting?: boolean
   /** `warning` is for reversible actions (e.g. locking an account); `danger` is for deletion. */
   tone?: 'danger' | 'warning'
-  /** Replaces the "Bạn có chắc chắn muốn xóa …?" sentence. */
   message?: ReactNode
-  /** Replaces the "không thể hoàn tác" notice. */
   note?: ReactNode
   confirmLabel?: string
   loadingLabel?: string

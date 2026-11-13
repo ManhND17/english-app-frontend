@@ -32,8 +32,7 @@ export default function Pagination({
   const endItem = Math.min((page + 1) * size, totalElements)
   const options = sizeOptions.includes(size) ? sizeOptions : [...sizeOptions, size].sort((a, b) => a - b)
 
-  // Deleting the last row of the last page (or a shrinking filter) leaves the current page past the end; every list page
-  // would otherwise need its own guard to avoid showing an empty page.
+  // Deleting the last row of the last page leaves `page` past the end; guard here instead of in every list page.
   useEffect(() => {
     if (!loading && totalPages > 0 && page > lastPage) onPageChange(lastPage)
   }, [loading, totalPages, page, lastPage, onPageChange])

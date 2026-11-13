@@ -1,9 +1,6 @@
 export type PageItem = number | 'gap-start' | 'gap-end'
 
-/**
- * Zero-based page numbers to render, with gaps collapsed: `[0, 'gap-start', 3, 4, 5, 'gap-end', 19]`.
- * The window keeps the first and last page visible and always has the same length, so the control does not jump while paging.
- */
+// Constant length for long lists, so the control does not change width while paging.
 export function getPageItems(page: number, totalPages: number, siblings = 1): PageItem[] {
   const windowSize = siblings * 2 + 5
   if (totalPages <= windowSize) return Array.from({ length: totalPages }, (_, index) => index)

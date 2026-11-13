@@ -18,7 +18,7 @@ export const STATUS_OPTIONS: { value: 'active' | 'locked'; label: string }[] = [
   { value: 'locked', label: 'Đã khóa' },
 ]
 
-/** The backend's rules for an account's password, checked as the admin types. */
+// Mirrors the backend password regex so the admin sees what is missing before submitting.
 export const PASSWORD_RULES: { label: string; test: (value: string) => boolean }[] = [
   { label: '8–72 ký tự, không khoảng trắng', test: value => value.length >= 8 && value.length <= 72 && !/\s/.test(value) },
   { label: 'Chữ hoa và chữ thường', test: value => /[a-z]/.test(value) && /[A-Z]/.test(value) },
@@ -28,7 +28,7 @@ export const PASSWORD_RULES: { label: string; test: (value: string) => boolean }
 
 export const isPasswordValid = (value: string) => PASSWORD_RULES.every(rule => rule.test(value))
 
-/** A password that satisfies every rule above: one of each character class, then random fill, shuffled. */
+// One char per class first so every rule passes, then random fill, shuffled.
 export function generatePassword(length = 12) {
   const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '@#$%&+=!']
   const all = sets.join('')
