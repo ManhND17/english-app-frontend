@@ -23,12 +23,12 @@ description: Review code React + TypeScript của web admin/teacher (component, 
 - Không log token/dữ liệu cá nhân ra console; không secret trong code/`.env` VITE.
 - Ẩn nút theo role không thay thế kiểm tra backend — chỉ ra nếu PR dựa vào frontend để "chặn quyền".
 
-**Quy chuẩn dự án** (`CODING_STANDARDS.md`, `.claude/rules/`)
+**Quy chuẩn dự án** (`.claude/rules/`)
 - Không inline style (trừ giá trị động); CSS ở `src/styles/<domain>.css`, dùng token.
 - Network qua `src/services/*` + `api()`; không `fetch` trong component.
 - Tái dùng `components/common/*`, `useDebouncedSearch`, `toast`; không trùng lặp logic format (dùng `utils/`).
 - lucide-react import một dòng; component có `interface Props`, export default.
-- Comment thừa: lặp lại code, JSDoc khi đã có type, ghi lịch sử thay đổi, block ngăn cách, code bị comment ra. Chỉ giữ comment giải thích lý do (`.claude/rules/comments.md`). Chỉ xét comment do diff thêm vào.
+- Comment thừa: lặp lại code, JSDoc khi đã có type, ghi lịch sử thay đổi, block ngăn cách, code bị comment ra. Chỉ giữ comment giải thích lý do (`.claude/rules/comments.md`). Chỉ xét comment do diff thêm vào. Với mỗi comment mới tự hỏi "bỏ đi thì người đọc có mất thông tin không?"; nếu không thì yêu cầu xóa.
 
 **Hiệu năng & bảo trì**
 - Page quá lớn → đề xuất tách component cụ thể.

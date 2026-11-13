@@ -12,7 +12,7 @@ npm install
 npm run dev        # http://localhost:5173, API theo VITE_API_URL
 npm run build      # tsc -b && vite build — PHẢI pass trước khi báo xong
 ```
-Chưa có lint/test runner; `npm run build` là cổng kiểm tra kiểu duy nhất.
+Chưa có test runner; `npm run build` là cổng kiểm tra kiểu. `npm run lint` (ESLint, chỉ rule về comment) chạy local trước khi báo xong.
 
 ## Cấu trúc
 | Thư mục | Vai trò |
@@ -28,16 +28,17 @@ Chưa có lint/test runner; `npm run build` là cổng kiểm tra kiểu duy nh�
 | `src/styles/*.css` | CSS theo domain, import trong `src/main.tsx`; token ở `tokens.css` |
 | `src/utils/` | Hàm thuần: format, ngày, ảnh |
 
-## Quy chuẩn
-@CODING_STANDARDS.md
-
-Bổ sung (chi tiết trong `.claude/rules/`):
+## Quy chuẩn (chi tiết trong `.claude/rules/`, tự nạp theo file đang sửa)
 - UI text tiếng Việt; tên biến/hàm/comment tiếng Anh.
-- Comment: chỉ giải thích **vì sao**, không lặp lại code, không JSDoc thừa khi đã có type, không ghi lịch sử thay đổi (xem `.claude/rules/comments.md`).
+- Comment: **mặc định không viết**; chỉ giải thích vì sao hoặc cảnh báo bẫy, không bắt chước mật độ comment của code cũ (xem `.claude/rules/comments.md`).
 - Ẩn/hiện theo role chỉ là UX — backend mới là nơi phân quyền thật.
 - Không dùng `any`; type API đặt trong `src/types.ts`.
 - Không lưu thêm dữ liệu nhạy cảm vào `localStorage` ngoài session hiện có.
 - `.env` không commit; chỉ biến `VITE_*` công khai (không đặt secret vào frontend).
+
+## Git
+- Commit message viết tiếng Anh, theo Conventional Commits: `feat|fix|refactor|test|docs|chore(scope): short description` (ví dụ `fix(auth): reject expired OTP`); mỗi commit một mục đích.
+- Commit/push chỉ khi người dùng yêu cầu.
 
 ## Skills của repo
 - `new-admin-page` — thêm màn hình quản trị mới (type, service, page, CSS, menu).
