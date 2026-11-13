@@ -21,6 +21,7 @@ import { formatScore, moduleTypeLabels, submissionStatusLabels } from '../utils/
 import { formatDateTime } from '../utils/format'
 import { toast } from '../lib/toast'
 import ScrollArea from '../components/common/ScrollArea'
+import { usePagination } from '../hooks/usePagination'
 
 /** Students shown in "Chưa nộp" before "Xem thêm". */
 const PENDING_PREVIEW = 10
@@ -38,8 +39,7 @@ export default function SubmissionGradingPage({ fixedCourseId }: { fixedCourseId
   const [assignmentId, setAssignmentId] = useState<number | ''>(() => Number(query.get('assignmentId')) || '')
   const [status, setStatus] = useState<AssignmentSubmissionStatus | ''>('')
   const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([])
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(10)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 10 })
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
   const [loadingAssignments, setLoadingAssignments] = useState(false)
@@ -328,7 +328,7 @@ export default function SubmissionGradingPage({ fixedCourseId }: { fixedCourseId
           </table>
         </ScrollArea>
 
-        {assignmentId !== '' && totalElements > 0 && <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="bài nộp" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />}
+        {assignmentId !== '' && totalElements > 0 && <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="bài nộp" loading={loading} size={size} onPageChange={setPage} onSizeChange={setSize} />}
         </section>
 
         {/* ── Table of students who have not submitted yet ── */}

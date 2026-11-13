@@ -7,6 +7,7 @@ import { studentLearningService } from '../../services/studentLearningService'
 import type { PracticeSkill, SkillExerciseAttemptSummary, SkillExerciseResult, StudentSkillPractice } from '../../skillExerciseTypes'
 import type { PageResponse } from '../../types'
 import { formatDate, formatDateTime } from '../../utils/format'
+import { usePagination } from '../../hooks/usePagination'
 
 const SKILLS: Record<PracticeSkill, { label: string; icon: JSX.Element }> = {
   READING: { label: 'Đọc', icon: <BookOpenText size={14} /> },
@@ -59,8 +60,7 @@ export default function StudentSkillPracticeTab({ studentId }: { studentId: numb
   const [overview, setOverview] = useState<StudentSkillPractice | null>(null)
   const [overviewError, setOverviewError] = useState('')
   const [skill, setSkill] = useState<PracticeSkill | ''>('')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [attempts, setAttempts] = useState<PageResponse<SkillExerciseAttemptSummary> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -169,7 +169,7 @@ export default function StudentSkillPracticeTab({ studentId }: { studentId: numb
         </ScrollArea>
         {attempts && attempts.totalElements > 0 && (
           <Pagination page={page} totalPages={attempts.totalPages} totalElements={attempts.totalElements} itemName="lượt"
-            loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+            loading={loading} size={size} onPageChange={setPage} onSizeChange={setSize} />
         )}
       </section>
       {opened && <AttemptModal studentId={studentId} attempt={opened} onClose={close} />}

@@ -17,6 +17,7 @@ import { toast } from '../lib/toast'
 import { skillExerciseService } from '../services/skillExerciseService'
 import { topicService } from '../services/topicService'
 import { userService } from '../services/userService'
+import { usePagination } from '../hooks/usePagination'
 import type { CefrLevel, Topic } from '../types'
 import type {
   ExerciseStatus,
@@ -44,8 +45,7 @@ export default function SkillExerciseManagementPage({ isAdmin = true }: SkillExe
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState<number | null>(null)
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
   const [stats, setStats] = useState<{ total: number; published: number; draft: number }>({

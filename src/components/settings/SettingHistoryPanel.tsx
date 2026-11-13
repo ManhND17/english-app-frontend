@@ -7,13 +7,13 @@ import { systemSettingService } from '../../services/systemSettingService'
 import type { PageResponse, SettingAudit, SettingAuditAction, SettingGroup } from '../../types'
 import { formatDateTime } from '../../utils/format'
 import { describeChange, GROUP_META, GROUP_ORDER } from './settingsMeta'
+import { usePagination } from '../../hooks/usePagination'
 
 const ACTION_LABELS: Record<SettingAuditAction, string> = { UPDATE: 'Cập nhật', RESET: 'Khôi phục mặc định' }
 
 export default function SettingHistoryPanel() {
   const [group, setGroup] = useState<SettingGroup | ''>('')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [data, setData] = useState<PageResponse<SettingAudit> | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -77,7 +77,7 @@ export default function SettingHistoryPanel() {
 
       {data && data.totalElements > 0 && (
         <Pagination page={page} totalPages={data.totalPages} totalElements={data.totalElements} itemName="thay đổi" loading={loading}
-          size={size} onPageChange={setPage} onSizeChange={next => { setSize(next); setPage(0) }} />
+          size={size} onPageChange={setPage} onSizeChange={setSize} />
       )}
     </>
   )

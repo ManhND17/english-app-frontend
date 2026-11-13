@@ -21,6 +21,7 @@ import type {
 } from '../types'
 import { moduleTypeLabels } from '../utils/assignment'
 import { formatDateTime } from '../utils/format'
+import { usePagination } from '../hooks/usePagination'
 
 const KIND_LABELS: Record<AnnouncementKind, string> = {
   ANNOUNCEMENT: 'Thông báo',
@@ -48,8 +49,7 @@ function audienceText(item: Announcement) {
 export default function AnnouncementManagementPage({ isAdmin }: { isAdmin: boolean }) {
   const [items, setItems] = useState<Announcement[]>([])
   const [kind, setKind] = useState<AnnouncementKind | ''>('')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -171,7 +171,7 @@ export default function AnnouncementManagementPage({ isAdmin }: { isAdmin: boole
 
         {totalElements > 0 && (
           <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="thông báo" loading={loading}
-            size={size} onPageChange={setPage} onSizeChange={next => { setSize(next); setPage(0) }} />
+            size={size} onPageChange={setPage} onSizeChange={setSize} />
         )}
       </section>
 

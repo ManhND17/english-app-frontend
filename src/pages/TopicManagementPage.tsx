@@ -13,6 +13,7 @@ import { optimizedImageUrl } from '../utils/image'
 import ScrollArea from '../components/common/ScrollArea'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import { ContentScopeBadge } from '../components/common/ContentScopeField'
+import { usePagination } from '../hooks/usePagination'
 
 export interface TopicManagementPageProps {
   canManage: boolean
@@ -27,8 +28,7 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(10)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 10 })
   const [totalPages, setTotalPages] = useState(0)
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -295,7 +295,7 @@ function TopicManagementPage({ canManage }: TopicManagementPageProps) {
         </ScrollArea>
 
         {total > 0 && (
-          <Pagination page={page} totalPages={totalPages} totalElements={total} itemName="chủ đề" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+          <Pagination page={page} totalPages={totalPages} totalElements={total} itemName="chủ đề" loading={loading} size={size} onPageChange={setPage} onSizeChange={setSize} />
         )}
       </section>
 

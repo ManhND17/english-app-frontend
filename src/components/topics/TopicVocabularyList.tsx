@@ -6,6 +6,7 @@ import { optimizedImageUrl } from '../../utils/image'
 import Pagination from '../common/Pagination'
 import ScrollArea from '../common/ScrollArea'
 import { useDebouncedSearch } from '../../hooks/useDebouncedSearch'
+import { usePagination } from '../../hooks/usePagination'
 
 export interface TopicVocabularyListProps {
   topicId?: number
@@ -19,8 +20,7 @@ export default function TopicVocabularyList({ topicId, topicName,}: TopicVocabul
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(10)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 10 })
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
   const [playingId, setPlayingId] = useState<number | null>(null)

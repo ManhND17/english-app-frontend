@@ -11,6 +11,7 @@ import { describeMilestone } from '../components/students/StudentActivityCard'
 import { courseService } from '../services/courseService'
 import { learningLogService, type LearningLogEntry, type LearningLogType } from '../services/learningLogService'
 import type { Course, PageResponse } from '../types'
+import { usePagination } from '../hooks/usePagination'
 
 const TYPES: Record<LearningLogType, { label: string; icon: JSX.Element }> = {
   VOCAB_REVIEWED: { label: 'Ôn flashcard', icon: <Layers size={14} /> },
@@ -52,8 +53,7 @@ export default function LearningLogPage({ fixedCourseId }: { fixedCourseId?: num
   const [type, setType] = useState<LearningLogType | ''>('')
   const [from, setFrom] = useState(() => daysAgo(6))
   const [to, setTo] = useState(today)
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [result, setResult] = useState<PageResponse<LearningLogEntry> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -168,7 +168,7 @@ export default function LearningLogPage({ fixedCourseId }: { fixedCourseId?: num
         </ScrollArea>
         {result && result.totalElements > 0 && (
           <Pagination page={page} totalPages={result.totalPages} totalElements={result.totalElements} itemName="hoạt động"
-            loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+            loading={loading} size={size} onPageChange={setPage} onSizeChange={setSize} />
         )}
       </section>
     </div>

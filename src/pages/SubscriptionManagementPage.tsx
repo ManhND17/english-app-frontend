@@ -27,6 +27,7 @@ import type {
   UserProfile,
 } from '../types'
 import { formatDate, formatNumber } from '../utils/format'
+import { usePagination } from '../hooks/usePagination'
 
 type Tab = 'subscriptions' | 'plans'
 
@@ -116,8 +117,7 @@ function SubscriptionList({ plans, onChanged }: { plans: SubscriptionPlan[]; onC
   const [search, setSearch] = useState('')
   const [plan, setPlan] = useState<PlanName | ''>('')
   const [state, setState] = useState<SubscriptionState | ''>('')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [granting, setGranting] = useState(false)
@@ -256,7 +256,7 @@ function SubscriptionList({ plans, onChanged }: { plans: SubscriptionPlan[]; onC
 
       {totalElements > 0 && (
         <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="lượt đăng ký" loading={loading}
-          size={size} onPageChange={setPage} onSizeChange={next => { setSize(next); setPage(0) }} />
+          size={size} onPageChange={setPage} onSizeChange={setSize} />
       )}
 
       {granting && (

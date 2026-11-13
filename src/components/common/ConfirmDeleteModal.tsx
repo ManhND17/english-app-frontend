@@ -7,6 +7,15 @@ export interface ConfirmDeleteModalProps {
   title?: string
   itemName: ReactNode
   isDeleting?: boolean
+  /** `warning` is for reversible actions (e.g. locking an account); `danger` is for deletion. */
+  tone?: 'danger' | 'warning'
+  /** Replaces the "Bạn có chắc chắn muốn xóa …?" sentence. */
+  message?: ReactNode
+  /** Replaces the "không thể hoàn tác" notice. */
+  note?: ReactNode
+  confirmLabel?: string
+  loadingLabel?: string
+  confirmIcon?: ReactNode
   onConfirm: () => void
   onCancel: () => void
 }
@@ -16,6 +25,12 @@ export default function ConfirmDeleteModal({
   title = 'Xác nhận xóa',
   itemName,
   isDeleting = false,
+  tone = 'danger',
+  message,
+  note,
+  confirmLabel = 'Xóa',
+  loadingLabel = 'Đang xóa...',
+  confirmIcon = <Trash2 size={16} />,
   onConfirm,
   onCancel
 }: ConfirmDeleteModalProps) {
@@ -35,7 +50,7 @@ export default function ConfirmDeleteModal({
       <div className="tm-modal tm-modal-sm">
         <div className="tm-modal-header tm-modal-header--borderless">
           <div className="tm-modal-title-row">
-            <div className="tm-icon-danger-bg">
+            <div className={tone === 'danger' ? 'tm-icon-danger-bg' : 'tm-icon-warning-bg'}>
               <AlertTriangle size={20} />
             </div>
             <h2 className="tm-modal-title tm-modal-title--lg">{title}</h2>
@@ -46,9 +61,9 @@ export default function ConfirmDeleteModal({
         </div>
         
         <div className="tm-modal-body tm-modal-body--danger">
-          <p className="tm-modal-desc">Bạn có chắc chắn muốn xóa <strong>{itemName}</strong>?</p>
-          <div className="tm-alert-danger">
-            Hành động này không thể hoàn tác.
+          <p className="tm-modal-desc">{message ?? <>Bạn có chắc chắn muốn xóa <strong>{itemName}</strong>?</>}</p>
+          <div className={tone === 'danger' ? 'tm-alert-danger' : 'tm-alert-warning'}>
+            {note ?? 'Hành động này không thể hoàn tác.'}
           </div>
         </div>
         
@@ -57,13 +72,13 @@ export default function ConfirmDeleteModal({
             Hủy
           </Button>
           <Button 
-            variant="danger" 
+            variant={tone === 'danger' ? 'danger' : 'primary'} 
             onClick={onConfirm} 
             loading={isDeleting}
-            loadingText="Đang xóa..."
-            icon={<Trash2 size={16} />}
+            loadingText={loadingLabel}
+            icon={confirmIcon}
           >
-            Xóa
+            {confirmLabel}
           </Button>
         </div>
       </div>

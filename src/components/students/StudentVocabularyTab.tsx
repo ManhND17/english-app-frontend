@@ -5,6 +5,7 @@ import ScrollArea from '../common/ScrollArea'
 import { studentLearningService } from '../../services/studentLearningService'
 import type { LearningStatus, PageResponse, StudentVocabulary, StudentWord } from '../../types'
 import { formatDate } from '../../utils/format'
+import { usePagination } from '../../hooks/usePagination'
 
 const STATUSES: { value: LearningStatus; label: string }[] = [
   { value: 'NEW', label: 'Mới' },
@@ -21,8 +22,7 @@ export default function StudentVocabularyTab({ studentId }: { studentId: number 
   const [summaryError, setSummaryError] = useState('')
   const [status, setStatus] = useState<LearningStatus | ''>('')
   const [topicId, setTopicId] = useState<number | ''>('')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [words, setWords] = useState<PageResponse<StudentWord> | null>(null)
   const [loadingWords, setLoadingWords] = useState(true)
   const [wordsError, setWordsError] = useState('')
@@ -179,7 +179,7 @@ export default function StudentVocabularyTab({ studentId }: { studentId: number 
         </ScrollArea>
         {words && words.totalElements > 0 && (
           <Pagination page={page} totalPages={words.totalPages} totalElements={words.totalElements} itemName="từ"
-            loading={loadingWords} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+            loading={loadingWords} size={size} onPageChange={setPage} onSizeChange={setSize} />
         )}
       </section>
     </div>

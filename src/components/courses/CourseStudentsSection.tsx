@@ -9,6 +9,7 @@ import type { CourseStudentDetail, CourseStudentStatus } from '../../types'
 import { formatDate } from '../../utils/format'
 import ScrollArea from '../common/ScrollArea'
 import { useDebouncedSearch } from '../../hooks/useDebouncedSearch'
+import { usePagination } from '../../hooks/usePagination'
 
 export interface CourseStudentsSectionProps {
   courseId: number
@@ -25,8 +26,7 @@ export default function CourseStudentsSection({ courseId }: CourseStudentsSectio
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<StatusFilter>('ALL')
-  const [page, setPage] = useState(0)
-  const [size, setSize] = useState(10)
+  const { page, size, setPage, setSize } = usePagination({ defaultSize: 10 })
   const [totalPages, setTotalPages] = useState(0)
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -122,7 +122,7 @@ export default function CourseStudentsSection({ courseId }: CourseStudentsSectio
       </ScrollArea>
 
       {total > 0 && (
-        <Pagination page={page} totalPages={totalPages} totalElements={total} itemName="học viên" loading={loading} size={size} onPageChange={setPage} onSizeChange={newSize => { setSize(newSize); setPage(0) }} />
+        <Pagination page={page} totalPages={totalPages} totalElements={total} itemName="học viên" loading={loading} size={size} onPageChange={setPage} onSizeChange={setSize} />
       )}
     </section>
   )
