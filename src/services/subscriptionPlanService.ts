@@ -5,6 +5,8 @@ import type {
   PageResponse,
   PlanName,
   SubscriptionPlan,
+  SubscriptionFlag,
+  SubscriptionInsights,
   SubscriptionPlanUpdate,
   SubscriptionState,
 } from '../types'
@@ -23,6 +25,11 @@ export interface SubscriptionFilter {
   keyword?: string
   plan?: PlanName | ''
   state?: SubscriptionState | ''
+  flag?: SubscriptionFlag | ''
+  /** Days (yyyy-MM-dd) the subscription started in. */
+  from?: string
+  to?: string
+  includeSandbox?: boolean
   page?: number
   size?: number
 }
@@ -34,7 +41,17 @@ export const adminSubscriptionService = {
     if (filter.keyword?.trim()) query.set('keyword', filter.keyword.trim())
     if (filter.plan) query.set('plan', filter.plan)
     if (filter.state) query.set('state', filter.state)
+    if (filter.flag) query.set('flag', filter.flag)
+    if (filter.from) query.set('from', filter.from)
+    if (filter.to) query.set('to', filter.to)
+    if (filter.includeSandbox !== undefined) query.set('includeSandbox', String(filter.includeSandbox))
     return api<PageResponse<AdminSubscription>>(`/admin/subscriptions?${query}`)
+  },
+
+  /** Google Play statistics for the days [from, to], compared with the same number of days before. */
+  insights: (range: { from: string; to: string }, includeSandbox: boolean) => {
+    const query = new URLSearchParams({ from: range.from, to: range.to, includeSandbox: String(includeSandbox) })
+    return api<SubscriptionInsights>(`/admin/subscriptions/insights?${query}`)
   },
 
   summary: () => api<AdminSubscriptionSummary>('/admin/subscriptions/summary'),

@@ -96,6 +96,105 @@ export interface AdminSubscription {
   startDate: string
   endDate: string
   createdAt?: string | null
+  /** Google Play only: whether the store will renew it; null for other sources. */
+  autoRenewing?: boolean | null
+  /** Google Play only: the store's state, e.g. IN_GRACE_PERIOD when a renewal payment failed. */
+  storeState?: StoreSubscriptionState | null
+  /** A license-tester purchase that was not charged. */
+  sandbox?: boolean
+  lastActiveOn?: string | null
+}
+
+export type StoreSubscriptionState = 'PENDING' | 'ACTIVE' | 'IN_GRACE_PERIOD' | 'ON_HOLD' | 'PAUSED' | 'CANCELED'
+  | 'EXPIRED' | 'REVOKED' | 'REPLACED'
+
+/** Quick filters of the admin subscription list, behind the "to do" counters. */
+export type SubscriptionFlag = 'NO_RENEW' | 'PAYMENT_ISSUE' | 'UNACKNOWLEDGED' | 'ADMIN_ENDING' | 'INACTIVE'
+
+/** Statistics of Google Play plans; rates are whole percents, null when there is nothing to divide by. */
+export interface SubscriptionInsights {
+  from: string
+  to: string
+  previousFrom: string
+  previousTo: string
+  includeSandbox: boolean
+  storeFeePercent: number
+  current: SubscriptionPeriodInsights
+  previous: SubscriptionPeriodInsights
+  now: {
+    activeLearners: number
+    activeByPlan: Partial<Record<PlanName, number>>
+    monthlyRecurring: number
+    activeSubscriptions: number
+    autoRenewing: number
+    autoRenewRate: number | null
+  }
+  actions: {
+    noRenew: number
+    noRenewEndingSoon: number
+    paymentIssue: number
+    unacknowledged: number
+    adminEnding: number
+    inactivePaid: number
+    endingSoonDays: number
+    inactiveDays: number
+  }
+  months: SubscriptionMonth[]
+  plans: SubscriptionPlanStats[]
+  cohorts: Array<{ month: string; learners: number; retention: Array<number | null> }>
+  grants: { grants: number; learners: number; days: number; boughtAfter: number; activeNow: number }
+  freeLimit: {
+    dailyLimit: number
+    learners: number
+    hits: number
+    boughtAfter: number
+    days: Array<{ day: string; learners: number; hits: number }>
+  }
+}
+
+export interface SubscriptionPeriodInsights {
+  grossRevenue: number
+  refunded: number
+  netRevenue: number
+  orders: number
+  renewals: number
+  upgrades: number
+  downgrades: number
+  refunds: number
+  newLearners: number
+  returningLearners: number
+  lostLearners: number
+  renewalRate: number | null
+  signups: number
+  signupsConverted: number
+  conversionRate: number | null
+  activeAtEnd: number
+}
+
+export interface SubscriptionMonth {
+  month: string
+  newLearners: number
+  returningLearners: number
+  lostLearners: number
+  renewals: number
+  upgrades: number
+  downgrades: number
+  refunds: number
+  grossRevenue: number
+  activeAtEnd: number
+}
+
+export interface SubscriptionPlanStats {
+  plan: PlanName
+  price: number
+  durationDays: number
+  activeLearners: number
+  grossRevenue: number
+  orders: number
+  renewalRate: number | null
+  studyingRate: number | null
+  openCourses: number
+  averageDays: number | null
 }
 
 export interface AdminSubscriptionSummary {

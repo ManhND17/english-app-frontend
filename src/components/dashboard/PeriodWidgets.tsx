@@ -1,27 +1,24 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
-import type { AdminSubscription, PlanName, SubscriptionSource, SubscriptionState } from '../../types'
+import type { AdminSubscription, PlanName } from '../../types'
 import { changePercent, dayOf } from '../../utils/dateRange'
 import { formatNumber } from '../../utils/format'
 
 /**
  * Quy tắc chung của các khối thống kê theo thời gian (dashboard và trang Gói cước), tính trên dữ liệu thật của BE:
  * - Một lượt đăng ký thuộc khoảng khi NGÀY BẮT ĐẦU của gói nằm trong khoảng.
- * - Doanh thu ước tính = giá gói của lượt có trả tiền (VNPay, Google Play) và không còn ở trạng thái chờ thanh toán.
- *   Gói Admin cấp và lượt chờ thanh toán tính 0 đ. Giá là giá gói BE trả về (planPrice), chưa phải số tiền từng giao dịch.
+ * - Chỉ thống kê Google Play và gói Admin cấp; lượt VNPay cũ bị loại khi tải dữ liệu (adminPeriodData).
+ * - Doanh thu ước tính = giá gói của lượt mua trên Google Play (không tính giao dịch thử, không tính lượt chờ thanh
+ *   toán). Gói Admin cấp tính 0 đ. Giá là giá gói BE trả về (planPrice), chưa phải số tiền từng giao dịch.
  * - Một người dùng mới thuộc khoảng khi NGÀY TẠO tài khoản nằm trong khoảng.
  * - Kỳ trước = khoảng liền trước cùng số ngày.
  */
 export const subscriptionDay = (s: AdminSubscription) => dayOf(s.startDate)
-export const isPaid = (s: AdminSubscription) => s.source !== 'ADMIN' && s.state !== 'PENDING_PAYMENT'
+export const isPaid = (s: AdminSubscription) => s.source === 'GOOGLE_PLAY' && !s.sandbox && s.state !== 'PENDING_PAYMENT'
 export const revenueOf = (s: AdminSubscription) => (isPaid(s) ? s.planPrice || 0 : 0)
 export const sumBy = <T,>(items: T[], f: (item: T) => number) => items.reduce((total, item) => total + f(item), 0)
 export const countBy = <T,>(items: T[], f: (item: T) => boolean) => items.filter(f).length
 
 export const PLAN_LABEL: Partial<Record<PlanName, string>> = { PREMIUM: 'Premium', PRO_MAX: 'Pro Max' }
-export const SOURCE_LABEL: Record<SubscriptionSource, string> = { VNPAY: 'VNPay', GOOGLE_PLAY: 'Google Play', ADMIN: 'Admin cấp' }
-export const STATE_LABEL: Record<SubscriptionState, string> = {
-  ACTIVE: 'Đang hiệu lực', EXPIRED: 'Hết hạn', CANCELLED: 'Đã hủy', PENDING_PAYMENT: 'Chờ thanh toán',
-}
 export const money = (value: number) => `${formatNumber(value)} đ`
 const share = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0)
 
