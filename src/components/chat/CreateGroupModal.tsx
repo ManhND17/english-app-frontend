@@ -86,7 +86,7 @@ export default function CreateGroupModal({ open, contacts, onClose, onCreated }:
               className="modal-form-input"
               value={name}
               maxLength={150}
-              placeholder="VD: Lớp IELTS 6.5 - Tối thứ 3"
+              placeholder="VD: Khóa IELTS 6.5 - Tối thứ 3"
               onChange={e => setName(e.target.value)}
               autoFocus
             />

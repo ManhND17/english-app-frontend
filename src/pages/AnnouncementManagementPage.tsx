@@ -31,7 +31,7 @@ const AUDIENCE_LABELS: Record<AnnouncementAudience, string> = {
   ALL_STUDENTS: 'Tất cả học viên',
   ALL_TEACHERS: 'Tất cả giáo viên',
   ALL_USERS: 'Mọi người dùng',
-  COURSE: 'Cả lớp',
+  COURSE: 'Cả khóa học',
   SELECTED_STUDENTS: 'Một số học viên',
 }
 

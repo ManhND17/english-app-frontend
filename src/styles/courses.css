@@ -1165,7 +1165,7 @@
 
 .cm-date-error { color: #b91c1c; font-size: 13px; font-weight: 600; }
 
-/* Loại lớp, sĩ số, trạng thái khóa */
+/* Loại khóa học, sĩ số, trạng thái khóa */
 .cm-type--promax { background: #fff4ed; color: var(--brand-600); }
 .cm-capacity { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
 .cm-course-status { display: inline-block; margin-right: 6px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }

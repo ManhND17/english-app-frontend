@@ -34,7 +34,7 @@ type Insights = {
 const FEED_TYPES: Record<ActivityType, { icon: JSX.Element; label: string }> = {
   SUBMITTED: { icon: <FileUp size={15} />, label: 'Nộp bài' },
   GRADED: { icon: <CheckCircle2 size={15} />, label: 'Đã chấm' },
-  ENROLLED: { icon: <UserPlus size={15} />, label: 'Vào lớp' },
+  ENROLLED: { icon: <UserPlus size={15} />, label: 'Vào khóa học' },
   MATERIAL_UPLOADED: { icon: <UploadCloud size={15} />, label: 'Tài liệu' },
 }
 
@@ -59,7 +59,7 @@ const REASON_CHIPS: Record<AtRiskStudent['reason'], string> = { NO_PLAN: 'red', 
 
 function riskDetail(student: AtRiskStudent) {
   switch (student.reason) {
-    case 'NO_PLAN': return 'Gói hiện tại không còn bao gồm lớp này'
+    case 'NO_PLAN': return 'Gói hiện tại không còn bao gồm khóa học này'
     case 'INACTIVE': return `Không học ${student.value} ngày`
     case 'LATE_SUBMISSIONS': return `${student.value} bài nộp trễ hoặc chưa nộp (30 ngày)`
     case 'LOW_SCORE': return `Điểm TB ${student.value}/100 (30 ngày)`
@@ -192,7 +192,7 @@ export default function TeacherOverviewPage() {
   const todayText = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date())
   const atRiskCount = insights?.atRisk.length ?? 0
   const summary = loading
-    ? 'Đang tổng hợp dữ liệu lớp học…'
+    ? 'Đang tổng hợp dữ liệu khóa học…'
     : `${view.pendingTotal > 0 ? `Có ${view.pendingTotal} bài nộp đang chờ chấm.` : 'Không có bài nào chờ chấm.'}`
       + (view.dueSoon.length || atRiskCount
         ? ` Hôm nay tập trung vào ${[view.dueSoon.length ? `${view.dueSoon.length} hạn nộp` : '', atRiskCount ? `${atRiskCount} học viên cần chú ý` : ''].filter(Boolean).join(' và ')}.`
@@ -222,7 +222,7 @@ export default function TeacherOverviewPage() {
         <Kpi label="Khóa học phụ trách" value={loading ? '…' : <AnimatedNumber value={summaries.length} />}
           sub={`${view.activeCourses.length} khóa đang mở`} onClick={() => navigate('/courses')} />
         <Kpi label="Học viên đang học" value={loading ? '…' : <AnimatedNumber value={view.activeStudents} />}
-          sub="Tổng các lớp phụ trách" onClick={() => navigate('/students')} />
+          sub="Tổng các khóa học phụ trách" onClick={() => navigate('/students')} />
         <Kpi label="Bài cần chấm" value={loading ? '…' : <AnimatedNumber value={view.pendingTotal} />}
           sub={view.lateTotal > 0 ? `${view.lateTotal} bài nộp trễ` : 'Bài nộp chưa có điểm'} onClick={() => navigate(view.activeCourses[0] ? `/courses/${view.activeCourses[0].course.id}/grading` : '/my_courses')} />
         <Kpi label="Tỷ lệ nộp bài" value={loading ? '…' : view.submitRate === null ? '—' : <AnimatedNumber value={view.submitRate} suffix="%" />}
@@ -274,7 +274,7 @@ export default function TeacherOverviewPage() {
 
         {/* ── My classes ── */}
         <section className="ov-panel ov-span-12">
-          <PanelHead title="Lớp học của tôi" actionLabel="Tất cả khóa học" onAction={() => navigate('/courses')} />
+          <PanelHead title="Khóa học của tôi" actionLabel="Tất cả khóa học" onAction={() => navigate('/courses')} />
           {loading ? <Skeleton rows={2} /> : summaries.length === 0 ? <Empty text="Bạn chưa được phân công phụ trách khóa học nào." /> : (
             <div className="td-courses">
               {summaries.map(item => {
@@ -349,7 +349,7 @@ export default function TeacherOverviewPage() {
                     <span className="td-feed-text">
                       {item.type === 'SUBMITTED' && <><b>{item.actorName}</b> đã nộp <em>{item.title}</em></>}
                       {item.type === 'GRADED' && <>Đã chấm bài <em>{item.title}</em> của <b>{item.actorName}</b></>}
-                      {item.type === 'ENROLLED' && <><b>{item.actorName}</b> vừa tham gia lớp</>}
+                      {item.type === 'ENROLLED' && <><b>{item.actorName}</b> vừa tham gia khóa học</>}
                       {item.type === 'MATERIAL_UPLOADED' && <>Tài liệu <em>{item.title}</em> được tải lên</>}
                     </span>
                     <span className="td-feed-course" title={item.courseName}>{item.courseName}</span>

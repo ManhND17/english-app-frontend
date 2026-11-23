@@ -2,7 +2,7 @@ import type { ContentScope } from '../../types'
 
 export const CONTENT_SCOPES: Array<{ value: ContentScope; label: string; hint: string }> = [
   { value: 'SYSTEM', label: 'Kho dùng chung', hint: 'Mọi học viên (kể cả tài khoản Free) tự học được' },
-  { value: 'COURSE', label: 'Kho khóa học', hint: 'Chỉ học viên trong lớp, qua bài tập của lớp' },
+  { value: 'COURSE', label: 'Kho khóa học', hint: 'Chỉ học viên trong khóa học, qua bài tập của khóa học' },
 ]
 
 export const contentScopeLabel = (scope?: ContentScope | null) =>
@@ -27,5 +27,5 @@ export default function ContentScopeField({ value, disabled = false, className =
 /** Small badge shown in lists: only the course library is marked, the shared library is the default. */
 export function ContentScopeBadge({ scope }: { scope?: ContentScope | null }) {
   if (scope !== 'COURSE') return null
-  return <span className="content-scope-badge" title="Chỉ dùng trong lớp, qua bài tập của lớp">Kho khóa học</span>
+  return <span className="content-scope-badge" title="Chỉ dùng trong khóa học, qua bài tập của khóa học">Kho khóa học</span>
 }

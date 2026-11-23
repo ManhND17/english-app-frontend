@@ -56,7 +56,7 @@ const PLAN_REASONS: Record<string, string> = {
   GOAL_FOCUS: 'Theo mục tiêu học',
   ASSIGNMENT_OVERDUE: 'Bài tập quá hạn',
   ASSIGNMENT_DUE: 'Bài tập sắp đến hạn',
-  CLASS_SYLLABUS: 'Theo giáo trình lớp',
+  CLASS_SYLLABUS: 'Theo giáo trình khóa học',
   KEEP_STREAK: 'Giữ chuỗi học',
 }
 /** Plan item status -> roadmap status chip colours (todo = light blue, in progress = solid blue, done = green). */

@@ -17,8 +17,8 @@ export const CEFR_LEVELS: Array<{ value: CefrLevel; label: string }> = [
  * Premium and Pro Max learners; a Pro Max class only Pro Max learners and adds chat, periodic reviews and live lessons.
  */
 export const COURSE_PLANS: Array<{ value: PlanName; label: string; hint: string }> = [
-  { value: 'PREMIUM', label: 'Lớp Premium', hint: 'Học viên Premium và Pro Max · lộ trình, tự chấm, bảng xếp hạng' },
-  { value: 'PRO_MAX', label: 'Lớp Pro Max', hint: 'Chỉ học viên Pro Max · thêm chat, nhận xét định kỳ, học trực tuyến' },
+  { value: 'PREMIUM', label: 'Khóa học Premium', hint: 'Học viên Premium và Pro Max · lộ trình, tự chấm, bảng xếp hạng' },
+  { value: 'PRO_MAX', label: 'Khóa học Pro Max', hint: 'Chỉ học viên Pro Max · thêm chat, nhận xét định kỳ, học trực tuyến' },
 ]
 
 export const COURSE_STATUSES: Array<{ value: CourseStatus; label: string; hint: string }> = [

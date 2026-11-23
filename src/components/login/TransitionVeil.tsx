@@ -7,7 +7,7 @@ const MESSAGES = [
   'thiết lập phiên làm việc bảo mật…',
   'nạp quyền truy cập…',
   'tải danh sách khóa học…',
-  'tải lớp học và học viên…',
+  'tải khóa học và học viên…',
   'dựng bảng điều khiển…',
 ]
 

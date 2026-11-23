@@ -115,7 +115,7 @@ export function LiveAttendanceModal({ courseId, activityId, activityTitle, onClo
           <div className="live-att-container">
             <div className="live-att-stats-bar">
               <div className="live-att-stat-item">
-                <span className="live-att-stat-label">Sĩ số lớp</span>
+                <span className="live-att-stat-label">Sĩ số khóa học</span>
                 <span className="live-att-stat-value">{data.totalStudents}</span>
               </div>
               <div className="live-att-stat-item live-att-stat-item--green">

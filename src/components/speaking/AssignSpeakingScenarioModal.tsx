@@ -154,7 +154,7 @@ export const AssignSpeakingScenarioModal: React.FC<AssignSpeakingScenarioModalPr
 
             <div className="cf-field cf-span-2">
               <label htmlFor="sm-assign-course">
-                Giao cho khóa học / Lớp học <span className="cf-required">*</span>
+                Giao cho khóa học <span className="cf-required">*</span>
               </label>
               <select
                 id="sm-assign-course"

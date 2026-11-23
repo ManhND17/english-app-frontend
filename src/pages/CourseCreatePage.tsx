@@ -36,10 +36,10 @@ export default function CourseCreatePage() {
         </div>
         <aside className="cd-overview-side">
           <section className="cc-form-card cm-section">
-            <h2 className="cm-section-title">Loại lớp</h2>
+            <h2 className="cm-section-title">Loại khóa học</h2>
             <ul className="cd-tips">
               {COURSE_PLANS.map(item => <li key={item.value}><strong>{item.label}:</strong> {item.hint}.</li>)}
-              <li>Tài khoản Basic không tham gia được lớp học.</li>
+              <li>Tài khoản Basic không tham gia được khóa học.</li>
             </ul>
           </section>
           <section className="cc-form-card cm-section">

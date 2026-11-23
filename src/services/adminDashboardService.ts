@@ -385,7 +385,7 @@ export async function loadAdminDashboard(): Promise<AdminDashboardData> {
       severity: 'info',
       badge: 'Học liệu',
       title: `${exercisesDraft} bài luyện kỹ năng đang ở trạng thái bản nháp`,
-      description: 'Rà soát nội dung và xuất bản để giáo viên giao bài cho lớp học.',
+      description: 'Rà soát nội dung và xuất bản để giáo viên giao bài cho khóa học.',
       actionLabel: 'Duyệt xuất bản',
       targetPage: 'skill-exercises',
     })

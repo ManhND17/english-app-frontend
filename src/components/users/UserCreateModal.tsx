@@ -6,7 +6,7 @@ import { FULL_NAME_MAX, FULL_NAME_MIN, PHONE_ERROR, PHONE_PATTERN, isPasswordVal
 import type { Role, UserCreateParams } from '../../types'
 
 const ROLE_CARDS: { value: Role; label: string; hint: string; icon: typeof Shield }[] = [
-  { value: 'TEACHER', label: 'Giáo viên', hint: 'Quản lý lớp, giao bài, xem tiến độ', icon: UserCheck },
+  { value: 'TEACHER', label: 'Giáo viên', hint: 'Quản lý khóa học, giao bài, xem tiến độ', icon: UserCheck },
   { value: 'STUDENT', label: 'Học viên', hint: 'Học trên ứng dụng di động', icon: GraduationCap },
   { value: 'ADMIN', label: 'Quản trị viên', hint: 'Toàn quyền hệ thống', icon: Shield },
 ]

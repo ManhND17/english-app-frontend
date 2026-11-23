@@ -184,7 +184,7 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
             </div>
 
             <div className="cf-field cf-span-2">
-              <span className="cf-label" id="cf-plan-label">Loại lớp</span>
+              <span className="cf-label" id="cf-plan-label">Loại khóa học</span>
               <div className="cf-plans cf-plans--two" role="radiogroup" aria-labelledby="cf-plan-label">
                 {COURSE_PLANS.map(item => {
                   const selected = form.requiredPlan === item.value
@@ -205,7 +205,7 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
               {planRaised && (
                 <p className="cf-plan-warning" role="status">
                   <AlertTriangle size={15} aria-hidden="true" />
-                  <span>Học viên không có gói {COURSE_PLANS[planRank(form.requiredPlan)].label} trở lên sẽ bị khóa nội dung lớp ngay khi lưu và được đưa ra khỏi lớp vào 00:00.</span>
+                  <span>Học viên không có gói {COURSE_PLANS[planRank(form.requiredPlan)].label} trở lên sẽ bị khóa nội dung khóa học ngay khi lưu và được đưa ra khỏi khóa học vào 00:00.</span>
                 </p>
               )}
             </div>
@@ -237,7 +237,7 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
               <DatePicker id="cf-enroll-close" value={form.enrollmentCloseAt ?? ''} min={form.enrollmentOpenAt || undefined} invalid={Boolean(errors.enrollmentCloseAt)} disabled={saving} onChange={value => set('enrollmentCloseAt', value)} />
               {errors.enrollmentCloseAt
                 ? <span className="cf-error">{errors.enrollmentCloseAt}</span>
-                : <span className="cf-inline-note">Để trống: lớp đang học nhận thêm học viên tới hết tuần 2.</span>}
+                : <span className="cf-inline-note">Để trống: khóa học đang diễn ra vẫn nhận thêm học viên tới hết tuần 2.</span>}
             </div>
 
             <div className="cf-field">

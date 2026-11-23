@@ -472,7 +472,7 @@ function EditReviewModal({ review, readOnly = false, onClose, onSaved, onPublish
           <div>
             <h2 id="cr-edit-title">Nhận xét học viên: {review.studentName}</h2>
             <small className="cr-modal-subtitle">
-              Lớp {review.courseName} · {review.periodType === 'WEEK' ? `Tuần ${review.periodIndex}` : review.periodType === 'BLOCK' ? `Khối ${review.periodIndex}` : 'Cuối khóa'}
+              Khóa học {review.courseName} · {review.periodType === 'WEEK' ? `Tuần ${review.periodIndex}` : review.periodType === 'BLOCK' ? `Khối ${review.periodIndex}` : 'Cuối khóa'}
             </small>
           </div>
           <button type="button" className="cc-modal-close" aria-label="Đóng" disabled={busy} onClick={onClose}>

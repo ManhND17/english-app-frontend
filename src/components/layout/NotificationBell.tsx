@@ -165,7 +165,7 @@ export default function NotificationBell() {
               <div className="notif-empty">
                 <BellOff size={26} />
                 <strong>{error ? 'Không tải được thông báo' : 'Chưa có thông báo nào'}</strong>
-                <span>{error ? 'Vui lòng thử lại sau.' : 'Bài nộp mới và các cập nhật lớp học sẽ xuất hiện tại đây.'}</span>
+                <span>{error ? 'Vui lòng thử lại sau.' : 'Bài nộp mới và các cập nhật khóa học sẽ xuất hiện tại đây.'}</span>
               </div>
             ) : items.map(item => <NotificationRow key={item.id} item={item} onOpen={openNotification} />)}
           </div>

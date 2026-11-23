@@ -112,7 +112,7 @@ export default function NotificationCenterPage() {
             <div className="notif-empty">
               <BellOff size={30} />
               <strong>{filter === 'UNREAD' ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo nào'}</strong>
-              <span>Bài nộp mới và các cập nhật lớp học sẽ xuất hiện tại đây.</span>
+              <span>Bài nộp mới và các cập nhật khóa học sẽ xuất hiện tại đây.</span>
             </div>
           ) : groups.map(group => (
             <section className="notif-group" key={group.key}>

@@ -13,7 +13,7 @@ export interface EditStudentStatusModalProps {
 }
 
 const options: Array<{ value: CourseStudentStatus; title: string; description: string; icon: JSX.Element }> = [
-  { value: 'ACTIVE', title: 'Đang học', description: 'Học viên xem được tài liệu, lộ trình và nhận bài tập của khóa. Chỉ kích hoạt được khi gói của học viên đủ cho loại lớp.', icon: <PlayCircle size={18} /> },
+  { value: 'ACTIVE', title: 'Đang học', description: 'Học viên xem được tài liệu, lộ trình và nhận bài tập của khóa. Chỉ kích hoạt được khi gói của học viên đủ cho loại khóa học.', icon: <PlayCircle size={18} /> },
   { value: 'INACTIVE', title: 'Tạm ngưng', description: 'Giữ lại lịch sử học tập nhưng tạm khóa quyền truy cập khóa học. Hệ thống cũng tự chuyển sang trạng thái này khi gói của học viên hết hạn.', icon: <PauseCircle size={18} /> },
 ]
 

@@ -137,7 +137,7 @@ export default function CourseDetailPage({ courseId, role, tab }: CourseDetailPa
             <span className="cm-drawer-tags">
               <span className="cm-hero-code">#CRS-{course.id}</span>
               {course.cefrTarget && <span className="cm-level">CEFR {course.cefrTarget}</span>}
-              <span className="cm-level" title="Loại lớp">Lớp {coursePlanLabel(course.requiredPlan)}</span>
+              <span className="cm-level" title="Loại khóa học">Khóa học {coursePlanLabel(course.requiredPlan)}</span>
               {course.isActive
                 ? <span className={`cm-course-status cm-course-status--${(course.status ?? 'DRAFT').toLowerCase()}`}>{courseStatusLabel(course.status)}</span>
                 : <span className="sm-status sm-status--inactive"><i aria-hidden="true" />Tạm ngưng</span>}

@@ -21,7 +21,7 @@ export default function HeroHeadline() {
         <span className="nl-morph" aria-hidden="true">{MORPH.map(word => <b key={word}>{word}</b>)}</span>
         <span className="nl-sr">{MORPH.join(', ')}</span>
       </h1>
-      <p>Lộ trình cá nhân hóa theo chuẩn CEFR, lớp học cùng giáo viên và theo dõi tiến độ trên một nền tảng.</p>
+      <p>Lộ trình cá nhân hóa theo chuẩn CEFR, khóa học cùng giáo viên và theo dõi tiến độ trên một nền tảng.</p>
     </div>
   )
 }

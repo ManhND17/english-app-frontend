@@ -106,8 +106,8 @@ export default function LearningLogPage({ fixedCourseId }: { fixedCourseId?: num
 
       <section className="sm-card ll-filters">
         <div className="ll-filter-row">
-          {!fixedCourseId && <div className="ll-select"><SelectMenu block label="Lớp" icon={<GraduationCap size={16} />} emptyOption="Tất cả lớp" options={courseOptions} value={courseId} onChange={filter(setCourseId)} /></div>}
-          <div className="ll-select"><SelectMenu block label="Học viên" icon={<Users size={16} />} emptyOption={courseId ? 'Tất cả học viên' : 'Chọn lớp trước'} options={students}
+          {!fixedCourseId && <div className="ll-select"><SelectMenu block label="Khóa học" icon={<GraduationCap size={16} />} emptyOption="Tất cả khóa học" options={courseOptions} value={courseId} onChange={filter(setCourseId)} /></div>}
+          <div className="ll-select"><SelectMenu block label="Học viên" icon={<Users size={16} />} emptyOption={courseId ? 'Tất cả học viên' : 'Chọn khóa học trước'} options={students}
             value={studentId} disabled={!courseId} onChange={filter(setStudentId)} /></div>
           <div className="ll-select"><SelectMenu block label="Loại hoạt động" icon={<NotebookTabs size={16} />} emptyOption="Mọi hoạt động" options={TYPE_OPTIONS} value={type} onChange={filter(setType)} /></div>
           <div className="ll-presets" role="group" aria-label="Khoảng thời gian">
@@ -143,7 +143,7 @@ export default function LearningLogPage({ fixedCourseId }: { fixedCourseId?: num
                 <tr key={index} className="cm-skeleton-row">{Array.from({ length: 6 }, (_, cell) => <td key={cell}><span className="cm-sk cm-sk-text" /></td>)}</tr>
               )) : entries.length === 0 ? (
                 <tr><td colSpan={6}><div className="sm-empty"><NotebookTabs size={32} /><strong>Không có hoạt động nào</strong>
-                  <span>Thử đổi lớp, học viên, loại hoạt động hoặc khoảng ngày.</span></div></td></tr>
+                  <span>Thử đổi khóa học, học viên, loại hoạt động hoặc khoảng ngày.</span></div></td></tr>
               ) : entries.map((entry, index) => {
                 const kind = TYPES[entry.type] ?? { label: entry.type, icon: <NotebookTabs size={14} /> }
                 return (

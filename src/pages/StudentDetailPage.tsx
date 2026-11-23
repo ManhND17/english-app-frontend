@@ -192,7 +192,7 @@ export default function StudentDetailPage({ courseId, studentId, role }: Student
             {student && (
               <>
                 <div className="sd-hero-meta-course"><dt><GraduationCap size={14} /> Khóa học</dt><dd title={courseName}>{courseName}</dd></div>
-                <div><dt><CalendarDays size={14} /> Ngày tham gia lớp</dt><dd>{formatDate(student.joinedAt)}</dd></div>
+                <div><dt><CalendarDays size={14} /> Ngày tham gia khóa học</dt><dd>{formatDate(student.joinedAt)}</dd></div>
               </>
             )}
             <div><dt><CalendarDays size={14} /> Tạo tài khoản</dt><dd>{formatDate(info?.createdAt)}</dd></div>
