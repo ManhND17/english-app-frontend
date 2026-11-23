@@ -26,7 +26,7 @@ export default function CourseTableRow({ course, onView }: CourseTableRowProps) 
       </td>
       <td>
         {course.cefrTarget ? <span className="cm-level">{course.cefrTarget}</span> : <span className="cm-level cm-level--none">—</span>}
-        {' '}<span className={`cm-level cm-type cm-type--${course.requiredPlan === 'PRO_MAX' ? 'promax' : 'premium'}`} title="Loại lớp">{coursePlanLabel(course.requiredPlan)}</span>
+        {' '}<span className={`cm-level cm-type cm-type--${course.requiredPlan === 'PRO_MAX' ? 'promax' : 'premium'}`} title="Loại khóa học">{coursePlanLabel(course.requiredPlan)}</span>
         {course.maxStudents != null && <small className="cm-capacity" title="Sĩ số tối đa">Tối đa {course.maxStudents} HV</small>}
       </td>
       <td>

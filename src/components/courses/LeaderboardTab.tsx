@@ -31,8 +31,8 @@ const METRIC_OPTIONS: Array<{ value: CourseLeaderboardMetric; label: string }> =
 
 const METRIC_RULES: Record<CourseLeaderboardMetric, string> = {
   COURSE_POINTS: 'Ưu tiên: 1. Số bài nộp → 2. Điểm trung bình → 3. Thời gian rèn luyện → 4. Hoàn thành sớm hơn',
-  XP: 'Xếp theo XP kiếm được trong kỳ, tính từ ngày học viên vào lớp. Bằng XP thì cùng hạng.',
-  STUDY_TIME: 'Xếp theo thời gian học trong kỳ, tính từ ngày học viên vào lớp. Bằng thời gian thì cùng hạng.',
+  XP: 'Xếp theo XP kiếm được trong kỳ, tính từ ngày học viên vào khóa học. Bằng XP thì cùng hạng.',
+  STUDY_TIME: 'Xếp theo thời gian học trong kỳ, tính từ ngày học viên vào khóa học. Bằng thời gian thì cùng hạng.',
 }
 
 /** Medals and the champion card only go to someone who has a score in the ranked metric. */
@@ -111,7 +111,7 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
         <div className="course-leaderboard-header__info">
           <div className="course-leaderboard-header__title-row">
             <Trophy className="course-leaderboard-header__icon" size={24} />
-            <h2 className="course-leaderboard-header__title">Bảng xếp hạng lớp học</h2>
+            <h2 className="course-leaderboard-header__title">Bảng xếp hạng khóa học</h2>
           </div>
           <p className="course-leaderboard-header__subtitle">{METRIC_RULES[metric]}</p>
         </div>

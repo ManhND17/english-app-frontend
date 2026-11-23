@@ -15,9 +15,9 @@ export default function CourseHealthTable({ rows, loading, onSelect }: Props) {
   if (rows.length === 0) return <PanelEmpty text="Bạn chưa được phân công phụ trách khóa học nào." />
 
   return (
-    <div className="tov-health" role="table" aria-label="Tình hình từng lớp">
+    <div className="tov-health" role="table" aria-label="Tình hình từng khóa học">
       <div className="tov-health-row tov-health-head" role="row">
-        <span role="columnheader">Lớp</span>
+        <span role="columnheader">Khóa học</span>
         <span role="columnheader" title="Học viên có học trong 7 ngày / sĩ số">Học 7 ngày</span>
         <span role="columnheader" title="Bài nộp đúng hạn trên số bài phải nộp, 30 ngày">Nộp đúng hạn</span>
         <span role="columnheader" title="Hoạt động của tuần hiện tại đã tới ngày mà học viên đã nộp">Kế hoạch tuần</span>

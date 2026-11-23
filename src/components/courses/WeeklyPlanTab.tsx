@@ -1100,7 +1100,7 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
 function ProgressTable({ progress }: { progress: CourseWeekProgress | null }) {
   if (!progress) return <p className="cm-muted">Đang tải tiến độ…</p>
   const columns = progress.studentProgressList[0]?.activities ?? []
-  if (progress.studentProgressList.length === 0) return <p className="cm-muted">Lớp chưa có học viên.</p>
+  if (progress.studentProgressList.length === 0) return <p className="cm-muted">Khóa học chưa có học viên.</p>
   if (columns.length === 0) return <p className="cm-muted">Tuần chưa có bài tập (hãy xuất bản tuần).</p>
   return (
     <div className="cw-progress scroll-area scroll-area--horizontal">

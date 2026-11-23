@@ -292,7 +292,7 @@ function SubscriptionList({ plans, flag, onFlagChange, range, includeSandbox, on
               size="sm"
               onClick={() => navigate(`/enrollment-requests?tab=suggestions&studentId=${lastGranted.user.id}`)}
             >
-              Xem lớp gợi ý
+              Xem khóa học gợi ý
             </Button>
             <button
               type="button"
@@ -523,7 +523,7 @@ function CancelModal({ subscription, onClose, onCancelled }: {
           <button type="button" className="cc-modal-close" aria-label="Đóng" disabled={saving} onClick={onClose}><X size={18} /></button>
         </header>
         <div className="cf-modal-body">
-          <p>Gói <strong>{coursePlanLabel(subscription.plan)}</strong> của <strong>{subscription.user.fullName}</strong> (hiệu lực đến {formatDate(subscription.endDate)}) sẽ kết thúc ngay. Học viên quay về gói Basic, có thể rời các lớp yêu cầu gói này, và nhận thông báo.</p>
+          <p>Gói <strong>{coursePlanLabel(subscription.plan)}</strong> của <strong>{subscription.user.fullName}</strong> (hiệu lực đến {formatDate(subscription.endDate)}) sẽ kết thúc ngay. Học viên quay về gói Basic, có thể rời các khóa học yêu cầu gói này, và nhận thông báo.</p>
           {error && <div className="cc-modal-error" role="alert">{error}</div>}
         </div>
         <footer className="cc-modal-footer">

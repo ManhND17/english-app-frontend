@@ -76,9 +76,9 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
     {
       title: 'ĐÀO TẠO & KHÓA HỌC',
       items: [
-        // Học viên, lộ trình và tài liệu của một lớp nằm trong trang chi tiết khóa học.
+        // Học viên, lộ trình và tài liệu của một khóa học nằm trong trang chi tiết khóa học.
         { key: 'courses', label: 'Khóa học', icon: <GraduationCap size={15} />, apiPath: '/api/v1/admin/courses' },
-        { key: 'enrollment-requests', label: 'Xét duyệt vào lớp', icon: <ClipboardCheck size={15} />, apiPath: '/api/v1/admin/enrollment-requests' },
+        { key: 'enrollment-requests', label: 'Xét duyệt vào khóa học', icon: <ClipboardCheck size={15} />, apiPath: '/api/v1/admin/enrollment-requests' },
         { key: 'chat', label: 'Tin nhắn', icon: <MessageSquare size={15} />, apiPath: '/api/v1/chat' },
         { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} />, apiPath: '/api/v1/admin/leaderboards/global' },
       ],
@@ -113,9 +113,9 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       ],
     },
     {
-      title: 'LỚP HỌC CỦA TÔI',
+      title: 'KHÓA HỌC CỦA TÔI',
       items: [
-        // Học viên, lộ trình, tài liệu, bài tập, chấm điểm và nhật ký của một lớp nằm trong trang chi tiết khóa học.
+        // Học viên, lộ trình, tài liệu, bài tập, chấm điểm và nhật ký của một khóa học nằm trong trang chi tiết khóa học.
         { key: 'my_courses', label: 'Khóa học của tôi', icon: <GraduationCap size={15} />, apiPath: '/api/v1/teacher/courses' },
         { key: 'chat', label: 'Tin nhắn', icon: <MessageSquare size={15} />, apiPath: '/api/v1/chat' },
         { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} />, apiPath: '/api/v1/leaderboards/global' },

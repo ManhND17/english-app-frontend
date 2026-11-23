@@ -193,7 +193,7 @@ export default function CourseManagementPage({ role }: CourseManagementPageProps
               )) : visibleCourses.length === 0 ? (
                 <tr><td colSpan={COLUMN_COUNT}><div className="sm-empty"><GraduationCap size={32} />
                   <strong>{filtersActive ? 'Không có khóa học phù hợp' : 'Chưa có khóa học nào'}</strong>
-                  <span>{filtersActive ? 'Thử đổi từ khóa hoặc bộ lọc.' : canManage ? 'Bấm "Thêm khóa học" để tạo lớp học đầu tiên.' : 'Bạn chưa được phân công phụ trách khóa học nào.'}</span>
+                  <span>{filtersActive ? 'Thử đổi từ khóa hoặc bộ lọc.' : canManage ? 'Bấm "Thêm khóa học" để tạo khóa học đầu tiên.' : 'Bạn chưa được phân công phụ trách khóa học nào.'}</span>
                 </div></td></tr>
               ) : visibleCourses.map(course => (
                 <CourseTableRow key={course.id} course={course} onView={openDetail} />

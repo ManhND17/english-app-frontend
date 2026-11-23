@@ -90,7 +90,7 @@ export default function EnrollmentRequestPanel({
         onPendingCountChange?.(res.totalElements || 0)
       }
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Không thể tải danh sách yêu cầu vào lớp.')
+      setLoadError(err instanceof Error ? err.message : 'Không thể tải danh sách yêu cầu vào khóa học.')
     } finally {
       setLoading(false)
     }
@@ -104,7 +104,7 @@ export default function EnrollmentRequestPanel({
     setApprovingId(item.id)
     try {
       await enrollmentService.approve(item.id)
-      toast.success(`Đã duyệt ${item.studentName} vào lớp "${item.courseName}".`)
+      toast.success(`Đã duyệt ${item.studentName} vào khóa học "${item.courseName}".`)
       onApproved?.(item.courseId)
       onMutated?.()
       if (items.length === 1 && page > 0) {
@@ -189,7 +189,7 @@ export default function EnrollmentRequestPanel({
           <thead>
             <tr>
               <th>Học viên</th>
-              {fixedCourseId == null && <th>Lớp yêu cầu</th>}
+              {fixedCourseId == null && <th>Khóa học yêu cầu</th>}
               <th>Lời nhắn</th>
               <th>Thời gian</th>
               <th>Trạng thái</th>
@@ -220,7 +220,7 @@ export default function EnrollmentRequestPanel({
                     </strong>
                     <span>
                       {statusFilter === 'PENDING'
-                        ? 'Yêu cầu xin vào lớp mới của học viên sẽ xuất hiện tại đây.'
+                        ? 'Yêu cầu xin vào khóa học mới của học viên sẽ xuất hiện tại đây.'
                         : 'Thử đổi bộ lọc trạng thái hoặc khóa học để xem thêm.'}
                     </span>
                   </div>
@@ -264,7 +264,7 @@ export default function EnrollmentRequestPanel({
                             {item.courseName}
                           </button>
                           <div className="er-tags">
-                            <span className="er-tag">Lớp {coursePlanLabel(item.courseRequiredPlan)}</span>
+                            <span className="er-tag">Khóa học {coursePlanLabel(item.courseRequiredPlan)}</span>
                             {item.courseCefrTarget && (
                               <span className="er-tag er-tag--cefr">{item.courseCefrTarget}</span>
                             )}
@@ -431,7 +431,7 @@ function RejectModal({ request, onClose, onRejected }: RejectModalProps) {
     >
       <section className="cc-modal cf-modal sb-modal sb-modal--small" role="dialog" aria-modal="true" aria-labelledby="er-reject-title">
         <header className="cf-modal-header">
-          <h2 id="er-reject-title">Từ chối yêu cầu vào lớp</h2>
+          <h2 id="er-reject-title">Từ chối yêu cầu vào khóa học</h2>
           <button type="button" className="cc-modal-close" aria-label="Đóng" disabled={saving} onClick={onClose}>
             <X size={18} />
           </button>
@@ -440,7 +440,7 @@ function RejectModal({ request, onClose, onRejected }: RejectModalProps) {
           <div className="cf-modal-body cf-form scroll-area scroll-area--vertical">
             <div className="er-reject-summary cf-span-2">
               <strong>{request.studentName}</strong>
-              <span>Lớp: {request.courseName}</span>
+              <span>Khóa học: {request.courseName}</span>
             </div>
             <div className="cf-field cf-span-2">
               <label htmlFor="er-reject-note">Lý do từ chối <span className="cf-required">*</span></label>
@@ -451,7 +451,7 @@ function RejectModal({ request, onClose, onRejected }: RejectModalProps) {
                 autoFocus
                 disabled={saving}
                 maxLength={NOTE_MAX_LENGTH}
-                placeholder="Ví dụ: Lớp sắp khai giảng với trình độ B2, bạn có thể chọn lớp B1 phù hợp hơn."
+                placeholder="Ví dụ: Khóa học sắp khai giảng với trình độ B2, bạn có thể chọn khóa học B1 phù hợp hơn."
                 onChange={event => {
                   setNote(event.target.value)
                   if (error) setError('')

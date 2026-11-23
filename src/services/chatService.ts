@@ -12,7 +12,7 @@ import type {
 export const CHAT_UNREAD_CHANGED = 'english-app:chat-unread-changed'
 
 export const chatService = {
-  /** Lấy danh bạ người có thể chat (Học viên thấy GV các lớp Pro Max; GV thấy HV Pro Max đang học). */
+  /** Lấy danh bạ người có thể chat (Học viên thấy GV các khóa học Pro Max; GV thấy HV Pro Max đang học). */
   getContacts: (): Promise<ChatContact[]> => {
     return api<ChatContact[]>('/chat/contacts')
   },

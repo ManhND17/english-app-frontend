@@ -155,7 +155,7 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
           <h1>{greeting()}, {adminName}</h1>
           <p>
             {ready
-              ? `${formatNumber(data.users.total)} người dùng, ${formatNumber(data.courses.active)} lớp đang mở, ${formatNumber(data.subscriptions.activePaidLearners)} học viên trả phí.${alerts.length > 0 ? ` Có ${alerts.length} việc cần xử lý.` : ''}`
+              ? `${formatNumber(data.users.total)} người dùng, ${formatNumber(data.courses.active)} khóa học đang mở, ${formatNumber(data.subscriptions.activePaidLearners)} học viên trả phí.${alerts.length > 0 ? ` Có ${alerts.length} việc cần xử lý.` : ''}`
               : 'Đang tổng hợp số liệu hệ thống…'}
           </p>
         </div>
@@ -283,14 +283,14 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
 
         {/* ── Teacher workload ── */}
         <section className="ov-panel ov-span-5">
-          <PanelHead title="Giáo viên phụ trách nhiều lớp nhất" actionLabel="Người dùng" onAction={() => go('users')} />
+          <PanelHead title="Giáo viên phụ trách nhiều khóa học nhất" actionLabel="Người dùng" onAction={() => go('users')} />
           {!ready ? <Skeleton rows={4} /> : data.courses.teacherWorkloads.length === 0 ? <Empty text="Chưa có giáo viên nào được phân công." /> : (
             <ul className="ov-workloads">
               {data.courses.teacherWorkloads.slice(0, LIST_LIMIT).map(teacher => (
                 <li key={teacher.teacherId}>
                   <span className="ov-readiness-head">
                     <strong>{teacher.fullName}</strong>
-                    <small>{teacher.activeCourses} đang mở / {teacher.totalCourses} lớp</small>
+                    <small>{teacher.activeCourses} đang mở / {teacher.totalCourses} khóa học</small>
                   </span>
                   <span className="ov-meter"><i style={{ width: `${percentOf(teacher.totalCourses, maxCourses)}%` }} /></span>
                 </li>

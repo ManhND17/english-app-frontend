@@ -60,11 +60,11 @@ export default function ScoreDistributionCard({ courses, courseId: pageCourseId 
     <section className={`sm-card td-dist-card ${className}`.trim()}>
       <div className="td-dist-head">
         <h2 className="cm-section-title"><BarChart3 size={17} /> Phân bố điểm
-          <small className="td-dist-scope">Bài đã chấm · {courseId ? courseName ?? 'lớp đang chọn' : 'tất cả lớp'}</small></h2>
+          <small className="td-dist-scope">Bài đã chấm · {courseId ? courseName ?? 'khóa học đang chọn' : 'tất cả khóa học'}</small></h2>
         <div className="td-dist-range" role="group" aria-label="Khoảng thời gian">
           {courses && (
             <div className="td-dist-course">
-              <SelectMenu block label="Lớp" emptyOption="Tất cả lớp" options={courses.map(course => ({ value: course.id, label: course.name }))}
+              <SelectMenu block label="Khóa học" emptyOption="Tất cả khóa học" options={courses.map(course => ({ value: course.id, label: course.name }))}
                 value={ownCourseId} onChange={value => setOwnCourseId(value)} />
             </div>
           )}

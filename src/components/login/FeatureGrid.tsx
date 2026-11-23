@@ -6,7 +6,7 @@ const FEATURES = [
   { name: 'Phát âm IPA', desc: 'Chấm từng âm, chỉ ra âm cần sửa', icon: Mic },
   { name: 'Luyện nói với AI', desc: 'Hội thoại theo tình huống, có nhận xét', icon: MessagesSquare },
   { name: 'Đọc · Nghe · Ngữ pháp', desc: 'Bài luyện tự chấm, có giải thích', icon: Headphones },
-  { name: 'Lớp học & bài tập', desc: 'Giao bài, chấm điểm, nhắc nộp bài', icon: ClipboardCheck },
+  { name: 'Khóa học & bài tập', desc: 'Giao bài, chấm điểm, nhắc nộp bài', icon: ClipboardCheck },
   { name: 'Theo dõi tiến độ', desc: 'Kỹ năng, chuỗi học và mốc đạt được', icon: BarChart3 },
 ]
 

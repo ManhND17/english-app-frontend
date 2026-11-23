@@ -188,7 +188,7 @@ export default function StudentManagementPage({ role, fixedCourseId }: StudentMa
                 className={`sm-subnav-tab ${adminTab === 'requests' ? 'active' : ''}`}
                 onClick={() => setAdminTab('requests')}
               >
-                <span>Yêu cầu vào lớp</span>
+                <span>Yêu cầu vào khóa học</span>
                 <span className="sm-subnav-badge">{pendingCount}</span>
               </button>
             </div>

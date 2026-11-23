@@ -2,11 +2,11 @@ import type { Course, CourseStatus } from '../../types'
 
 /**
  * Lọc khóa học theo thời gian. Ngày dạng yyyy-MM-dd, tính cả hai đầu; để trống một đầu = không giới hạn đầu đó.
- * - OVERLAP "Diễn ra trong khoảng": lớp có ít nhất một ngày học trong khoảng (bắt đầu ≤ đến ngày và kết thúc ≥ từ ngày).
- *   Lớp thiếu ngày bắt đầu hoặc kết thúc coi như không giới hạn ở đầu đó.
- * - START "Bắt đầu trong khoảng": ngày bắt đầu nằm trong khoảng; lớp chưa có ngày bắt đầu bị loại.
- * - END "Kết thúc trong khoảng": ngày kết thúc nằm trong khoảng; lớp chưa có ngày kết thúc bị loại.
- * Lớp chưa có lịch (thiếu cả hai ngày) bị loại khi đã chọn khoảng.
+ * - OVERLAP "Diễn ra trong khoảng": khóa học có ít nhất một ngày học trong khoảng (bắt đầu ≤ đến ngày và kết thúc ≥ từ ngày).
+ *   Khóa học thiếu ngày bắt đầu hoặc kết thúc coi như không giới hạn ở đầu đó.
+ * - START "Bắt đầu trong khoảng": ngày bắt đầu nằm trong khoảng; khóa học chưa có ngày bắt đầu bị loại.
+ * - END "Kết thúc trong khoảng": ngày kết thúc nằm trong khoảng; khóa học chưa có ngày kết thúc bị loại.
+ * Khóa học chưa có lịch (thiếu cả hai ngày) bị loại khi đã chọn khoảng.
  */
 export type CourseDateMode = 'OVERLAP' | 'START' | 'END'
 

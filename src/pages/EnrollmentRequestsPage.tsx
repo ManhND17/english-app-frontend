@@ -80,13 +80,13 @@ export default function EnrollmentRequestsPage() {
           icon={<Clock size={18} />}
           label="Chờ xét duyệt"
           value={pendingCount != null ? String(pendingCount) : '—'}
-          sub="Yêu cầu vào lớp từ học viên"
+          sub="Yêu cầu vào khóa học từ học viên"
         />
         <KpiCard
           icon={<CheckCircle2 size={18} />}
           label="Đã duyệt"
           value={approvedCount != null ? String(approvedCount) : '—'}
-          sub="Đã ghi danh vào lớp"
+          sub="Đã ghi danh vào khóa học"
         />
         <KpiCard
           icon={<XCircle size={18} />}
@@ -106,7 +106,7 @@ export default function EnrollmentRequestsPage() {
               className={`sm-subnav-tab ${tab === 'queue' ? 'active' : ''}`}
               onClick={() => switchTab('queue')}
             >
-              <span>Yêu cầu vào lớp</span>
+              <span>Yêu cầu vào khóa học</span>
               {pendingCount != null && <span className="sm-subnav-badge">{pendingCount}</span>}
             </button>
             <button
@@ -116,7 +116,7 @@ export default function EnrollmentRequestsPage() {
               className={`sm-subnav-tab ${tab === 'suggestions' ? 'active' : ''}`}
               onClick={() => switchTab('suggestions')}
             >
-              <span>Gợi ý lớp cho học viên</span>
+              <span>Gợi ý khóa học cho học viên</span>
             </button>
           </div>
         </div>
@@ -200,7 +200,7 @@ function CourseSuggestionsTab({ initialStudentId, onEnrolled }: CourseSuggestion
       setSuggestions(data)
     } catch (err) {
       setSuggestions(null)
-      setSuggestionError(err instanceof Error ? err.message : 'Không tải được gợi ý lớp học cho học viên.')
+      setSuggestionError(err instanceof Error ? err.message : 'Không tải được gợi ý khóa học cho học viên.')
     } finally {
       setLoadingSuggestions(false)
     }
@@ -239,11 +239,11 @@ function CourseSuggestionsTab({ initialStudentId, onEnrolled }: CourseSuggestion
     setAddingCourseId(courseId)
     try {
       await courseService.addStudent(courseId, suggestions.student.id)
-      toast.success(`Đã thêm ${suggestions.student.fullName} vào lớp "${courseName}".`)
+      toast.success(`Đã thêm ${suggestions.student.fullName} vào khóa học "${courseName}".`)
       onEnrolled()
       await loadSuggestions(suggestions.student.id)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể thêm học viên vào lớp.')
+      toast.error(err instanceof Error ? err.message : 'Không thể thêm học viên vào khóa học.')
     } finally {
       setAddingCourseId(null)
     }
@@ -257,7 +257,7 @@ function CourseSuggestionsTab({ initialStudentId, onEnrolled }: CourseSuggestion
             <Search size={15} aria-hidden="true" />
             <input
               value={query}
-              placeholder="Tìm học viên theo tên hoặc email để gợi ý lớp…"
+              placeholder="Tìm học viên theo tên hoặc email để gợi ý khóa học…"
               aria-label="Tìm học viên"
               onChange={event => setQuery(event.target.value)}
             />
@@ -319,9 +319,9 @@ function CourseSuggestionsTab({ initialStudentId, onEnrolled }: CourseSuggestion
         {selectedStudentId == null ? (
           <div className="sm-empty">
             <Sparkles size={32} />
-            <strong>Chọn học viên để xem lớp phù hợp</strong>
+            <strong>Chọn học viên để xem khóa học phù hợp</strong>
             <span>
-              Tìm kiếm học viên ở thanh phía trên, hoặc mở từ thông báo kích hoạt gói để xếp lớp nhanh theo gói và trình độ CEFR.
+              Tìm kiếm học viên ở thanh phía trên, hoặc mở từ thông báo kích hoạt gói để ghi danh vào khóa học nhanh theo gói và trình độ CEFR.
             </span>
           </div>
         ) : loadingSuggestions && !suggestions ? (
@@ -357,14 +357,14 @@ function CourseSuggestionsTab({ initialStudentId, onEnrolled }: CourseSuggestion
               <div className="sm-empty">
                 <GraduationCap size={32} />
                 <strong>Học viên đang dùng gói Basic</strong>
-                <span>Chỉ học viên gói Premium hoặc Pro Max mới có thể tham gia lớp học.</span>
+                <span>Chỉ học viên gói Premium hoặc Pro Max mới có thể tham gia khóa học.</span>
               </div>
             ) : suggestions.courses.length === 0 ? (
               <div className="sm-empty">
                 <GraduationCap size={32} />
-                <strong>Chưa có lớp gợi ý phù hợp</strong>
+                <strong>Chưa có khóa học gợi ý phù hợp</strong>
                 <span>
-                  Không có lớp đang mở đăng ký (hoặc đang học trong hạn) khớp với gói {coursePlanLabel(suggestions.student.currentPlan)}
+                  Không có khóa học đang mở đăng ký (hoặc đang học trong hạn) khớp với gói {coursePlanLabel(suggestions.student.currentPlan)}
                   {suggestions.student.cefrLevel ? ` và trình độ ±1 bậc của ${suggestions.student.cefrLevel}` : ''}.
                 </span>
               </div>
@@ -386,7 +386,7 @@ function CourseSuggestionsTab({ initialStudentId, onEnrolled }: CourseSuggestion
                         </button>
                         <div className="er-tags">
                           {course.cefrTarget && <span className="er-tag er-tag--cefr">CEFR {course.cefrTarget}</span>}
-                          <span className="er-tag er-tag--plan">Lớp {coursePlanLabel(course.requiredPlan)}</span>
+                          <span className="er-tag er-tag--plan">Khóa học {coursePlanLabel(course.requiredPlan)}</span>
                           <span className="er-tag">{courseStatusLabel(course.status)}</span>
                           <span className={`er-tag ${course.full ? 'er-tag--danger' : 'er-tag--seats'}`}>
                             {course.full ? 'Hết chỗ' : `Còn ${course.seatsLeft}/${course.maxStudents} chỗ`}
@@ -428,7 +428,7 @@ function CourseSuggestionsTab({ initialStudentId, onEnrolled }: CourseSuggestion
                         icon={<ExternalLink size={14} />}
                         onClick={() => navigate(`/courses/${course.id}/students`)}
                       >
-                        Mở lớp
+                        Mở khóa học
                       </Button>
                       <Button
                         variant="primary"
@@ -439,7 +439,7 @@ function CourseSuggestionsTab({ initialStudentId, onEnrolled }: CourseSuggestion
                         loadingText="Đang thêm…"
                         onClick={() => void handleEnroll(course.id, course.name)}
                       >
-                        Thêm vào lớp
+                        Thêm vào khóa học
                       </Button>
                     </div>
                   </article>

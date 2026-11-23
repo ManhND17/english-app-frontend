@@ -55,7 +55,7 @@ export default function LoginForm({
           <h2>Nex<b>Lingo</b></h2>
         </div>
         <p className="nl-greet">{greeting()}</p>
-        <p className="nl-sub">Đăng nhập để quản lý lớp học, nội dung và học viên.</p>
+        <p className="nl-sub">Đăng nhập để quản lý khóa học, nội dung và học viên.</p>
 
         {error && <div className="nl-alert" role="alert">{error}</div>}
         {notice && <div className="nl-alert nl-alert--ok" role="status">{notice}</div>}

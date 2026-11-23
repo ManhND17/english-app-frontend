@@ -21,7 +21,7 @@ const REASON_TONES: Record<AtRiskReason, string> = { NO_PLAN: 'gray', INACTIVE: 
 
 function detail(signal: RiskSignal) {
   switch (signal.reason) {
-    case 'NO_PLAN': return 'Gói hiện tại không còn bao gồm lớp này'
+    case 'NO_PLAN': return 'Gói hiện tại không còn bao gồm khóa học này'
     case 'INACTIVE': return `Không học ${signal.value} ngày`
     case 'LATE_SUBMISSIONS': return `${signal.value} bài nộp trễ hoặc chưa nộp (30 ngày)`
     case 'LOW_SCORE': return `Điểm TB ${signal.value}/100 (30 ngày)`

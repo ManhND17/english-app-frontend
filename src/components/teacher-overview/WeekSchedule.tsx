@@ -63,7 +63,7 @@ export default function WeekSchedule({ agenda, loading, onOpen }: Props) {
                   </button>
                   {canJoin && (
                     <a className="tov-join" href={item.meetingUrl ?? undefined} target="_blank" rel="noopener noreferrer">
-                      Vào lớp <ExternalLink size={13} />
+                      Vào học <ExternalLink size={13} />
                     </a>
                   )}
                 </li>

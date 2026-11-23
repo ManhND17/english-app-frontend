@@ -38,7 +38,7 @@ export default function CourseFilterPanel({ value, teachers, onApply }: CourseFi
           </select>
         </label>
         <label className="cm-filter-field">
-          <span>Loại lớp</span>
+          <span>Loại khóa học</span>
           <select className="cm-select" value={draft.type} onChange={event => set({ type: event.target.value as CourseTypeFilter })}>
             <option value="all">Tất cả</option>
             {COURSE_PLANS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}

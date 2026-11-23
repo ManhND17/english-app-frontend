@@ -130,7 +130,7 @@ export default function ActivityFormModal({
   const kinds: Array<{ value: Kind; label: string; hint: string; icon: JSX.Element; disabled?: boolean }> = [
     { value: 'LESSON', label: 'Bài học', hint: 'Tự tạo bài tập khi xuất bản tuần', icon: <BookOpenCheck size={16} /> },
     { value: 'MATERIAL', label: 'Tài liệu', hint: 'Học viên xem, không có bài nộp', icon: <FileText size={16} /> },
-    { value: 'LIVE_SESSION', label: 'Học trực tuyến', hint: allowLive ? 'Giờ học và link họp' : 'Chỉ lớp Pro Max', icon: <Video size={16} />, disabled: !allowLive },
+    { value: 'LIVE_SESSION', label: 'Học trực tuyến', hint: allowLive ? 'Giờ học và link họp' : 'Chỉ khóa học Pro Max', icon: <Video size={16} />, disabled: !allowLive },
   ]
 
   return (
@@ -204,10 +204,10 @@ export default function ActivityFormModal({
 
             {kind === 'MATERIAL' && (
               <div className="cf-field cf-span-2">
-                <label htmlFor="cw-material">Tài liệu của lớp</label>
+                <label htmlFor="cw-material">Tài liệu của khóa học</label>
                 <select id="cw-material" className={`cf-input${errors.refId ? ' cf-input--error' : ''}`} value={refId} disabled={saving || contentLocked}
                   onChange={event => setRefId(event.target.value ? Number(event.target.value) : '')}>
-                  <option value="">{materials.length ? 'Chọn tài liệu' : 'Lớp chưa có tài liệu (tải lên ở tab Tài liệu)'}</option>
+                  <option value="">{materials.length ? 'Chọn tài liệu' : 'Khóa học chưa có tài liệu (tải lên ở tab Tài liệu)'}</option>
                   {materials.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
                 </select>
               </div>

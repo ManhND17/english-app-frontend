@@ -132,7 +132,7 @@ export default function TeacherOverviewPage() {
   }
 
   const todayText = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date())
-  const scopeText = courseId ? courseName ?? 'Lớp đang chọn' : 'Tất cả lớp'
+  const scopeText = courseId ? courseName ?? 'Khóa học đang chọn' : 'Tất cả khóa học'
 
   return (
     <div className="ov-page">
@@ -142,11 +142,11 @@ export default function TeacherOverviewPage() {
         <div className="ov-header-main">
           <span className="ov-date">{todayText}</span>
           <h1>{greeting()}, {name}</h1>
-          <p>{loading ? 'Đang tổng hợp dữ liệu lớp học…' : `${view.openCourses} khóa đang mở · ${view.students} học viên đang học`}</p>
+          <p>{loading ? 'Đang tổng hợp dữ liệu khóa học…' : `${view.openCourses} khóa đang mở · ${view.students} học viên đang học`}</p>
         </div>
         <div className="tov-header-tools">
           <div className="tov-course-filter">
-            <SelectMenu block label="Lọc theo lớp" emptyOption="Tất cả lớp" options={courses.map(course => ({ value: course.id, label: course.name }))}
+            <SelectMenu block label="Lọc theo khóa học" emptyOption="Tất cả khóa học" options={courses.map(course => ({ value: course.id, label: course.name }))}
               value={courseId} onChange={value => setCourseId(value)} />
           </div>
           <nav className="ov-header-actions" aria-label="Lối tắt">
@@ -173,7 +173,7 @@ export default function TeacherOverviewPage() {
         </section>
 
         <section className="ov-panel ov-span-12">
-          <PanelHead title="Tình hình từng lớp" note={courseId ? 'Bấm lần nữa để mở lớp' : 'Bấm một lớp để lọc cả trang'} />
+          <PanelHead title="Tình hình từng khóa học" note={courseId ? 'Bấm lần nữa để mở khóa học' : 'Bấm một khóa học để lọc cả trang'} />
           <CourseHealthTable rows={panels.health} loading={loading} onSelect={selectHealthRow} />
         </section>
 
