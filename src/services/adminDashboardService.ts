@@ -263,7 +263,8 @@ export async function loadAdminDashboard(): Promise<AdminDashboardData> {
   const subGroup = results[2].status === 'fulfilled' ? results[2].value : null
   const subSummary = subGroup?.[0] ?? null
   const plans: SubscriptionPlan[] = [...(subGroup?.[1] ?? [])].sort((a, b) => a.price - b.price)
-  const subList: AdminSubscription[] = subGroup?.[2].content ?? []
+  // Thanh toán VNPay đã ngừng; các lượt cũ không còn được thống kê.
+  const subList: AdminSubscription[] = (subGroup?.[2].content ?? []).filter(sub => sub.source !== 'VNPAY')
 
   const activePaidLearners = subSummary?.activeLearners ?? subList.filter(s => s.state === 'ACTIVE').length
   const premiumLearners = subSummary?.activeByPlan.PREMIUM ?? subList.filter(s => s.state === 'ACTIVE' && s.plan === 'PREMIUM').length
@@ -361,7 +362,7 @@ export async function loadAdminDashboard(): Promise<AdminDashboardData> {
       severity: 'warning',
       badge: 'Thanh toán',
       title: `${pendingPaymentCount} giao dịch gói cước chờ thanh toán`,
-      description: 'Kiểm tra trạng thái đối soát từ cổng thanh toán VNPay / Google Play.',
+      description: 'Kiểm tra trạng thái giao dịch trên Google Play.',
       actionLabel: 'Xem gói cước',
       targetPage: 'subscriptions',
     })

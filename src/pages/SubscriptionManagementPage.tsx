@@ -1,31 +1,40 @@
-import { FormEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarClock, Check, CreditCard, Crown, Gem, Gift, Pencil, RefreshCw, Search, Sparkles, Users, X } from 'lucide-react'
+import { Check, CreditCard, Crown, Gem, Gift, Pencil, RefreshCw, Search, Sparkles, Users, X } from 'lucide-react'
 import Button from '../components/common/Button'
-import KpiCard from '../components/common/KpiCard'
 import Pagination from '../components/common/Pagination'
 import ScrollArea from '../components/common/ScrollArea'
 import MessageComponent from '../components/MessageComponent'
 import PeriodPicker, { usePeriod } from '../components/dashboard/PeriodPicker'
-import SubscriptionPeriodStats from '../components/dashboard/SubscriptionPeriodStats'
-import { subscriptionDay } from '../components/dashboard/PeriodWidgets'
-import { PERIOD_FETCH_LIMIT } from '../services/adminPeriodData'
-import { inRange } from '../utils/dateRange'
+import ActionTiles from '../components/subscriptions/ActionTiles'
+import CohortTable from '../components/subscriptions/CohortTable'
+import FreeLimitCard from '../components/subscriptions/FreeLimitCard'
+import GrantsCard from '../components/subscriptions/GrantsCard'
+import InsightKpis from '../components/subscriptions/InsightKpis'
+import PaidMovementChart from '../components/subscriptions/PaidMovementChart'
+import PlanComparisonTable from '../components/subscriptions/PlanComparisonTable'
+import PanelHead from '../components/teacher-overview/PanelHead'
+import PanelSkeleton from '../components/teacher-overview/PanelSkeleton'
 import '../styles/charts.css'
 import '../styles/admin-dashboard.css'
+import '../styles/teacher-overview.css'
+import '../styles/subscription-insights.css'
 import { coursePlanLabel, formatPlanPrice } from '../components/courses/courseDisplay'
 import { toast } from '../lib/toast'
 import { adminService } from '../services/adminService'
 import { adminSubscriptionService, subscriptionPlanService } from '../services/subscriptionPlanService'
 import type {
   AdminSubscription,
-  AdminSubscriptionSummary,
   PlanName,
+  StoreSubscriptionState,
+  SubscriptionFlag,
+  SubscriptionInsights,
   SubscriptionPlan,
   SubscriptionSource,
   SubscriptionState,
   UserProfile,
 } from '../types'
+import type { DateRange } from '../utils/dateRange'
 import { formatDate, formatNumber } from '../utils/format'
 import { usePagination } from '../hooks/usePagination'
 
@@ -40,20 +49,42 @@ const STATE_LABELS: Record<SubscriptionState, string> = {
 }
 const SOURCE_LABELS: Record<SubscriptionSource, string> = {
   GOOGLE_PLAY: 'Google Play',
-  VNPAY: 'VNPay',
+  VNPAY: 'VNPay (cũ)',
   ADMIN: 'Quản trị viên cấp',
+}
+const FLAG_LABELS: Record<SubscriptionFlag, string> = {
+  NO_RENEW: 'Đã tắt tự gia hạn',
+  PAYMENT_ISSUE: 'Lỗi thanh toán',
+  UNACKNOWLEDGED: 'Chưa xác nhận giao dịch',
+  ADMIN_ENDING: 'Gói cấp tay sắp hết',
+  INACTIVE: 'Trả phí nhưng không học',
+}
+/** Store states worth a badge next to ours: the learner still has access but something needs attention. */
+const STORE_STATE_BADGES: Partial<Record<StoreSubscriptionState, string>> = {
+  IN_GRACE_PERIOD: 'Đang gia hạn lỗi',
+  ON_HOLD: 'Tạm giữ',
+  PAUSED: 'Tạm dừng',
+  REVOKED: 'Đã hoàn tiền',
+  REPLACED: 'Đã đổi gói',
 }
 const PLAN_ICONS: Record<PlanName, JSX.Element> = { BASIC: <Users size={15} />, PREMIUM: <Gem size={15} />, PRO_MAX: <Crown size={15} /> }
 
 /**
- * Paid plans (admin only): who holds which plan and until when, plans granted or ended by hand, and the plans
- * themselves (price, duration, limits, Google Play product).
+ * Paid plans (admin only): Google Play statistics for a period, today's work, who holds which plan, plans granted or
+ * ended by hand, and the plans themselves (price, duration, limits, Google Play product).
  */
 export default function SubscriptionManagementPage() {
+  const period = usePeriod('30d')
+  const range = period.selection.range
+  const [includeSandbox, setIncludeSandbox] = useState(false)
+  const [insights, setInsights] = useState<SubscriptionInsights | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [reload, setReload] = useState(0)
   const [tab, setTab] = useState<Tab>('subscriptions')
+  const [flag, setFlag] = useState<SubscriptionFlag | ''>('')
   const [plans, setPlans] = useState<SubscriptionPlan[]>([])
-  const [summary, setSummary] = useState<AdminSubscriptionSummary | null>(null)
   const [error, setError] = useState('')
+  const listRef = useRef<HTMLElement>(null)
 
   const loadPlans = useCallback(() => {
     subscriptionPlanService.list()
@@ -61,28 +92,67 @@ export default function SubscriptionManagementPage() {
       .catch(err => setError(err instanceof Error ? err.message : 'Không tải được danh sách gói cước.'))
   }, [])
 
-  const loadSummary = useCallback(() => {
-    adminSubscriptionService.summary().then(setSummary).catch(() => setSummary(null))
-  }, [])
+  useEffect(() => { loadPlans() }, [loadPlans])
 
-  useEffect(() => { loadPlans(); loadSummary() }, [loadPlans, loadSummary])
+  useEffect(() => {
+    if (!range) return
+    let cancelled = false
+    setLoading(true)
+    adminSubscriptionService.insights(range, includeSandbox)
+      .then(result => { if (!cancelled) setInsights(result) })
+      .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Không tải được số liệu gói cước.') })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [range?.from, range?.to, includeSandbox, reload])
+
+  const selectFlag = (next: SubscriptionFlag) => {
+    setFlag(current => (current === next ? '' : next))
+    setTab('subscriptions')
+    listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
-    <div className="sm-page sb-page">
+    <div className="sm-page sb-page si-page">
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
 
-      <div className="sm-kpi-grid">
-        <KpiCard icon={<Users size={18} />} label="Đang dùng gói trả phí" value={summary ? formatNumber(summary.activeLearners) : '—'}
-          sub="Học viên còn hiệu lực" />
-        <KpiCard icon={<Gem size={18} />} label="Premium" value={summary ? formatNumber(summary.activeByPlan.PREMIUM ?? 0) : '—'}
-          sub="Học viên đang dùng" />
-        <KpiCard icon={<Crown size={18} />} label="Pro Max" value={summary ? formatNumber(summary.activeByPlan.PRO_MAX ?? 0) : '—'}
-          sub="Học viên đang dùng" />
-        <KpiCard icon={<CalendarClock size={18} />} label="Sắp hết hạn" value={summary ? formatNumber(summary.endingSoon) : '—'}
-          sub={summary ? `Trong ${summary.endingSoonDays} ngày tới · ${summary.startedThisMonth} lượt mới tháng này` : 'Trong 7 ngày tới'} />
+      <div className="si-toolbar">
+        <PeriodPicker period={period} showGranularity={false} />
+        <label className="si-sandbox">
+          <input type="checkbox" checked={includeSandbox} onChange={event => setIncludeSandbox(event.target.checked)} />
+          <span>Gồm giao dịch thử (license tester)</span>
+        </label>
       </div>
+      {period.selection.error && <p className="si-range-error" role="alert">{period.selection.error}</p>}
 
-      <section className="sm-card sm-list-card">
+      {insights ? <InsightKpis insights={insights} /> : <PanelSkeleton rows={1} tall />}
+
+      <ActionTiles actions={insights?.actions ?? null} active={flag} onSelect={selectFlag} />
+
+      <div className="ov-grid">
+        <section className="ov-panel ov-span-7">
+          <PanelHead title="Biến động học viên trả phí" note="12 tháng gần nhất" />
+          {insights ? <PaidMovementChart months={insights.months} /> : <PanelSkeleton rows={4} tall />}
+        </section>
+        <section className="ov-panel ov-span-5">
+          <PanelHead title="Tỉ lệ còn trả phí" note="Theo tháng mua lần đầu" />
+          {insights ? <CohortTable cohorts={insights.cohorts} /> : <PanelSkeleton rows={6} />}
+        </section>
+        <section className="ov-panel ov-span-12">
+          <PanelHead title="So sánh gói" note="Doanh thu và gia hạn theo khoảng đã chọn" />
+          {insights ? <PlanComparisonTable plans={insights.plans} /> : <PanelSkeleton rows={2} />}
+        </section>
+        <section className="ov-panel ov-span-5">
+          <PanelHead title="Gói quản trị viên cấp" note="Trong khoảng đã chọn" />
+          {insights ? <GrantsCard grants={insights.grants} /> : <PanelSkeleton rows={2} />}
+        </section>
+        <section className="ov-panel ov-span-7">
+          <PanelHead title="Gói Free chạm giới hạn AI" note="Trong khoảng đã chọn" />
+          {insights ? <FreeLimitCard limit={insights.freeLimit} /> : <PanelSkeleton rows={3} />}
+        </section>
+      </div>
+      {loading && insights && <span className="si-refreshing" role="status">Đang cập nhật số liệu…</span>}
+
+      <section className="sm-card sm-list-card" ref={listRef}>
         <div className="sm-subnav-bar">
           <div className="sm-subnav-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={tab === 'subscriptions'}
@@ -98,21 +168,34 @@ export default function SubscriptionManagementPage() {
         </div>
 
         {tab === 'subscriptions'
-          ? <SubscriptionList plans={plans} onChanged={loadSummary} />
+          ? <SubscriptionList plans={plans} flag={flag} onFlagChange={setFlag} range={range} includeSandbox={includeSandbox}
+              onChanged={() => setReload(value => value + 1)} />
           : <PlanList plans={plans} onSaved={loadPlans} />}
       </section>
     </div>
   )
 }
 
+const lastActiveText = (day?: string | null) => {
+  if (!day) return 'Chưa học'
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(`${day}T00:00:00`).getTime()) / 86_400_000)
+  return days <= 0 ? 'Hôm nay' : days === 1 ? 'Hôm qua' : `${days} ngày trước`
+}
+
 /** Learners' subscriptions, newest first, with filters; grant a plan, end a running one. */
-function SubscriptionList({ plans, onChanged }: { plans: SubscriptionPlan[]; onChanged: () => void }) {
+function SubscriptionList({ plans, flag, onFlagChange, range, includeSandbox, onChanged }: {
+  plans: SubscriptionPlan[]
+  flag: SubscriptionFlag | ''
+  onFlagChange: (flag: SubscriptionFlag | '') => void
+  range: DateRange | null
+  includeSandbox: boolean
+  onChanged: () => void
+}) {
   const navigate = useNavigate()
-  // Tạm lọc thời gian trên giao diện: tải tối đa PERIOD_FETCH_LIMIT lượt (theo từ khóa, gói, trạng thái), lọc theo
-  // ngày bắt đầu gói rồi phân trang tại chỗ. Khi BE có tham số from/to thì trả lại phân trang phía server.
-  const [all, setAll] = useState<AdminSubscription[]>([])
-  const [truncated, setTruncated] = useState(false)
-  const period = usePeriod('all')
+  const [items, setItems] = useState<AdminSubscription[]>([])
+  const [totalElements, setTotalElements] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
+  const [inRange, setInRange] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [search, setSearch] = useState('')
   const [plan, setPlan] = useState<PlanName | ''>('')
@@ -124,39 +207,31 @@ function SubscriptionList({ plans, onChanged }: { plans: SubscriptionPlan[]; onC
   const [cancelling, setCancelling] = useState<AdminSubscription | null>(null)
   const [lastGranted, setLastGranted] = useState<AdminSubscription | null>(null)
 
+  const from = inRange ? range?.from : undefined
+  const to = inRange ? range?.to : undefined
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
-      const result = await adminSubscriptionService.list({ keyword: search, plan, state, page: 0, size: PERIOD_FETCH_LIMIT })
-      setAll(result.content || [])
-      setTruncated(result.totalElements > (result.content?.length ?? 0))
+      const result = await adminSubscriptionService.list({ keyword: search, plan, state, flag, from, to, includeSandbox, page, size })
+      setItems(result.content || [])
+      setTotalElements(result.totalElements)
+      setTotalPages(result.totalPages)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không tải được danh sách đăng ký.')
     } finally {
       setLoading(false)
     }
-  }, [search, plan, state])
+  }, [search, plan, state, flag, from, to, includeSandbox, page, size])
 
   useEffect(() => { void load() }, [load])
-
-  const { range, granularity } = period.selection
-  const filtered = useMemo(() => (range ? all.filter(s => inRange(subscriptionDay(s), range)) : all), [all, range])
-  const totalElements = filtered.length
-  const totalPages = Math.ceil(totalElements / size)
-  const items = filtered.slice(page * size, page * size + size)
-  useEffect(() => { setPage(0) }, [range?.from, range?.to])
+  useEffect(() => { setPage(0) }, [flag, from, to, includeSandbox])
 
   const refresh = () => { void load(); onChanged() }
 
   return (
     <>
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
-      <div className="ps-sub-filter">
-        <PeriodPicker period={period} allowAll />
-        {truncated && <span className="cm-muted">Đang lọc trên {PERIOD_FETCH_LIMIT} lượt mới nhất.</span>}
-      </div>
-      <SubscriptionPeriodStats all={all} range={range} granularity={granularity} />
       <div className="sm-list-toolbar">
         <form className="sm-toolbar-filters" onSubmit={event => { event.preventDefault(); setSearch(keyword); setPage(0) }}>
           <label className="sb-search">
@@ -177,6 +252,17 @@ function SubscriptionList({ plans, onChanged }: { plans: SubscriptionPlan[]; onC
               <option key={value} value={value}>{STATE_LABELS[value]}</option>
             ))}
           </select>
+          <select className="cm-select" value={flag} aria-label="Lọc nhanh"
+            onChange={event => onFlagChange(event.target.value as SubscriptionFlag | '')}>
+            <option value="">Không lọc nhanh</option>
+            {(Object.keys(FLAG_LABELS) as SubscriptionFlag[]).map(value => (
+              <option key={value} value={value}>{FLAG_LABELS[value]}</option>
+            ))}
+          </select>
+          <label className="si-check">
+            <input type="checkbox" checked={inRange} disabled={!range} onChange={event => setInRange(event.target.checked)} />
+            <span>Chỉ gói bắt đầu trong khoảng đã chọn</span>
+          </label>
         </form>
         <div className="sm-list-actions">
           <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới" disabled={loading} onClick={refresh}>
@@ -185,6 +271,13 @@ function SubscriptionList({ plans, onChanged }: { plans: SubscriptionPlan[]; onC
           <Button variant="primary" icon={<Gift size={16} />} onClick={() => setGranting(true)}>Cấp gói</Button>
         </div>
       </div>
+
+      {flag && (
+        <div className="si-flag-bar" role="status">
+          <span>Đang lọc nhanh: <strong>{FLAG_LABELS[flag]}</strong> · {formatNumber(totalElements)} lượt</span>
+          <button type="button" className="ov-link" onClick={() => onFlagChange('')}>Bỏ lọc</button>
+        </div>
+      )}
 
       {lastGranted && (
         <div className="sb-grant-banner" role="status">
@@ -221,17 +314,19 @@ function SubscriptionList({ plans, onChanged }: { plans: SubscriptionPlan[]; onC
               <th>Gói</th>
               <th>Trạng thái</th>
               <th>Hiệu lực</th>
+              <th>Tự gia hạn</th>
+              <th>Học gần nhất</th>
               <th>Nguồn</th>
               <th aria-label="Thao tác" />
             </tr>
           </thead>
           <tbody>
             {loading && items.length === 0 ? (
-              <tr><td colSpan={6}><span className="cm-muted">Đang tải…</span></td></tr>
+              <tr><td colSpan={8}><span className="cm-muted">Đang tải…</span></td></tr>
             ) : items.length === 0 ? (
-              <tr><td colSpan={6}>
-                <div className="sm-empty"><CreditCard size={32} /><strong>Chưa có lượt đăng ký nào</strong>
-                  <span>Học viên mua gói trên ứng dụng, hoặc quản trị viên cấp gói ở đây.</span></div>
+              <tr><td colSpan={8}>
+                <div className="sm-empty"><CreditCard size={32} /><strong>Không có lượt đăng ký nào</strong>
+                  <span>{flag ? 'Không còn việc nào ở mục này.' : 'Học viên mua gói trên Google Play, hoặc quản trị viên cấp gói ở đây.'}</span></div>
               </td></tr>
             ) : items.map(item => (
               <tr key={item.id} className="sm-row">
@@ -240,8 +335,22 @@ function SubscriptionList({ plans, onChanged }: { plans: SubscriptionPlan[]; onC
                   <span title={item.user.email}>{item.user.email}</span>
                 </td>
                 <td><span className="sb-plan">{PLAN_ICONS[item.plan]}{coursePlanLabel(item.plan)}</span></td>
-                <td><span className={`sb-state sb-state--${item.state.toLowerCase()}`}>{STATE_LABELS[item.state]}</span></td>
+                <td>
+                  <span className="si-badges">
+                    <span className={`sb-state sb-state--${item.state.toLowerCase()}`}>{STATE_LABELS[item.state]}</span>
+                    {item.storeState && STORE_STATE_BADGES[item.storeState] && (
+                      <span className="ov-chip ov-chip--amber">{STORE_STATE_BADGES[item.storeState]}</span>
+                    )}
+                    {item.sandbox && <span className="ov-chip ov-chip--gray" title="Giao dịch của license tester, không thu tiền">Thử</span>}
+                  </span>
+                </td>
                 <td className="sm-student-date">{formatDate(item.startDate)} – {formatDate(item.endDate)}</td>
+                <td>
+                  {item.autoRenewing === null || item.autoRenewing === undefined ? <span className="cm-muted">—</span>
+                    : item.autoRenewing ? <span className="ov-chip ov-chip--green">Bật</span>
+                    : <span className="ov-chip ov-chip--red">Tắt</span>}
+                </td>
+                <td className="sm-student-date">{lastActiveText(item.lastActiveOn)}</td>
                 <td>{SOURCE_LABELS[item.source]}</td>
                 <td className="sb-actions">
                   {item.state === 'ACTIVE' && item.source !== 'GOOGLE_PLAY' && (

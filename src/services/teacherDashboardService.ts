@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { ActivityDay, AtRiskStudent, RecentActivity, SkillSummary } from './teacherDashboardInsightsService'
+import type { ActivityDay, AtRiskStudent, DashboardCourse, RecentActivity, SkillSummary } from './teacherDashboardInsightsService'
 import type { Assignment, Course } from '../types'
 
 export interface TeacherCourseSummary {
@@ -24,12 +24,13 @@ export interface TeacherOverview {
   failedSections: OverviewSection[]
 }
 
-/** Everything the teacher overview shows when it opens, in one request (the score distribution has its own). */
-export function loadTeacherOverview(params: { days: number; atRiskLimit: number; feedLimit: number }) {
+/** The overview's shared sections in one request, over every course or one (`courseId`). */
+export function loadTeacherOverview(params: { days: number; atRiskLimit: number; feedLimit: number; courseId?: DashboardCourse }) {
   const query = new URLSearchParams({
     days: String(params.days),
     atRiskLimit: String(params.atRiskLimit),
     feedLimit: String(params.feedLimit),
   })
+  if (params.courseId) query.set('courseId', String(params.courseId))
   return api<TeacherOverview>(`/teacher/dashboard/overview?${query}`)
 }

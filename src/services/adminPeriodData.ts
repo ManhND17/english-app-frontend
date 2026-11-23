@@ -22,7 +22,8 @@ export async function loadAdminPeriodData(): Promise<AdminPeriodData> {
     adminService.listUsers({ page: 0, size: PERIOD_FETCH_LIMIT }),
   ])
   return {
-    subscriptions: subs.content || [],
+    // Thanh toán VNPay đã ngừng; các lượt cũ không còn được thống kê.
+    subscriptions: (subs.content || []).filter(sub => sub.source !== 'VNPAY'),
     users: users.content || [],
     subscriptionsTruncated: subs.totalElements > (subs.content?.length ?? 0),
     usersTruncated: users.totalElements > (users.content?.length ?? 0),

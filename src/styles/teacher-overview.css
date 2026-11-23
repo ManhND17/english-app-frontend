@@ -427,3 +427,91 @@
 .td-feed-item--subscription_active .td-feed-icon { background: #fef3c7; color: #b45309; }
 .td-feed-item--course_created .td-feed-icon { background: var(--brand-50); color: var(--brand); }
 .td-feed-item--announcement_sent .td-feed-icon { background: #f3e8ff; color: #7e22ce; }
+
+/* ── Teacher overview by class (tov-*): course filter, to-do tiles, week schedule, health per class ── */
+.tov-header-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tov-course-filter { width: 240px; max-width: 100%; }
+
+.tov-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.tov-tile {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 18px;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text);
+  font: inherit; text-align: left; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease;
+}
+.tov-tile:hover { border-color: color-mix(in srgb, var(--brand) 45%, var(--border)); box-shadow: var(--shadow-sm); }
+.tov-tile-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tov-tile-icon {
+  display: grid; flex: 0 0 30px; place-items: center; height: 30px; border-radius: 9px;
+  background: var(--bg); color: var(--muted);
+}
+.tov-tile-label { overflow: hidden; color: var(--muted); font-size: 12.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.tov-tile-value { font-size: 28px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.tov-tile-sub { overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.tov-tile.is-pending .tov-tile-icon { background: var(--brand-50); color: var(--brand-600); }
+.tov-tile.is-urgent { border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); }
+.tov-tile.is-urgent .tov-tile-icon { background: var(--danger-50); color: var(--danger); }
+.tov-tile.is-urgent .tov-tile-sub { color: var(--danger); font-weight: 600; }
+
+.tov-week { display: flex; flex-direction: column; gap: 14px; }
+.tov-week-day h3 { margin: 0 0 2px; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.tov-week-item { display: flex; align-items: center; gap: 10px; }
+.tov-week-item .ov-row { flex: 1; min-width: 0; }
+.tov-week-icon { display: grid; flex: 0 0 30px; place-items: center; height: 30px; border-radius: 9px; }
+.tov-week-icon--live { background: var(--violet-50); color: var(--violet); }
+.tov-week-icon--deadline { background: var(--brand-50); color: var(--brand-600); }
+.tov-join {
+  display: inline-flex; flex-shrink: 0; align-items: center; gap: 4px; padding: 5px 10px;
+  border: 1px solid var(--border); border-radius: 999px; color: var(--brand-600); font-size: 12.5px; font-weight: 600; text-decoration: none;
+}
+.tov-join:hover { border-color: var(--brand); background: var(--brand-50); }
+
+.tov-health { display: flex; flex-direction: column; }
+.tov-health-row {
+  display: grid; grid-template-columns: minmax(160px, 2fr) repeat(5, minmax(84px, 1fr)) minmax(110px, 1fr);
+  align-items: center; gap: 12px; width: 100%; padding: 11px 8px;
+  border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; color: var(--text);
+  font: inherit; font-size: 13.5px; text-align: left; cursor: pointer;
+}
+.tov-health-row:not(.tov-health-head):hover { background: color-mix(in srgb, var(--brand-50) 60%, transparent); }
+.tov-health-row:not(.tov-health-head):hover .tov-health-name { color: var(--brand-600); }
+.tov-health-head { border-top: 0; color: var(--muted); font-size: 12px; font-weight: 600; cursor: default; }
+.tov-health-name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.tov-rate { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tov-rate--ok { color: var(--ok); }
+.tov-rate--warn { color: var(--warning); }
+.tov-rate--bad { color: var(--danger); }
+.tov-rate--none { color: var(--muted); font-weight: 500; }
+.tov-score { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tov-score small, .tov-delta { font-size: 11.5px; }
+.tov-delta { min-width: 34px; color: var(--muted); text-align: right; }
+
+.tov-risk { display: flex; align-items: center; gap: 8px; }
+.tov-risk .ov-row { flex: 1; min-width: 0; }
+.tov-risk .ov-row-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tov-risk-chips { display: flex; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 45%; }
+.tov-icon-btn {
+  display: grid; flex: 0 0 34px; place-items: center; height: 34px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.tov-icon-btn:hover { border-color: var(--brand); color: var(--brand-600); }
+
+@media (max-width: 1200px) {
+  .tov-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .tov-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Table -> one card per class, each figure with its own label */
+  .tov-health-head { display: none; }
+  .tov-health-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding: 14px 4px; }
+  .tov-health-name { grid-column: 1 / -1; font-size: 14.5px; }
+  .tov-health-row [data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 11.5px; font-weight: 500; }
+  .tov-score { flex-wrap: wrap; }
+  .tov-score::before { flex-basis: 100%; }
+  .tov-risk-chips { display: none; }
+}
+@media (max-width: 520px) {
+  .tov-tiles { gap: 10px; }
+  .tov-tile { padding: 12px 14px; }
+  .tov-tile-value { font-size: 24px; }
+  .tov-course-filter { width: 100%; }
+}
