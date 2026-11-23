@@ -208,6 +208,99 @@ export interface AdminSubscriptionSummary {
 /** DRAFT → ENROLLING → IN_PROGRESS → ENDED, moved forward by date every night (admin can set it by hand). */
 export type CourseStatus = 'DRAFT' | 'ENROLLING' | 'IN_PROGRESS' | 'ENDED'
 
+export type AdminAlertCode =
+  | 'COURSE_TEACHER_UNAVAILABLE'
+  | 'COURSE_UNSCHEDULED'
+  | 'ENROLLMENT_REQUESTS_OVERDUE'
+  | 'SUBSCRIPTION_PAYMENT_ISSUE'
+  | 'SUBSCRIPTIONS_ENDING_SOON'
+  | 'PLACEMENT_MATRIX_GAPS'
+  | 'TOPICS_WITHOUT_WORDS'
+  | 'EXERCISES_IN_DRAFT'
+
+export type AlertSeverity = 'CRITICAL' | 'WARNING' | 'INFO'
+
+export interface AdminAlert {
+  code: AdminAlertCode
+  severity: AlertSeverity
+  count: number
+  message: string
+  samples: string[]
+}
+
+export interface AdminTeacherWorkload {
+  teacherId: number
+  fullName: string
+  openCourses: number
+  totalCourses: number
+  activeStudents: number
+}
+
+/** "Open" = active and not ENDED. Counts cover every row; alerts are most severe first. */
+export interface AdminDashboardOverview {
+  generatedAt: string
+  users: UserStats
+  courses: {
+    total: number
+    active: number
+    open: number
+    activeByStatus: Record<CourseStatus, number>
+    teacherWorkloads: AdminTeacherWorkload[]
+  }
+  subscriptions: AdminSubscriptionSummary
+  content: {
+    vocabularyTotal: number
+    vocabularyPublished: number
+    topicsActive: number
+    topicsWithoutWords: number
+    exercisesDraft: number
+    exercisesPublished: number
+    speakingTotal: number
+    speakingActive: number
+    ipaPhonemes: number
+    announcements: number
+    placementMatrix: { cells: number; emptyCells: number; sparseCells: number; sparseThreshold: number; activeQuestions: number }
+  }
+  enrollmentRequests: { pending: number; overdue: number; overdueHours: number }
+  alerts: AdminAlert[]
+}
+
+export type StatsGranularity = 'DAY' | 'WEEK' | 'MONTH'
+
+export interface AdminDashboardTotals {
+  signups: number
+  newStudents: number
+  activeLearners: number
+  orders: number
+  grossRevenue: number
+  refunds: number
+  refunded: number
+  netRevenue: number
+}
+
+/** Buckets' activeLearners are distinct per bucket, so they do not add up to the period total. */
+export interface AdminDashboardStats {
+  from: string
+  to: string
+  previousFrom: string
+  previousTo: string
+  granularity: StatsGranularity
+  storeFeePercent: number
+  current: AdminDashboardTotals
+  previous: AdminDashboardTotals
+  buckets: Array<{
+    from: string
+    to: string
+    signups: number
+    newStudents: number
+    activeLearners: number
+    orders: number
+    grossRevenue: number
+    refunded: number
+  }>
+  revenueByPlan: Array<{ plan: PlanName; orders: number; grossRevenue: number }>
+}
+
 /** Shared library (every learner, Free included) or course library (only through a course's assignments). */
 export type ContentScope = 'SYSTEM' | 'COURSE'
 

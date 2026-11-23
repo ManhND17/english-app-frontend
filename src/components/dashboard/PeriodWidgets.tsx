@@ -1,22 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
-import type { AdminSubscription, PlanName } from '../../types'
-import { changePercent, dayOf } from '../../utils/dateRange'
+import type { PlanName } from '../../types'
+import { changePercent } from '../../utils/dateRange'
 import { formatNumber } from '../../utils/format'
-
-/**
- * Quy tắc chung của các khối thống kê theo thời gian (dashboard và trang Gói cước), tính trên dữ liệu thật của BE:
- * - Một lượt đăng ký thuộc khoảng khi NGÀY BẮT ĐẦU của gói nằm trong khoảng.
- * - Chỉ thống kê Google Play và gói Admin cấp; lượt VNPay cũ bị loại khi tải dữ liệu (adminPeriodData).
- * - Doanh thu ước tính = giá gói của lượt mua trên Google Play (không tính giao dịch thử, không tính lượt chờ thanh
- *   toán). Gói Admin cấp tính 0 đ. Giá là giá gói BE trả về (planPrice), chưa phải số tiền từng giao dịch.
- * - Một người dùng mới thuộc khoảng khi NGÀY TẠO tài khoản nằm trong khoảng.
- * - Kỳ trước = khoảng liền trước cùng số ngày.
- */
-export const subscriptionDay = (s: AdminSubscription) => dayOf(s.startDate)
-export const isPaid = (s: AdminSubscription) => s.source === 'GOOGLE_PLAY' && !s.sandbox && s.state !== 'PENDING_PAYMENT'
-export const revenueOf = (s: AdminSubscription) => (isPaid(s) ? s.planPrice || 0 : 0)
-export const sumBy = <T,>(items: T[], f: (item: T) => number) => items.reduce((total, item) => total + f(item), 0)
-export const countBy = <T,>(items: T[], f: (item: T) => boolean) => items.filter(f).length
 
 export const PLAN_LABEL: Partial<Record<PlanName, string>> = { PREMIUM: 'Premium', PRO_MAX: 'Pro Max' }
 export const money = (value: number) => `${formatNumber(value)} đ`
