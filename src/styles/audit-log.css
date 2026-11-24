@@ -1,0 +1,12 @@
+/* Admin audit log (AuditLogPage): builds on the list page styles (sm-*). */
+
+.al-date { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.al-date input { height: var(--control-height); padding: 0 8px; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); color: var(--text); font: inherit; }
+.al-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.al-action { display: inline-flex; padding: 3px 8px; border-radius: 6px; background: var(--bg); color: var(--text); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.al-action--user { background: var(--info-50); color: var(--info); }
+.al-action--subscription { background: var(--violet-50); color: var(--violet); }
+.al-action--course { background: var(--brand-50); color: var(--brand-600); }
+.al-action--enrollment_request { background: var(--ok-50); color: var(--ok); }
+.al-detail { max-width: 360px; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.al-note { display: flex; align-items: center; gap: 6px; }

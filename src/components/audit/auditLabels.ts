@@ -1,19 +1,4 @@
-import type { AdminAuditAction, AdminAuditTarget, HealthStatus, SystemQueue } from '../../types'
-
-export const QUEUE_LABEL: Record<SystemQueue, { label: string; hint: string }> = {
-  LEARNING_EVENTS: { label: 'Sự kiện học tập', hint: 'Cập nhật thời gian học, XP và lộ trình sau mỗi hoạt động' },
-  ROADMAP_GENERATION: { label: 'Sinh lộ trình học', hint: 'AI tạo lộ trình sau bài kiểm tra đầu vào' },
-  NOTIFICATION_OUTBOX: { label: 'Gửi thông báo', hint: 'Thông báo trong app và thông báo đẩy' },
-  ACCOUNT_DELETION: { label: 'Xóa tài khoản', hint: 'Yêu cầu xóa tài khoản của người dùng' },
-  SPEAKING_JOBS: { label: 'Chấm luyện nói AI', hint: 'Phiên âm và chấm điểm phiên luyện nói' },
-  PRONUNCIATION_XP_RETRY: { label: 'Cộng XP phát âm', hint: 'Lượt cộng XP lỗi đang chờ thử lại' },
-}
-
-export const HEALTH_LABEL: Record<HealthStatus, string> = {
-  OK: 'Ổn định',
-  WARNING: 'Có lỗi tồn đọng',
-  CRITICAL: 'Đang bị kẹt',
-}
+import type { AdminAuditAction, AdminAuditTarget } from '../../types'
 
 export const TARGET_LABEL: Record<AdminAuditTarget, string> = {
   USER: 'Người dùng',
@@ -46,11 +31,4 @@ export const ACTIONS_BY_TARGET: Record<AdminAuditTarget, AdminAuditAction[]> = {
   SUBSCRIPTION: ['SUBSCRIPTION_GRANTED', 'SUBSCRIPTION_CANCELLED'],
   COURSE: ['COURSE_CREATED', 'COURSE_UPDATED', 'COURSE_STATUS_CHANGED', 'COURSE_ACTIVATED', 'COURSE_DEACTIVATED', 'COURSE_DELETED'],
   ENROLLMENT_REQUEST: ['ENROLLMENT_APPROVED', 'ENROLLMENT_REJECTED'],
-}
-
-export function formatWait(minutes: number | null) {
-  if (minutes === null) return '—'
-  if (minutes < 60) return `${minutes} phút`
-  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} giờ`
-  return `${Math.floor(minutes / (60 * 24))} ngày`
 }

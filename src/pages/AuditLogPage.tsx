@@ -5,7 +5,7 @@ import Button from '../components/common/Button'
 import EmptyIllustration from '../components/common/EmptyIllustration'
 import Pagination from '../components/common/Pagination'
 import ScrollArea from '../components/common/ScrollArea'
-import { ACTIONS_BY_TARGET, ACTION_LABEL, TARGET_LABEL } from '../components/system/systemLabels'
+import { ACTIONS_BY_TARGET, ACTION_LABEL, TARGET_LABEL } from '../components/audit/auditLabels'
 import { adminAuditService } from '../services/adminAuditService'
 import type { AdminAuditAction, AdminAuditLog, AdminAuditTarget } from '../types'
 

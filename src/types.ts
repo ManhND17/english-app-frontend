@@ -1,4 +1,4 @@
-import type { PracticeSkill, SkillExerciseResult } from './skillExerciseTypes'
+import type { SkillExerciseResult } from './skillExerciseTypes'
 
 export type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
 
@@ -217,6 +217,7 @@ export type AdminAlertCode =
   | 'SUBSCRIPTIONS_ENDING_SOON'
   | 'PLACEMENT_MATRIX_GAPS'
   | 'TOPICS_WITHOUT_WORDS'
+  | 'EXERCISES_LOW_SCORE'
   | 'EXERCISES_IN_DRAFT'
 
 export type AlertSeverity = 'CRITICAL' | 'WARNING' | 'INFO'
@@ -241,6 +242,8 @@ export interface AdminTeacherWorkload {
 export interface AdminDashboardOverview {
   generatedAt: string
   users: UserStats
+  /** Learners with at least one study session today, in the last 7 and 30 days (an XP award alone does not count). */
+  learners: { today: number; last7Days: number; last30Days: number }
   courses: {
     total: number
     active: number
@@ -302,56 +305,6 @@ export interface AdminDashboardStats {
   revenueByPlan: Array<{ plan: PlanName; orders: number; grossRevenue: number }>
 }
 
-/**
- * A learner is active on a day with at least one study session (an XP award alone does not count). Activity and
- * cohorts end on `to`; the funnel follows learners who signed up in [from, to]; streaks are as of today.
- */
-export interface AdminEngagement {
-  from: string
-  to: string
-  activity: { day: string; dau: number; wau: number; mau: number; averageDau: number; stickiness: number | null }
-  studyTime: {
-    activeLearners: number
-    learnerDays: number
-    totalMinutes: number
-    averageMinutesPerDay: number | null
-    averageDaysPerLearner: number | null
-  }
-  funnel: { signups: number; placementDone: number; placementSkipped: number; onboarded: number; studied: number; paid: number }
-  /** retention[k]: % of the cohort who studied in week k after signing up (0 = sign-up week); null = not reached yet. */
-  cohorts: Array<{ week: string; size: number; retention: Array<number | null> }>
-  streaks: { none: number; oneToTwoDays: number; threeToSixDays: number; oneToFourWeeks: number; monthOrMore: number }
-  churn: { lapsedLearners: number; deletionRequests: number }
-}
-
-export type SystemQueue =
-  | 'LEARNING_EVENTS'
-  | 'ROADMAP_GENERATION'
-  | 'NOTIFICATION_OUTBOX'
-  | 'ACCOUNT_DELETION'
-  | 'SPEAKING_JOBS'
-  | 'PRONUNCIATION_XP_RETRY'
-
-export type HealthStatus = 'OK' | 'WARNING' | 'CRITICAL'
-
-/** Queue status: CRITICAL when something is stuck, WARNING when something failed for good. */
-export interface AdminSystemHealth {
-  generatedAt: string
-  status: HealthStatus
-  stuckMinutes: number
-  queues: Array<{
-    queue: SystemQueue
-    waiting: number
-    running: number
-    failed: number
-    stuck: number
-    oldestWaitingMinutes: number | null
-    status: HealthStatus
-  }>
-  /** successRate = sent / (deliveries - pending); invalid tokens are uninstalled devices, not send failures. */
-  push: { windowDays: number; deliveries: number; sent: number; invalidTokens: number; pending: number; failed: number; successRate: number | null }
-}
-
 export type AdminAuditTarget = 'USER' | 'SUBSCRIPTION' | 'COURSE' | 'ENROLLMENT_REQUEST'
 
 export type AdminAuditAction =
@@ -395,86 +348,6 @@ export interface AdminAuditLogParams {
   size?: number
 }
 
-export type LearnerSkillCode = 'VOCABULARY' | 'SPEAKING' | 'PRONUNCIATION' | 'READING' | 'LISTENING' | 'GRAMMAR'
-
-export type LearningEventType =
-  | 'PLACEMENT_COMPLETED'
-  | 'VOCAB_REVIEWED'
-  | 'VOCAB_ROUND_COMPLETED'
-  | 'PRONUNCIATION_PRACTICED'
-  | 'SPEAKING_SESSION_EVALUATED'
-  | 'SKILL_EXERCISE_COMPLETED'
-  | 'ASSIGNMENT_GRADED'
-  | 'ROADMAP_GENERATED'
-  | 'ROADMAP_MODULE_COMPLETED'
-  | 'ROADMAP_WEEK_COMPLETED'
-  | 'ROADMAP_COMPLETED'
-
-export interface AdminExerciseScore {
-  exerciseId: number
-  title: string
-  skill: PracticeSkill
-  level: CefrLevel
-  attempts: number
-  averageScore: number | null
-}
-
-/**
- * Scores and mastery are 0-100. Activity, roadmap modules, speaking sessions and exercise attempts cover [from, to];
- * mastery, levels and roadmap completion are current.
- */
-export interface AdminLearning {
-  from: string
-  to: string
-  skills: Array<{
-    skill: LearnerSkillCode
-    events: number
-    learners: number
-    averageScore: number | null
-    masteryLearners: number
-    averageMastery: number | null
-    improving: number
-    declining: number
-  }>
-  activities: Array<{ type: LearningEventType; events: number; learners: number }>
-  levels: {
-    placement: Record<CefrLevel, number>
-    current: Record<CefrLevel, number>
-    compared: number
-    movedUp: number
-    unchanged: number
-    movedDown: number
-  }
-  roadmap: {
-    learners: number
-    averageCompletion: number | null
-    finished: number
-    modulesCompleted: number
-    learnersCompletingModules: number
-    roadmapsCompleted: number
-  }
-  speaking: {
-    started: number
-    completed: number
-    evaluationFailed: number
-    cancelled: number
-    inProgress: number
-    averageFluency: number | null
-    averageIntonation: number | null
-    averageTaskCompletion: number | null
-  }
-  exercises: {
-    published: number
-    neverAttempted: number
-    attempts: number
-    learners: number
-    averageScore: number | null
-    lowScoreThreshold: number
-    minAttempts: number
-    lowScoring: AdminExerciseScore[]
-    mostAttempted: AdminExerciseScore[]
-  }
-}
 
 /** Shared library (every learner, Free included) or course library (only through a course's assignments). */
 export type ContentScope = 'SYSTEM' | 'COURSE'

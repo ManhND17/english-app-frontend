@@ -36,6 +36,7 @@
 .ov-alert-more { color: var(--muted); }
 .ov-alert .ov-btn { flex-shrink: 0; }
 .ov-alert--critical { border-color: #fecaca; background: var(--danger-50); }
+.ov-alert-hint { flex-shrink: 0; color: var(--muted); font-size: 13px; font-weight: 600; }
 
 /* ── Figures ── */
 .ov-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
@@ -107,6 +108,10 @@
 .ov-readiness-head small { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .ov-readiness small { color: var(--muted); font-size: 12.5px; }
 .ov-readiness button:hover strong { color: var(--brand-600); }
+.ov-learners { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ov-learners li { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; }
+.ov-learners b { color: var(--text); font-size: 24px; font-variant-numeric: tabular-nums; }
+.ov-learners small { color: var(--muted); font-size: 12.5px; }
 .ov-meter { display: block; height: 7px; overflow: hidden; border-radius: 999px; background: #f1f0ee; }
 .ov-meter i { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
 
@@ -131,6 +136,7 @@
   .ov-kpis { grid-template-columns: 1fr; }
   .ov-span-4 { grid-column: span 12; }
   .ov-alert { flex-direction: column; align-items: stretch; }
+  .ov-learners { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ov-skeleton span { animation: none; }
