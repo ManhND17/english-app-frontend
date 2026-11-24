@@ -1,92 +1,79 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CalendarRange } from 'lucide-react'
+import { CalendarRange } from 'lucide-react'
 import ColumnChart, { type ColumnDatum } from '../charts/ColumnChart'
-import { loadAdminPeriodData, PERIOD_FETCH_LIMIT, type AdminPeriodData } from '../../services/adminPeriodData'
-import type { AdminSubscription, UserProfile } from '../../types'
+import { adminDashboardService } from '../../services/adminDashboardService'
+import type { AdminDashboardStats, AdminDashboardTotals } from '../../types'
 import { formatNumber } from '../../utils/format'
-import { GRANULARITY_LABEL, bucketize, dayOf, formatRange, inRange, previousRange, type DateRange } from '../../utils/dateRange'
+import { GRANULARITY_LABEL, bucketLabel, daysBetween, formatRange } from '../../utils/dateRange'
 import PeriodPicker, { usePeriod } from './PeriodPicker'
-import {
-  Breakdown, PeriodKpi, countBy, isPaid, money, revenueOf, subscriptionDay, sumBy,
-} from './PeriodWidgets'
+import { Breakdown, PLAN_LABEL, PeriodKpi, money } from './PeriodWidgets'
 
-type Metric = 'revenue' | 'subscriptions' | 'signups'
-const METRICS: Array<{ key: Metric; label: string; unit: string }> = [
-  { key: 'revenue', label: 'Doanh thu ước tính', unit: 'đ' },
-  { key: 'subscriptions', label: 'Lượt đăng ký gói', unit: 'lượt' },
-  { key: 'signups', label: 'Người dùng mới', unit: 'tài khoản' },
+type Metric = 'grossRevenue' | 'orders' | 'activeLearners' | 'signups'
+const METRICS: Array<{ key: Metric; label: string; unit: string; tone: 'brand' | 'violet' | 'emerald' | 'blue' }> = [
+  { key: 'grossRevenue', label: 'Doanh thu gộp', unit: 'đ', tone: 'brand' },
+  { key: 'orders', label: 'Đơn Google Play', unit: 'đơn', tone: 'violet' },
+  { key: 'activeLearners', label: 'Học viên có học', unit: 'học viên', tone: 'emerald' },
+  { key: 'signups', label: 'Người dùng mới', unit: 'tài khoản', tone: 'blue' },
 ]
 
-const userDay = (u: UserProfile) => dayOf(u.createdAt)
-
-interface Slice { subs: AdminSubscription[]; users: UserProfile[] }
-const sliceOf = (data: AdminPeriodData, range: DateRange): Slice => ({
-  subs: data.subscriptions.filter(s => inRange(subscriptionDay(s), range)),
-  users: data.users.filter(u => inRange(userDay(u), range)),
-})
-
-/**
- * Số liệu theo khoảng thời gian admin chọn, tính từ dữ liệu thật BE đang có (danh sách lượt đăng ký gói và người dùng),
- * lọc trên giao diện. Mọi con số chỉ tính trong khoảng đã chọn và được so với khoảng liền trước cùng độ dài.
- * Quy tắc tính: xem PeriodWidgets.
- */
 export default function PeriodStatsPanel() {
   const period = usePeriod('30d')
-  const { range, granularity } = period.selection
-  const [metric, setMetric] = useState<Metric>('revenue')
-  const [data, setData] = useState<AdminPeriodData | null>(null)
+  const { granularity } = period.selection
+  const from = period.selection.range?.from
+  const to = period.selection.range?.to
+  const [metric, setMetric] = useState<Metric>('grossRevenue')
+  const [stats, setStats] = useState<AdminDashboardStats | null>(null)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    loadAdminPeriodData().then(setData).catch(err => setError(err instanceof Error ? err.message : 'Không tải được số liệu.'))
-  }, [])
+    if (!from || !to) return
+    let cancelled = false
+    setLoading(true)
+    setError('')
+    adminDashboardService.stats({ from, to, granularity })
+      .then(result => { if (!cancelled) setStats(result) })
+      .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Không tải được số liệu.') })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [from, to, granularity])
 
-  const view = useMemo(() => {
-    if (!data || !range) return null
-    const previous = previousRange(range)
-    const current = sliceOf(data, range)
-    const subBuckets = bucketize(range, granularity, current.subs, subscriptionDay)
-    const userBuckets = bucketize(range, granularity, current.users, userDay)
-    const buckets = subBuckets.map((bucket, index) => ({
-      key: bucket.key, label: bucket.label, from: bucket.from, to: bucket.to,
-      revenue: sumBy(bucket.items, revenueOf), subscriptions: bucket.items.length, signups: userBuckets[index].items.length,
-    }))
-    return { previous, current, prev: sliceOf(data, previous), buckets }
-  }, [data, range, granularity])
-
-  const chartData = useMemo<ColumnDatum[]>(() => (view?.buckets ?? []).map(bucket => ({
-    key: bucket.key,
-    label: bucket.label,
+  const chartData = useMemo<ColumnDatum[]>(() => (stats?.buckets ?? []).map(bucket => ({
+    key: bucket.from,
+    label: bucketLabel(bucket.from, stats?.granularity ?? 'DAY'),
     value: bucket[metric],
     details: [
       formatRange({ from: bucket.from, to: bucket.to }),
-      `Doanh thu ước tính: ${money(bucket.revenue)}`,
-      `Lượt đăng ký gói: ${formatNumber(bucket.subscriptions)}`,
-      `Người dùng mới: ${formatNumber(bucket.signups)}`,
+      `Doanh thu gộp: ${money(bucket.grossRevenue)}${bucket.refunded > 0 ? ` · hoàn ${money(bucket.refunded)}` : ''}`,
+      `Đơn Google Play: ${formatNumber(bucket.orders)}`,
+      `Học viên có học: ${formatNumber(bucket.activeLearners)}`,
+      `Người dùng mới: ${formatNumber(bucket.signups)} (${formatNumber(bucket.newStudents)} học viên)`,
     ],
-  })), [view, metric])
+  })), [stats, metric])
 
   const metricInfo = METRICS.find(m => m.key === metric)!
 
-  const kpi = (label: string, f: (slice: Slice) => number, hint: string, isMoney = false, lowerIsBetter = false) => {
-    if (!view) return null
-    const value = f(view.current)
-    const prev = f(view.prev)
-    const fmt = (n: number) => (isMoney ? money(n) : formatNumber(n))
-    return <PeriodKpi label={label} value={fmt(value)} current={value} previous={prev} previousText={fmt(prev)} hint={hint} lowerIsBetter={lowerIsBetter} />
+  const kpi = (label: string, pick: (totals: AdminDashboardTotals) => number, hint: string, isMoney = false) => {
+    if (!stats) return null
+    const value = pick(stats.current)
+    const previous = pick(stats.previous)
+    const format = (n: number) => (isMoney ? money(n) : formatNumber(n))
+    return <PeriodKpi label={label} value={format(value)} current={value} previous={previous} previousText={format(previous)} hint={hint} />
   }
 
-  const subs = view?.current.subs ?? []
-  const revenue = sumBy(subs, revenueOf)
+  const current = stats?.current
+  const planRevenue = stats?.revenueByPlan ?? []
+  const planTotal = planRevenue.reduce((sum, row) => sum + row.grossRevenue, 0)
 
   return (
-    <section className="ov-panel ov-span-12 ps-panel">
+    <section className="ov-panel ov-span-12 ps-panel" aria-busy={loading}>
       <div className="ps-head">
         <div>
           <h2><CalendarRange size={18} /> Thống kê theo thời gian</h2>
-          {range && view && (
+          {stats && (
             <p className="ps-range-text">
-              <b>{formatRange(range)}</b> · {period.selection.days} ngày · so với {formatRange(view.previous)}
+              <b>{formatRange({ from: stats.from, to: stats.to })}</b> · {daysBetween(stats.from, stats.to)} ngày · so với {formatRange({ from: stats.previousFrom, to: stats.previousTo })}
+              {loading && ' · Đang cập nhật…'}
             </p>
           )}
         </div>
@@ -95,19 +82,17 @@ export default function PeriodStatsPanel() {
       <PeriodPicker period={period} />
 
       {error && <p className="ps-error" role="alert">{error}</p>}
-      {!data && !error && <p className="cm-muted">Đang tải số liệu…</p>}
-      {data && (data.subscriptionsTruncated || data.usersTruncated) && (
-        <p className="ov-notice"><AlertTriangle size={15} /> Đang tính trên {formatNumber(PERIOD_FETCH_LIMIT)} bản ghi mới nhất; khoảng quá xa có thể thiếu số liệu.</p>
-      )}
+      {!stats && !error && <p className="cm-muted">Đang tải số liệu…</p>}
 
-      {view && (
+      {stats && current && (
         <>
           <div className="ps-kpis">
-            {kpi('Doanh thu ước tính', s => sumBy(s.subs, revenueOf), `${formatNumber(countBy(subs, isPaid))} lượt có trả tiền`, true)}
-            {kpi('Lượt đăng ký gói', s => s.subs.length, 'Theo ngày bắt đầu gói')}
-            {kpi('Người dùng mới', s => s.users.length, 'Tài khoản tạo trong khoảng')}
-            {kpi('Học viên mới', s => countBy(s.users, u => u.role === 'STUDENT'), 'Tài khoản học viên tạo trong khoảng')}
-            {kpi('Chờ thanh toán', s => countBy(s.subs, x => x.state === 'PENDING_PAYMENT'), 'Chưa trả tiền, chưa tính doanh thu', false, true)}
+            {kpi('Doanh thu ròng', t => t.netRevenue,
+              `Gộp ${money(current.grossRevenue)} · hoàn ${money(current.refunded)} · sau phí store ${stats.storeFeePercent}%`, true)}
+            {kpi('Đơn Google Play', t => t.orders, `${formatNumber(current.refunds)} lượt hoàn tiền`)}
+            {kpi('Học viên có học', t => t.activeLearners, 'Học ít nhất một buổi trong khoảng')}
+            {kpi('Người dùng mới', t => t.signups, 'Tài khoản tạo trong khoảng')}
+            {kpi('Học viên mới', t => t.newStudents, 'Tài khoản học viên tạo trong khoảng')}
           </div>
 
           <div className="ps-body">
@@ -118,16 +103,16 @@ export default function PeriodStatsPanel() {
                     className={`ps-metric${metric === m.key ? ' is-active' : ''}`} onClick={() => setMetric(m.key)}>{m.label}</button>
                 ))}
               </div>
-              <ColumnChart data={chartData} title={`${metricInfo.label} theo ${GRANULARITY_LABEL[granularity].toLowerCase()}`}
-                valueLabel={metricInfo.unit} tone={metric === 'revenue' ? 'brand' : metric === 'subscriptions' ? 'violet' : 'blue'}
+              <ColumnChart data={chartData} title={`${metricInfo.label} theo ${GRANULARITY_LABEL[stats.granularity].toLowerCase()}`}
+                valueLabel={metricInfo.unit} tone={metricInfo.tone}
                 height={240} labelEvery={Math.max(1, Math.ceil(chartData.length / 10))} />
             </div>
 
             <div className="ps-breakdowns">
-              <Breakdown title="Doanh thu theo gói" total={revenue} rows={(['PRO_MAX', 'PREMIUM'] as const).map(plan => ({
-                key: plan, label: plan === 'PRO_MAX' ? 'Pro Max' : 'Premium',
-                value: sumBy(subs.filter(s => s.plan === plan), revenueOf), sub: `${formatNumber(countBy(subs, s => s.plan === plan))} lượt`,
-              }))} />
+              <Breakdown title="Doanh thu gộp theo gói" total={planTotal} rows={(['PRO_MAX', 'PREMIUM'] as const).map(plan => {
+                const row = planRevenue.find(item => item.plan === plan)
+                return { key: plan, label: PLAN_LABEL[plan] ?? plan, value: row?.grossRevenue ?? 0, sub: `${formatNumber(row?.orders ?? 0)} đơn` }
+              })} />
             </div>
           </div>
         </>

@@ -1,0 +1,24 @@
+/* System health (SystemHealthPage) and admin audit log (AuditLogPage): build on the list page styles (sm-*). */
+.sh-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.sh-head h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; color: var(--text); font-size: 18px; }
+.sh-head-actions { display: flex; align-items: center; gap: 10px; }
+.sh-status { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.sh-status--ok { background: var(--ok-50); color: var(--ok); }
+.sh-status--warning { background: var(--warning-50); color: var(--warning); }
+.sh-status--critical { background: var(--danger-50); color: var(--danger); }
+.sh-table td { font-variant-numeric: tabular-nums; }
+.sh-table td strong { display: block; color: var(--text); }
+.sh-hint { display: block; color: var(--muted); font-size: 12px; }
+.sh-warn { color: var(--warning); font-weight: 600; }
+.sh-bad { color: var(--danger); font-weight: 700; }
+
+.al-date { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.al-date input { height: var(--control-height); padding: 0 8px; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); color: var(--text); font: inherit; }
+.al-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.al-action { display: inline-flex; padding: 3px 8px; border-radius: 6px; background: var(--bg); color: var(--text); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.al-action--user { background: var(--info-50); color: var(--info); }
+.al-action--subscription { background: var(--violet-50); color: var(--violet); }
+.al-action--course { background: var(--brand-50); color: var(--brand-600); }
+.al-action--enrollment_request { background: var(--ok-50); color: var(--ok); }
+.al-detail { max-width: 360px; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.al-note { display: flex; align-items: center; gap: 6px; }

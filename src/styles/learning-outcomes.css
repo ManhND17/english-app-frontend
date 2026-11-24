@@ -1,0 +1,27 @@
+/* Learning outcomes (LearningOutcomesPage): builds on the admin overview's panels and the engagement KPI grid. */
+.lo-table-scroll { overflow-x: auto; }
+.lo-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.lo-table th, .lo-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.lo-table thead th { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.lo-table th:first-child { text-align: left; }
+.lo-table tbody th { color: var(--text); font-weight: 600; }
+.lo-table tbody tr:last-child th, .lo-table tbody tr:last-child td { border-bottom: 0; }
+.lo-mastery { display: inline-flex; align-items: center; gap: 8px; }
+.lo-mastery .ov-meter { width: 90px; }
+.lo-trend { display: flex; justify-content: flex-end; gap: 12px; }
+.lo-up { color: var(--ok); font-weight: 600; }
+.lo-down { color: var(--danger); font-weight: 600; }
+
+.lo-levels { display: flex; flex-direction: column; gap: 12px; }
+.lo-level-bars { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lo-level-bars li { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 10px; }
+.lo-level-bars strong { color: var(--text); font-size: 13px; }
+.lo-level-pair { display: flex; flex-direction: column; gap: 3px; }
+.lo-bar { display: flex; align-items: center; gap: 6px; height: 10px; }
+.lo-bar i { display: block; height: 100%; min-width: 2px; border-radius: 999px; }
+.lo-bar small { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.lo-bar--placement i, .lo-dot--placement { background: var(--muted); }
+.lo-bar--current i, .lo-dot--current { background: var(--brand); }
+.lo-legend { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 12.5px; }
+.lo-dot { display: inline-block; width: 10px; height: 10px; margin-left: 8px; border-radius: 999px; }
+.lo-dot:first-child { margin-left: 0; }

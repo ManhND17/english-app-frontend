@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, Crown, GraduationCap, Megaphone, UserPlus } from 'lucide-react'
 import AreaTrendChart, { type AreaTrendDatum } from '../components/charts/AreaTrendChart'
@@ -7,7 +7,11 @@ import AnimatedNumber from '../components/common/AnimatedNumber'
 import EmptyIllustration from '../components/common/EmptyIllustration'
 import PeriodStatsPanel from '../components/dashboard/PeriodStatsPanel'
 import MessageComponent from '../components/MessageComponent'
-import { CEFR_ORDER, loadAdminDashboard, type AdminDashboardData, type SystemEventType, type SystemFeedEvent } from '../services/adminDashboardService'
+import {
+  adminDashboardService, loadRecentActivity, type RecentActivity, type SystemEventType, type SystemFeedEvent,
+} from '../services/adminDashboardService'
+import type { AdminAlertCode, AdminDashboardOverview, AdminDashboardStats } from '../types'
+import { addDays, todayKey } from '../utils/dateRange'
 import { formatNumber } from '../utils/format'
 import '../styles/charts.css'
 import '../styles/admin-dashboard.css'
@@ -16,17 +20,28 @@ export interface AdminOverviewPageProps {
   onNavigate?: (page: string) => void
 }
 
-const PLACEMENT_SKILL_COUNT = 5
 const FEED_LIMIT = 6
+const LIST_LIMIT = 4
+const TREND_DAYS = 14
 
-/** One tinted bubble and tag per kind of system event. */
 const FEED_TYPES: Record<SystemEventType, { icon: JSX.Element; label: string }> = {
   USER_JOINED: { icon: <UserPlus size={15} />, label: 'Tài khoản mới' },
   SUBSCRIPTION_ACTIVE: { icon: <Crown size={15} />, label: 'Gói cước' },
   COURSE_CREATED: { icon: <GraduationCap size={15} />, label: 'Khóa học' },
   ANNOUNCEMENT_SENT: { icon: <Megaphone size={15} />, label: 'Thông báo' },
 }
-const LIST_LIMIT = 4
+
+const ALERT_ACTIONS: Record<AdminAlertCode, { label: string; page: string }> = {
+  BACKGROUND_JOBS_STUCK: { label: 'Xem tình trạng hệ thống', page: 'system-health' },
+  COURSE_TEACHER_UNAVAILABLE: { label: 'Đổi giáo viên', page: 'courses' },
+  COURSE_UNSCHEDULED: { label: 'Cập nhật lịch', page: 'courses' },
+  ENROLLMENT_REQUESTS_OVERDUE: { label: 'Duyệt yêu cầu', page: 'enrollment-requests' },
+  SUBSCRIPTION_PAYMENT_ISSUE: { label: 'Xem thuê bao', page: 'subscriptions' },
+  SUBSCRIPTIONS_ENDING_SOON: { label: 'Quản lý thuê bao', page: 'subscriptions' },
+  PLACEMENT_MATRIX_GAPS: { label: 'Bổ sung câu hỏi', page: 'questions' },
+  TOPICS_WITHOUT_WORDS: { label: 'Quản lý chủ đề', page: 'topics' },
+  EXERCISES_IN_DRAFT: { label: 'Duyệt xuất bản', page: 'skill-exercises' },
+}
 
 function greeting(hour = new Date().getHours()) {
   if (hour < 11) return 'Chào buổi sáng'
@@ -42,7 +57,6 @@ const percentOf = (part: number, total: number) => (total > 0 ? Math.round((part
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 const clock = (iso: string) => new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 
-/** "Hôm nay", "Hôm qua", else the weekday and date: the feed is grouped by it. */
 function dayGroup(iso: string) {
   const diff = Math.round((startOfDay(new Date()).getTime() - startOfDay(new Date(iso)).getTime()) / 86_400_000)
   if (diff <= 0) return 'Hôm nay'
@@ -50,7 +64,6 @@ function dayGroup(iso: string) {
   return new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' }).format(new Date(iso))
 }
 
-/** "34 phút", "4 giờ", "2 ngày"; older than a month as a date. */
 function ago(iso: string) {
   const minutes = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60_000))
   if (minutes < 60) return `${minutes} phút`
@@ -60,13 +73,16 @@ function ago(iso: string) {
   return days < 30 ? `${days} ngày` : new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(new Date(iso))
 }
 
-/** The admin overview: header with the day's summary, the most urgent task, four figures, then six panels. */
 export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps) {
   const navigate = useNavigate()
   const adminName = localStorage.getItem('english-app.fullName') || 'Quản trị viên'
-  const [data, setData] = useState<AdminDashboardData | null>(null)
+  const [data, setData] = useState<AdminDashboardOverview | null>(null)
+  const [activity, setActivity] = useState<RecentActivity | null>(null)
+  const [trend, setTrend] = useState<AdminDashboardStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [partialFailure, setPartialFailure] = useState(false)
+  const latestLoad = useRef(0)
 
   const go = useCallback((page: string) => {
     if (onNavigate) onNavigate(page)
@@ -74,88 +90,106 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
   }, [navigate, onNavigate])
 
   const load = useCallback(async () => {
+    const loadId = ++latestLoad.current
     setLoading(true)
     setError('')
-    try {
-      setData(await loadAdminDashboard())
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu tổng quan.')
-    } finally {
-      setLoading(false)
-    }
+    const today = todayKey()
+    const [overview, recent, daily] = await Promise.allSettled([
+      adminDashboardService.overview(),
+      loadRecentActivity(),
+      adminDashboardService.stats({ from: addDays(today, -(TREND_DAYS - 1)), to: today, granularity: 'DAY' }),
+    ])
+    if (loadId !== latestLoad.current) return
+    if (overview.status === 'fulfilled') setData(overview.value)
+    else setError(overview.reason instanceof Error ? overview.reason.message : 'Không thể tải dữ liệu tổng quan.')
+    setActivity(recent.status === 'fulfilled' ? recent.value : { feed: [], latestCourses: [] })
+    setTrend(daily.status === 'fulfilled' ? daily.value : null)
+    setPartialFailure(overview.status === 'fulfilled' && daily.status === 'rejected')
+    setLoading(false)
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+    return () => { latestLoad.current += 1 }
+  }, [load])
 
   const ready = !loading && data !== null
 
   const readiness = useMemo(() => {
     if (!data) return []
     const { content } = data
-    const matrixSlots = CEFR_ORDER.length * PLACEMENT_SKILL_COUNT
+    const matrix = content.placementMatrix
     return [
-      { key: 'questions', label: 'Ma trận câu hỏi đầu vào', percent: percentOf(matrixSlots - content.emptyMatrixCells, matrixSlots), detail: `${content.emptyMatrixCells} ô còn trống`, target: 'questions' },
-      { key: 'skill-exercises', label: 'Bài luyện đã xuất bản', percent: percentOf(content.exercisesPublished, content.exercisesTotal), detail: `${formatNumber(content.exercisesPublished)}/${formatNumber(content.exercisesTotal)} bài`, target: 'skill-exercises' },
+      { key: 'questions', label: 'Ma trận câu hỏi đầu vào', percent: percentOf(matrix.cells - matrix.emptyCells, matrix.cells), detail: `${matrix.emptyCells} ô còn trống`, target: 'questions' },
+      { key: 'skill-exercises', label: 'Bài luyện đã xuất bản', percent: percentOf(content.exercisesPublished, content.exercisesPublished + content.exercisesDraft), detail: `${formatNumber(content.exercisesDraft)} bài còn bản nháp`, target: 'skill-exercises' },
       { key: 'speaking', label: 'Kịch bản luyện nói đang mở', percent: percentOf(content.speakingActive, content.speakingTotal), detail: `${content.speakingActive}/${content.speakingTotal} kịch bản`, target: 'speaking' },
-      { key: 'topics', label: 'Chủ đề có từ vựng', percent: percentOf(Math.max(0, content.topicsActive - content.emptyTopicsCount), content.topicsActive), detail: `${content.emptyTopicsCount} chủ đề chưa có từ`, target: 'topics' },
+      { key: 'topics', label: 'Chủ đề có từ vựng đã xuất bản', percent: percentOf(content.topicsActive - content.topicsWithoutWords, content.topicsActive), detail: `${content.topicsWithoutWords} chủ đề chưa có từ`, target: 'topics' },
     ]
   }, [data])
   const readinessAverage = readiness.length ? Math.round(readiness.reduce((sum, row) => sum + row.percent, 0) / readiness.length) : 0
 
   const contentTotal = data
-    ? data.content.vocabularyTotal + data.content.questionsActive + data.content.exercisesPublished + data.content.speakingActive + data.content.ipaTotal
+    ? data.content.vocabularyPublished + data.content.placementMatrix.activeQuestions + data.content.exercisesPublished
+      + data.content.speakingActive + data.content.ipaPhonemes
     : 0
 
-  const signups = useMemo(() => {
-    const points = data?.users.dailySignups ?? []
-    const items: AreaTrendDatum[] = points.map(point => ({
-      key: point.date, label: dayMonth(point.date), value: point.count, details: [`Ngày ${dayMonth(point.date)}`],
+  const learnerTrend = useMemo(() => {
+    const buckets = trend?.buckets ?? []
+    const items: AreaTrendDatum[] = buckets.map(bucket => ({
+      key: bucket.from,
+      label: dayMonth(bucket.from),
+      value: bucket.activeLearners,
+      details: [`Ngày ${dayMonth(bucket.from)}`, `${formatNumber(bucket.signups)} tài khoản mới`],
     }))
-    return { items, total: points.reduce((sum, point) => sum + point.count, 0) }
-  }, [data])
+    const average = buckets.length ? Math.round(buckets.reduce((sum, bucket) => sum + bucket.activeLearners, 0) / buckets.length) : 0
+    return { items, average }
+  }, [trend])
 
-  const planSegments = useMemo<DonutSegment[]>(() => (data ? [
-    { key: 'PRO_MAX', label: 'Pro Max', value: data.subscriptions.proMaxLearners, tone: 'brand', hint: 'Không giới hạn AI' },
-    { key: 'PREMIUM', label: 'Premium', value: data.subscriptions.premiumLearners, tone: 'amber', hint: 'Gói tiêu chuẩn' },
-  ] : []), [data])
+  const paidLearners = data?.subscriptions.activeLearners ?? 0
+  const premiumLearners = data?.subscriptions.activeByPlan.PREMIUM ?? 0
+  const proMaxLearners = data?.subscriptions.activeByPlan.PRO_MAX ?? 0
+  const planSegments = useMemo<DonutSegment[]>(() => [
+    { key: 'PRO_MAX', label: 'Pro Max', value: proMaxLearners, tone: 'brand', hint: 'Không giới hạn AI' },
+    { key: 'PREMIUM', label: 'Premium', value: premiumLearners, tone: 'amber', hint: 'Gói tiêu chuẩn' },
+  ], [premiumLearners, proMaxLearners])
 
   const feedGroups = useMemo(() => {
     const groups: Array<{ label: string; items: SystemFeedEvent[] }> = []
-    for (const event of (data?.feed ?? []).slice(0, FEED_LIMIT)) {
+    for (const event of (activity?.feed ?? []).slice(0, FEED_LIMIT)) {
       const label = dayGroup(event.occurredAt)
       const last = groups[groups.length - 1]
       if (last && last.label === label) last.items.push(event)
       else groups.push({ label, items: [event] })
     }
     return groups
-  }, [data])
+  }, [activity])
 
   const todayText = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date())
-  const syncText = data?.fetchedAt ? new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(new Date(data.fetchedAt)) : null
+  const syncText = data?.generatedAt ? new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(new Date(data.generatedAt)) : null
   const alerts = data?.alerts ?? []
   const topAlert = alerts[0]
-  const maxCourses = Math.max(1, ...(data?.courses.teacherWorkloads ?? []).map(item => item.totalCourses))
+  const workloads = data?.courses.teacherWorkloads ?? []
+  const maxCourses = Math.max(1, ...workloads.map(item => item.totalCourses))
 
   return (
     <div className="ov-page">
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
 
-      {data && data.failedModules > 0 && !error && (
+      {partialFailure && !error && (
         <div className="ov-notice" role="status">
           <AlertTriangle size={16} />
-          <span>Tải được <b>{data.connectedModules}/{data.totalModules}</b> nguồn dữ liệu; phần chưa tải tạm hiển thị 0.</span>
+          <span>Chưa tải được biểu đồ học viên có học; các số liệu khác vẫn đầy đủ.</span>
           <button type="button" className="cm-link-button" onClick={() => void load()}>Tải lại</button>
         </div>
       )}
 
-      {/* ── Header ── */}
       <header className="ov-header">
         <div className="ov-header-main">
           <span className="ov-date">{todayText}{syncText && <> · Cập nhật {syncText}</>}</span>
           <h1>{greeting()}, {adminName}</h1>
           <p>
             {ready
-              ? `${formatNumber(data.users.total)} người dùng, ${formatNumber(data.courses.active)} khóa học đang mở, ${formatNumber(data.subscriptions.activePaidLearners)} học viên trả phí.${alerts.length > 0 ? ` Có ${alerts.length} việc cần xử lý.` : ''}`
+              ? `${formatNumber(data.users.total)} người dùng, ${formatNumber(data.courses.open)} khóa học đang mở, ${formatNumber(paidLearners)} học viên trả phí.${alerts.length > 0 ? ` Có ${alerts.length} việc cần xử lý.` : ''}`
               : 'Đang tổng hợp số liệu hệ thống…'}
           </p>
         </div>
@@ -167,52 +201,48 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
         </nav>
       </header>
 
-      {/* ── Most urgent task ── */}
       {topAlert && (
-        <div className={`ov-alert ov-alert--${topAlert.severity}`}>
-          <p><b>Cần xử lý:</b> {topAlert.title}{topAlert.description ? ` ${topAlert.description}` : ''}
+        <div className={`ov-alert ov-alert--${topAlert.severity.toLowerCase()}`}>
+          <p><b>Cần xử lý:</b> {topAlert.message}{topAlert.samples.length > 0 && `: ${topAlert.samples.join(', ')}`}
             {alerts.length > 1 && <span className="ov-alert-more"> (+{alerts.length - 1} việc khác)</span>}</p>
-          <button type="button" className="ov-btn ov-btn--primary" onClick={() => go(topAlert.targetPage)}>{topAlert.actionLabel}</button>
+          <button type="button" className="ov-btn ov-btn--primary" onClick={() => go(ALERT_ACTIONS[topAlert.code].page)}>
+            {ALERT_ACTIONS[topAlert.code].label}
+          </button>
         </div>
       )}
 
-      {/* ── Figures ── */}
       <div className="ov-kpis">
         <Kpi label="Người dùng" value={ready ? <AnimatedNumber value={data.users.total} /> : '…'}
           sub={ready ? `${formatNumber(data.users.students)} học viên · ${formatNumber(data.users.teachers)} giáo viên` : 'Đang tải…'} onClick={() => go('users')} />
-        <Kpi label="Khóa học đang mở" value={ready ? `${formatNumber(data.courses.active)} / ${formatNumber(data.courses.total)}` : '…'}
-          sub={ready ? `${data.courses.byPhase.running} đang dạy · ${data.courses.assignedRate}% có giáo viên` : 'Đang tải…'} onClick={() => go('courses')} />
-        <Kpi dark label="Giá trị gói đang hiệu lực" value={ready ? <AnimatedNumber value={data.subscriptions.estimatedActiveRevenue} suffix=" đ" /> : '…'}
-          sub={ready ? `Hiện tại · ${formatNumber(data.subscriptions.activePaidLearners)} học viên trả phí (không theo khoảng thời gian)` : 'Đang tải…'} onClick={() => go('subscriptions')} />
+        <Kpi label="Khóa học đang mở" value={ready ? `${formatNumber(data.courses.open)} / ${formatNumber(data.courses.total)}` : '…'}
+          sub={ready ? `${data.courses.activeByStatus.IN_PROGRESS} đang dạy · ${data.courses.activeByStatus.ENROLLING} đang tuyển sinh` : 'Đang tải…'} onClick={() => go('courses')} />
+        <Kpi dark label="Học viên trả phí" value={ready ? <AnimatedNumber value={paidLearners} /> : '…'}
+          sub={ready ? `${formatNumber(premiumLearners)} Premium · ${formatNumber(proMaxLearners)} Pro Max · ${formatNumber(data.subscriptions.startedThisMonth)} mới tháng này` : 'Đang tải…'} onClick={() => go('subscriptions')} />
         <Kpi label="Học liệu" value={ready ? <AnimatedNumber value={contentTotal} /> : '…'}
-          sub={ready ? `${formatNumber(data.content.vocabularyTotal)} từ · ${formatNumber(data.content.questionsActive)} câu hỏi · ${readinessAverage}% sẵn sàng` : 'Đang tải…'} onClick={() => go('vocabularies')} />
+          sub={ready ? `${formatNumber(data.content.vocabularyPublished)} từ · ${formatNumber(data.content.placementMatrix.activeQuestions)} câu hỏi · ${readinessAverage}% sẵn sàng` : 'Đang tải…'} onClick={() => go('vocabularies')} />
       </div>
 
       <div className="ov-grid">
-        {/* ── Figures of the period the admin picks ── */}
         <PeriodStatsPanel />
 
-        {/* ── New users ── */}
         <section className="ov-panel ov-span-7">
-          <PanelHead title="Tăng trưởng người dùng mới" note={ready ? `${formatNumber(signups.total)} tài khoản mới trong 14 ngày` : undefined} />
-          {!ready ? <Skeleton rows={1} tall /> : (
-            <AreaTrendChart data={signups.items} title="Tài khoản mới 14 ngày gần nhất" valueLabel="tài khoản" tone="brand" height={230} labelEvery={6} />
+          <PanelHead title="Học viên có học mỗi ngày" note={trend ? `Trung bình ${formatNumber(learnerTrend.average)} học viên/ngày trong ${TREND_DAYS} ngày` : undefined} />
+          {loading ? <Skeleton rows={1} tall /> : !trend ? <Empty text="Chưa tải được số liệu học viên có học." /> : (
+            <AreaTrendChart data={learnerTrend.items} title={`Học viên có học ${TREND_DAYS} ngày gần nhất`} valueLabel="học viên" tone="brand" height={230} labelEvery={6} />
           )}
         </section>
 
-        {/* ── Paid plans ── */}
         <section className="ov-panel ov-span-5">
           <PanelHead title="Gói trả phí" actionLabel="Chi tiết" onAction={() => go('subscriptions')} />
           {!ready ? <Skeleton rows={3} /> : (
             <>
               <DonutChart segments={planSegments} title="Học viên theo gói trả phí" centerLabel="trả phí" />
-              <p className="ov-footnote">{formatNumber(data.subscriptions.basicLearners)} học viên dùng gói Basic
+              <p className="ov-footnote">{formatNumber(Math.max(0, data.users.students - paidLearners))} học viên dùng gói Basic
                 {data.subscriptions.endingSoon > 0 && <> · <b>{data.subscriptions.endingSoon}</b> gói hết hạn trong {data.subscriptions.endingSoonDays} ngày</>}</p>
             </>
           )}
         </section>
 
-        {/* ── Content readiness ── */}
         <section className="ov-panel ov-span-5">
           <PanelHead title="Độ sẵn sàng học liệu" note={ready ? `Trung bình ${readinessAverage}%` : undefined} />
           {!ready ? <Skeleton rows={4} /> : (
@@ -230,10 +260,9 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
           )}
         </section>
 
-        {/* ── Recent events ── */}
         <section className="ov-panel ov-span-7">
           <PanelHead title="Hoạt động gần đây" note="Toàn hệ thống" />
-          {!ready ? <Skeleton rows={5} /> : data.feed.length === 0 ? <Empty text="Chưa có hoạt động mới." /> : (
+          {loading ? <Skeleton rows={5} /> : feedGroups.length === 0 ? <Empty text="Chưa có hoạt động mới." /> : (
             <div className="td-feed">
               {feedGroups.map(group => (
                 <div key={group.label}>
@@ -261,12 +290,11 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
           )}
         </section>
 
-        {/* ── Featured courses ── */}
         <section className="ov-panel ov-span-7">
-          <PanelHead title="Khóa học nổi bật" actionLabel="Tất cả" onAction={() => go('courses')} />
-          {!ready ? <Skeleton rows={4} /> : data.courses.featured.length === 0 ? <Empty text="Chưa có khóa học nào." /> : (
+          <PanelHead title="Khóa học mới nhất" actionLabel="Tất cả" onAction={() => go('courses')} />
+          {loading ? <Skeleton rows={4} /> : (activity?.latestCourses.length ?? 0) === 0 ? <Empty text="Chưa có khóa học nào." /> : (
             <ul className="ov-list">
-              {data.courses.featured.slice(0, LIST_LIMIT).map(course => (
+              {activity?.latestCourses.slice(0, LIST_LIMIT).map(course => (
                 <li key={course.id}>
                   <button type="button" className="ov-row" onClick={() => navigate(`/courses/${course.id}`, { state: { course } })}>
                     <span className="ov-row-main">
@@ -281,16 +309,15 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
           )}
         </section>
 
-        {/* ── Teacher workload ── */}
         <section className="ov-panel ov-span-5">
           <PanelHead title="Giáo viên phụ trách nhiều khóa học nhất" actionLabel="Người dùng" onAction={() => go('users')} />
-          {!ready ? <Skeleton rows={4} /> : data.courses.teacherWorkloads.length === 0 ? <Empty text="Chưa có giáo viên nào được phân công." /> : (
+          {!ready ? <Skeleton rows={4} /> : workloads.length === 0 ? <Empty text="Chưa có giáo viên nào được phân công." /> : (
             <ul className="ov-workloads">
-              {data.courses.teacherWorkloads.slice(0, LIST_LIMIT).map(teacher => (
+              {workloads.slice(0, LIST_LIMIT).map(teacher => (
                 <li key={teacher.teacherId}>
                   <span className="ov-readiness-head">
                     <strong>{teacher.fullName}</strong>
-                    <small>{teacher.activeCourses} đang mở / {teacher.totalCourses} khóa học</small>
+                    <small>{teacher.openCourses} đang mở / {teacher.totalCourses} khóa · {formatNumber(teacher.activeStudents)} học viên</small>
                   </span>
                   <span className="ov-meter"><i style={{ width: `${percentOf(teacher.totalCourses, maxCourses)}%` }} /></span>
                 </li>

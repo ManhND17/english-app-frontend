@@ -1,4 +1,4 @@
-import type { SkillExerciseResult } from './skillExerciseTypes'
+import type { PracticeSkill, SkillExerciseResult } from './skillExerciseTypes'
 
 export type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
 
@@ -207,6 +207,274 @@ export interface AdminSubscriptionSummary {
 
 /** DRAFT → ENROLLING → IN_PROGRESS → ENDED, moved forward by date every night (admin can set it by hand). */
 export type CourseStatus = 'DRAFT' | 'ENROLLING' | 'IN_PROGRESS' | 'ENDED'
+
+export type AdminAlertCode =
+  | 'BACKGROUND_JOBS_STUCK'
+  | 'COURSE_TEACHER_UNAVAILABLE'
+  | 'COURSE_UNSCHEDULED'
+  | 'ENROLLMENT_REQUESTS_OVERDUE'
+  | 'SUBSCRIPTION_PAYMENT_ISSUE'
+  | 'SUBSCRIPTIONS_ENDING_SOON'
+  | 'PLACEMENT_MATRIX_GAPS'
+  | 'TOPICS_WITHOUT_WORDS'
+  | 'EXERCISES_IN_DRAFT'
+
+export type AlertSeverity = 'CRITICAL' | 'WARNING' | 'INFO'
+
+export interface AdminAlert {
+  code: AdminAlertCode
+  severity: AlertSeverity
+  count: number
+  message: string
+  samples: string[]
+}
+
+export interface AdminTeacherWorkload {
+  teacherId: number
+  fullName: string
+  openCourses: number
+  totalCourses: number
+  activeStudents: number
+}
+
+/** "Open" = active and not ENDED. Counts cover every row; alerts are most severe first. */
+export interface AdminDashboardOverview {
+  generatedAt: string
+  users: UserStats
+  courses: {
+    total: number
+    active: number
+    open: number
+    activeByStatus: Record<CourseStatus, number>
+    teacherWorkloads: AdminTeacherWorkload[]
+  }
+  subscriptions: AdminSubscriptionSummary
+  content: {
+    vocabularyTotal: number
+    vocabularyPublished: number
+    topicsActive: number
+    topicsWithoutWords: number
+    exercisesDraft: number
+    exercisesPublished: number
+    speakingTotal: number
+    speakingActive: number
+    ipaPhonemes: number
+    announcements: number
+    placementMatrix: { cells: number; emptyCells: number; sparseCells: number; sparseThreshold: number; activeQuestions: number }
+  }
+  enrollmentRequests: { pending: number; overdue: number; overdueHours: number }
+  alerts: AdminAlert[]
+}
+
+export type StatsGranularity = 'DAY' | 'WEEK' | 'MONTH'
+
+export interface AdminDashboardTotals {
+  signups: number
+  newStudents: number
+  activeLearners: number
+  orders: number
+  grossRevenue: number
+  refunds: number
+  refunded: number
+  netRevenue: number
+}
+
+/** Buckets' activeLearners are distinct per bucket, so they do not add up to the period total. */
+export interface AdminDashboardStats {
+  from: string
+  to: string
+  previousFrom: string
+  previousTo: string
+  granularity: StatsGranularity
+  storeFeePercent: number
+  current: AdminDashboardTotals
+  previous: AdminDashboardTotals
+  buckets: Array<{
+    from: string
+    to: string
+    signups: number
+    newStudents: number
+    activeLearners: number
+    orders: number
+    grossRevenue: number
+    refunded: number
+  }>
+  revenueByPlan: Array<{ plan: PlanName; orders: number; grossRevenue: number }>
+}
+
+/**
+ * A learner is active on a day with at least one study session (an XP award alone does not count). Activity and
+ * cohorts end on `to`; the funnel follows learners who signed up in [from, to]; streaks are as of today.
+ */
+export interface AdminEngagement {
+  from: string
+  to: string
+  activity: { day: string; dau: number; wau: number; mau: number; averageDau: number; stickiness: number | null }
+  studyTime: {
+    activeLearners: number
+    learnerDays: number
+    totalMinutes: number
+    averageMinutesPerDay: number | null
+    averageDaysPerLearner: number | null
+  }
+  funnel: { signups: number; placementDone: number; placementSkipped: number; onboarded: number; studied: number; paid: number }
+  /** retention[k]: % of the cohort who studied in week k after signing up (0 = sign-up week); null = not reached yet. */
+  cohorts: Array<{ week: string; size: number; retention: Array<number | null> }>
+  streaks: { none: number; oneToTwoDays: number; threeToSixDays: number; oneToFourWeeks: number; monthOrMore: number }
+  churn: { lapsedLearners: number; deletionRequests: number }
+}
+
+export type SystemQueue =
+  | 'LEARNING_EVENTS'
+  | 'ROADMAP_GENERATION'
+  | 'NOTIFICATION_OUTBOX'
+  | 'ACCOUNT_DELETION'
+  | 'SPEAKING_JOBS'
+  | 'PRONUNCIATION_XP_RETRY'
+
+export type HealthStatus = 'OK' | 'WARNING' | 'CRITICAL'
+
+/** Queue status: CRITICAL when something is stuck, WARNING when something failed for good. */
+export interface AdminSystemHealth {
+  generatedAt: string
+  status: HealthStatus
+  stuckMinutes: number
+  queues: Array<{
+    queue: SystemQueue
+    waiting: number
+    running: number
+    failed: number
+    stuck: number
+    oldestWaitingMinutes: number | null
+    status: HealthStatus
+  }>
+  /** successRate = sent / (deliveries - pending); invalid tokens are uninstalled devices, not send failures. */
+  push: { windowDays: number; deliveries: number; sent: number; invalidTokens: number; pending: number; failed: number; successRate: number | null }
+}
+
+export type AdminAuditTarget = 'USER' | 'SUBSCRIPTION' | 'COURSE' | 'ENROLLMENT_REQUEST'
+
+export type AdminAuditAction =
+  | 'USER_CREATED'
+  | 'USER_UPDATED'
+  | 'USER_ACTIVATED'
+  | 'USER_DEACTIVATED'
+  | 'USER_PASSWORD_RESET'
+  | 'USER_DELETED'
+  | 'SUBSCRIPTION_GRANTED'
+  | 'SUBSCRIPTION_CANCELLED'
+  | 'COURSE_CREATED'
+  | 'COURSE_UPDATED'
+  | 'COURSE_STATUS_CHANGED'
+  | 'COURSE_ACTIVATED'
+  | 'COURSE_DEACTIVATED'
+  | 'COURSE_DELETED'
+  | 'ENROLLMENT_APPROVED'
+  | 'ENROLLMENT_REJECTED'
+
+/** actorId null: the system or an account deleted since. A user target's label is its current name (null once deleted). */
+export interface AdminAuditLog {
+  id: number
+  createdAt: string
+  actorId: number | null
+  actorName: string | null
+  action: AdminAuditAction
+  targetType: AdminAuditTarget
+  targetId: number | null
+  targetLabel: string | null
+  detail: string | null
+}
+
+export interface AdminAuditLogParams {
+  action?: AdminAuditAction
+  targetType?: AdminAuditTarget
+  actorId?: number
+  from?: string
+  to?: string
+  page?: number
+  size?: number
+}
+
+export type LearnerSkillCode = 'VOCABULARY' | 'SPEAKING' | 'PRONUNCIATION' | 'READING' | 'LISTENING' | 'GRAMMAR'
+
+export type LearningEventType =
+  | 'PLACEMENT_COMPLETED'
+  | 'VOCAB_REVIEWED'
+  | 'VOCAB_ROUND_COMPLETED'
+  | 'PRONUNCIATION_PRACTICED'
+  | 'SPEAKING_SESSION_EVALUATED'
+  | 'SKILL_EXERCISE_COMPLETED'
+  | 'ASSIGNMENT_GRADED'
+  | 'ROADMAP_GENERATED'
+  | 'ROADMAP_MODULE_COMPLETED'
+  | 'ROADMAP_WEEK_COMPLETED'
+  | 'ROADMAP_COMPLETED'
+
+export interface AdminExerciseScore {
+  exerciseId: number
+  title: string
+  skill: PracticeSkill
+  level: CefrLevel
+  attempts: number
+  averageScore: number | null
+}
+
+/**
+ * Scores and mastery are 0-100. Activity, roadmap modules, speaking sessions and exercise attempts cover [from, to];
+ * mastery, levels and roadmap completion are current.
+ */
+export interface AdminLearning {
+  from: string
+  to: string
+  skills: Array<{
+    skill: LearnerSkillCode
+    events: number
+    learners: number
+    averageScore: number | null
+    masteryLearners: number
+    averageMastery: number | null
+    improving: number
+    declining: number
+  }>
+  activities: Array<{ type: LearningEventType; events: number; learners: number }>
+  levels: {
+    placement: Record<CefrLevel, number>
+    current: Record<CefrLevel, number>
+    compared: number
+    movedUp: number
+    unchanged: number
+    movedDown: number
+  }
+  roadmap: {
+    learners: number
+    averageCompletion: number | null
+    finished: number
+    modulesCompleted: number
+    learnersCompletingModules: number
+    roadmapsCompleted: number
+  }
+  speaking: {
+    started: number
+    completed: number
+    evaluationFailed: number
+    cancelled: number
+    inProgress: number
+    averageFluency: number | null
+    averageIntonation: number | null
+    averageTaskCompletion: number | null
+  }
+  exercises: {
+    published: number
+    neverAttempted: number
+    attempts: number
+    learners: number
+    averageScore: number | null
+    lowScoreThreshold: number
+    minAttempts: number
+    lowScoring: AdminExerciseScore[]
+    mostAttempted: AdminExerciseScore[]
+  }
+}
 
 /** Shared library (every learner, Free included) or course library (only through a course's assignments). */
 export type ContentScope = 'SYSTEM' | 'COURSE'
