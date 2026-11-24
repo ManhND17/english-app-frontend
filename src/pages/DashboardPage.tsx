@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Activity, Bell, BookMarked, BookOpen, ChartNoAxesColumn, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, History, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, ServerCog, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, History, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
@@ -12,8 +12,6 @@ import CourseDetailPage from './CourseDetailPage'
 import CourseManagementPage from './CourseManagementPage'
 import EnrollmentRequestsPage from './EnrollmentRequestsPage'
 import IpaManagementPage from './IpaManagementPage'
-import LearnerEngagementPage from './LearnerEngagementPage'
-import LearningOutcomesPage from './LearningOutcomesPage'
 import LeaderboardPage from './LeaderboardPage'
 import MaterialDetailPage from './MaterialDetailPage'
 import NotificationCenterPage from './NotificationCenterPage'
@@ -23,7 +21,6 @@ import SkillExerciseManagementPage from './SkillExerciseManagementPage'
 import SpeakingScenarioManagementPage from './SpeakingScenarioManagementPage'
 import StudentDetailPage from './StudentDetailPage'
 import SubscriptionManagementPage from './SubscriptionManagementPage'
-import SystemHealthPage from './SystemHealthPage'
 import SystemSettingsPage from './SystemSettingsPage'
 import TeacherOverviewPage from './TeacherOverviewPage'
 import TopicManagementPage from './TopicManagementPage'
@@ -75,8 +72,6 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       title: 'TỔNG QUAN',
       items: [
         { key: 'dashboard', label: 'Tổng quan hệ thống', icon: <LayoutDashboard size={15} /> },
-        { key: 'engagement', label: 'Người học & giữ chân', icon: <Activity size={15} />, apiPath: '/api/v1/admin/dashboard/engagement' },
-        { key: 'learning', label: 'Kết quả học tập', icon: <ChartNoAxesColumn size={15} />, apiPath: '/api/v1/admin/dashboard/learning' },
       ],
     },
     {
@@ -107,7 +102,6 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         { key: 'subscriptions', label: 'Gói cước & Đăng ký', icon: <CreditCard size={15} />, apiPath: '/api/v1/subscription-plans' },
         { key: 'announcements', label: 'Thông báo & nhắc nhở', icon: <Megaphone size={15} />, apiPath: '/api/v1/notifications/announcements' },
         { key: 'settings', label: 'Cấu hình hệ thống', icon: <SlidersHorizontal size={15} />, apiPath: '/api/v1/admin/settings' },
-        { key: 'system-health', label: 'Tình trạng hệ thống', icon: <ServerCog size={15} />, apiPath: '/api/v1/admin/dashboard/system-health' },
         { key: 'audit-logs', label: 'Nhật ký quản trị', icon: <History size={15} />, apiPath: '/api/v1/admin/audit-logs' },
       ],
     },
@@ -361,10 +355,6 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <CourseDetailPage key={courseRoute.id} courseId={courseRoute.id} tab={courseRoute.tab} role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'dashboard' ? (
             role === 'TEACHER' ? <TeacherOverviewPage /> : <AdminOverviewPage onNavigate={setActive} />
-          ) : active === 'engagement' && role === 'ADMIN' ? (
-            <LearnerEngagementPage />
-          ) : active === 'learning' && role === 'ADMIN' ? (
-            <LearningOutcomesPage />
           ) : active === 'topics' ? (
             <TopicManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'vocabularies' ? (
@@ -391,8 +381,6 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <SubscriptionManagementPage />
           ) : active === 'settings' && role === 'ADMIN' ? (
             <SystemSettingsPage />
-          ) : active === 'system-health' && role === 'ADMIN' ? (
-            <SystemHealthPage />
           ) : active === 'audit-logs' && role === 'ADMIN' ? (
             <AuditLogPage />
           ) : active === 'announcements' ? (

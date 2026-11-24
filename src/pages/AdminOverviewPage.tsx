@@ -31,8 +31,10 @@ const FEED_TYPES: Record<SystemEventType, { icon: JSX.Element; label: string }> 
   ANNOUNCEMENT_SENT: { icon: <Megaphone size={15} />, label: 'Thông báo' },
 }
 
-const ALERT_ACTIONS: Record<AdminAlertCode, { label: string; page: string }> = {
-  BACKGROUND_JOBS_STUCK: { label: 'Xem tình trạng hệ thống', page: 'system-health' },
+/** page null: nothing to do in the admin console (a stuck background job is for the developers). */
+const ALERT_ACTIONS: Record<AdminAlertCode, { label: string; page: string | null }> = {
+  BACKGROUND_JOBS_STUCK: { label: 'Báo đội kỹ thuật', page: null },
+  EXERCISES_LOW_SCORE: { label: 'Rà soát bài luyện', page: 'skill-exercises' },
   COURSE_TEACHER_UNAVAILABLE: { label: 'Đổi giáo viên', page: 'courses' },
   COURSE_UNSCHEDULED: { label: 'Cập nhật lịch', page: 'courses' },
   ENROLLMENT_REQUESTS_OVERDUE: { label: 'Duyệt yêu cầu', page: 'enrollment-requests' },
@@ -141,8 +143,7 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
       value: bucket.activeLearners,
       details: [`Ngày ${dayMonth(bucket.from)}`, `${formatNumber(bucket.signups)} tài khoản mới`],
     }))
-    const average = buckets.length ? Math.round(buckets.reduce((sum, bucket) => sum + bucket.activeLearners, 0) / buckets.length) : 0
-    return { items, average }
+    return { items }
   }, [trend])
 
   const paidLearners = data?.subscriptions.activeLearners ?? 0
@@ -205,9 +206,11 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
         <div className={`ov-alert ov-alert--${topAlert.severity.toLowerCase()}`}>
           <p><b>Cần xử lý:</b> {topAlert.message}{topAlert.samples.length > 0 && `: ${topAlert.samples.join(', ')}`}
             {alerts.length > 1 && <span className="ov-alert-more"> (+{alerts.length - 1} việc khác)</span>}</p>
-          <button type="button" className="ov-btn ov-btn--primary" onClick={() => go(ALERT_ACTIONS[topAlert.code].page)}>
-            {ALERT_ACTIONS[topAlert.code].label}
-          </button>
+          {ALERT_ACTIONS[topAlert.code].page !== null ? (
+            <button type="button" className="ov-btn ov-btn--primary" onClick={() => go(ALERT_ACTIONS[topAlert.code].page ?? 'dashboard')}>
+              {ALERT_ACTIONS[topAlert.code].label}
+            </button>
+          ) : <span className="ov-alert-hint">{ALERT_ACTIONS[topAlert.code].label}</span>}
         </div>
       )}
 
@@ -226,7 +229,14 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
         <PeriodStatsPanel />
 
         <section className="ov-panel ov-span-7">
-          <PanelHead title="Học viên có học mỗi ngày" note={trend ? `Trung bình ${formatNumber(learnerTrend.average)} học viên/ngày trong ${TREND_DAYS} ngày` : undefined} />
+          <PanelHead title="Học viên có học" note="Có ít nhất một buổi học; chỉ nhận XP thì không tính" />
+          {ready && (
+            <ul className="ov-learners" aria-label="Số học viên có học">
+              <LearnerStat label="Hôm nay" value={data.learners.today} students={data.users.students} />
+              <LearnerStat label="7 ngày qua" value={data.learners.last7Days} students={data.users.students} />
+              <LearnerStat label="30 ngày qua" value={data.learners.last30Days} students={data.users.students} />
+            </ul>
+          )}
           {loading ? <Skeleton rows={1} tall /> : !trend ? <Empty text="Chưa tải được số liệu học viên có học." /> : (
             <AreaTrendChart data={learnerTrend.items} title={`Học viên có học ${TREND_DAYS} ngày gần nhất`} valueLabel="học viên" tone="brand" height={230} labelEvery={6} />
           )}
@@ -337,6 +347,16 @@ function Kpi({ label, value, sub, dark = false, onClick }: { label: string; valu
       <span className="ov-kpi-value">{value}</span>
       <span className="ov-kpi-sub">{sub}</span>
     </button>
+  )
+}
+
+function LearnerStat({ label, value, students }: { label: string; value: number; students: number }) {
+  return (
+    <li>
+      <span className="ov-kpi-label">{label}</span>
+      <b>{formatNumber(value)}</b>
+      <small>/ {formatNumber(students)} học viên · {percentOf(value, students)}%</small>
+    </li>
   )
 }
 
