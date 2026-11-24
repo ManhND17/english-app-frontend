@@ -3,6 +3,7 @@ import type { Role } from '../types'
 export const routes = [
   { path: '/dashboard', label: 'Tổng quan', roles: ['ADMIN', 'TEACHER'] as Role[] },
   { path: '/engagement', label: 'Người học & giữ chân', roles: ['ADMIN'] as Role[] },
+  { path: '/learning', label: 'Kết quả học tập', roles: ['ADMIN'] as Role[] },
   { path: '/courses', label: 'Khóa học', roles: ['ADMIN', 'TEACHER'] as Role[] },
   { path: '/chat', label: 'Tin nhắn', roles: ['ADMIN', 'TEACHER', 'STUDENT'] as Role[] },
   { path: '/leaderboard', label: 'Bảng xếp hạng', roles: ['ADMIN', 'TEACHER'] as Role[] },

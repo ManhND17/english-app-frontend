@@ -1,4 +1,4 @@
-import type { SkillExerciseResult } from './skillExerciseTypes'
+import type { PracticeSkill, SkillExerciseResult } from './skillExerciseTypes'
 
 export type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
 
@@ -321,6 +321,87 @@ export interface AdminEngagement {
   cohorts: Array<{ week: string; size: number; retention: Array<number | null> }>
   streaks: { none: number; oneToTwoDays: number; threeToSixDays: number; oneToFourWeeks: number; monthOrMore: number }
   churn: { lapsedLearners: number; deletionRequests: number }
+}
+
+export type LearnerSkillCode = 'VOCABULARY' | 'SPEAKING' | 'PRONUNCIATION' | 'READING' | 'LISTENING' | 'GRAMMAR'
+
+export type LearningEventType =
+  | 'PLACEMENT_COMPLETED'
+  | 'VOCAB_REVIEWED'
+  | 'VOCAB_ROUND_COMPLETED'
+  | 'PRONUNCIATION_PRACTICED'
+  | 'SPEAKING_SESSION_EVALUATED'
+  | 'SKILL_EXERCISE_COMPLETED'
+  | 'ASSIGNMENT_GRADED'
+  | 'ROADMAP_GENERATED'
+  | 'ROADMAP_MODULE_COMPLETED'
+  | 'ROADMAP_WEEK_COMPLETED'
+  | 'ROADMAP_COMPLETED'
+
+export interface AdminExerciseScore {
+  exerciseId: number
+  title: string
+  skill: PracticeSkill
+  level: CefrLevel
+  attempts: number
+  averageScore: number | null
+}
+
+/**
+ * Scores and mastery are 0-100. Activity, roadmap modules, speaking sessions and exercise attempts cover [from, to];
+ * mastery, levels and roadmap completion are current.
+ */
+export interface AdminLearning {
+  from: string
+  to: string
+  skills: Array<{
+    skill: LearnerSkillCode
+    events: number
+    learners: number
+    averageScore: number | null
+    masteryLearners: number
+    averageMastery: number | null
+    improving: number
+    declining: number
+  }>
+  activities: Array<{ type: LearningEventType; events: number; learners: number }>
+  levels: {
+    placement: Record<CefrLevel, number>
+    current: Record<CefrLevel, number>
+    compared: number
+    movedUp: number
+    unchanged: number
+    movedDown: number
+  }
+  roadmap: {
+    learners: number
+    averageCompletion: number | null
+    finished: number
+    modulesCompleted: number
+    learnersCompletingModules: number
+    roadmapsCompleted: number
+  }
+  speaking: {
+    started: number
+    completed: number
+    evaluationFailed: number
+    cancelled: number
+    inProgress: number
+    averageFluency: number | null
+    averageIntonation: number | null
+    averageTaskCompletion: number | null
+  }
+  exercises: {
+    published: number
+    neverAttempted: number
+    attempts: number
+    learners: number
+    averageScore: number | null
+    lowScoreThreshold: number
+    minAttempts: number
+    lowScoring: AdminExerciseScore[]
+    mostAttempted: AdminExerciseScore[]
+  }
 }
 
 /** Shared library (every learner, Free included) or course library (only through a course's assignments). */

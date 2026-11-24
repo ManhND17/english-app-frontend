@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { AdminDashboardOverview, AdminDashboardStats, AdminEngagement, Course, StatsGranularity } from '../types'
+import type { AdminDashboardOverview, AdminDashboardStats, AdminEngagement, AdminLearning, Course, StatsGranularity } from '../types'
 import { adminService } from './adminService'
 import { courseService } from './courseService'
 import { announcementService } from './notificationService'
@@ -20,12 +20,17 @@ export const adminDashboardService = {
     if (params.granularity) query.set('granularity', params.granularity)
     return api<AdminDashboardStats>(`/admin/dashboard/stats?${query.toString()}`)
   },
-  engagement: (range: { from?: string; to?: string } = {}) => {
-    const query = new URLSearchParams()
-    if (range.from) query.set('from', range.from)
-    if (range.to) query.set('to', range.to)
-    return api<AdminEngagement>(`/admin/dashboard/engagement?${query.toString()}`)
-  },
+  engagement: (range: { from?: string; to?: string } = {}) =>
+    api<AdminEngagement>(`/admin/dashboard/engagement?${rangeQuery(range)}`),
+  learning: (range: { from?: string; to?: string } = {}) =>
+    api<AdminLearning>(`/admin/dashboard/learning?${rangeQuery(range)}`),
+}
+
+function rangeQuery(range: { from?: string; to?: string }) {
+  const query = new URLSearchParams()
+  if (range.from) query.set('from', range.from)
+  if (range.to) query.set('to', range.to)
+  return query.toString()
 }
 
 export type SystemEventType = 'USER_JOINED' | 'SUBSCRIPTION_ACTIVE' | 'COURSE_CREATED' | 'ANNOUNCEMENT_SENT'
