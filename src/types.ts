@@ -301,6 +301,28 @@ export interface AdminDashboardStats {
   revenueByPlan: Array<{ plan: PlanName; orders: number; grossRevenue: number }>
 }
 
+/**
+ * A learner is active on a day with at least one study session (an XP award alone does not count). Activity and
+ * cohorts end on `to`; the funnel follows learners who signed up in [from, to]; streaks are as of today.
+ */
+export interface AdminEngagement {
+  from: string
+  to: string
+  activity: { day: string; dau: number; wau: number; mau: number; averageDau: number; stickiness: number | null }
+  studyTime: {
+    activeLearners: number
+    learnerDays: number
+    totalMinutes: number
+    averageMinutesPerDay: number | null
+    averageDaysPerLearner: number | null
+  }
+  funnel: { signups: number; placementDone: number; placementSkipped: number; onboarded: number; studied: number; paid: number }
+  /** retention[k]: % of the cohort who studied in week k after signing up (0 = sign-up week); null = not reached yet. */
+  cohorts: Array<{ week: string; size: number; retention: Array<number | null> }>
+  streaks: { none: number; oneToTwoDays: number; threeToSixDays: number; oneToFourWeeks: number; monthOrMore: number }
+  churn: { lapsedLearners: number; deletionRequests: number }
+}
+
 /** Shared library (every learner, Free included) or course library (only through a course's assignments). */
 export type ContentScope = 'SYSTEM' | 'COURSE'
 

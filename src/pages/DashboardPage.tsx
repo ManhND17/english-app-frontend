@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Activity, Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
@@ -11,6 +11,7 @@ import CourseDetailPage from './CourseDetailPage'
 import CourseManagementPage from './CourseManagementPage'
 import EnrollmentRequestsPage from './EnrollmentRequestsPage'
 import IpaManagementPage from './IpaManagementPage'
+import LearnerEngagementPage from './LearnerEngagementPage'
 import LeaderboardPage from './LeaderboardPage'
 import MaterialDetailPage from './MaterialDetailPage'
 import NotificationCenterPage from './NotificationCenterPage'
@@ -71,6 +72,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       title: 'TỔNG QUAN',
       items: [
         { key: 'dashboard', label: 'Tổng quan hệ thống', icon: <LayoutDashboard size={15} /> },
+        { key: 'engagement', label: 'Người học & giữ chân', icon: <Activity size={15} />, apiPath: '/api/v1/admin/dashboard/engagement' },
       ],
     },
     {
@@ -353,6 +355,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <CourseDetailPage key={courseRoute.id} courseId={courseRoute.id} tab={courseRoute.tab} role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'dashboard' ? (
             role === 'TEACHER' ? <TeacherOverviewPage /> : <AdminOverviewPage onNavigate={setActive} />
+          ) : active === 'engagement' && role === 'ADMIN' ? (
+            <LearnerEngagementPage />
           ) : active === 'topics' ? (
             <TopicManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'vocabularies' ? (
