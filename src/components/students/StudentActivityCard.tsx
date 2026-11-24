@@ -53,6 +53,7 @@ const PLAN_REASONS: Record<string, string> = {
   ROADMAP_NEXT: 'Bước tiếp theo của lộ trình',
   WEAK_PHONEME: 'Âm còn yếu',
   WEAK_SKILL: 'Kỹ năng còn yếu',
+  SKILL_REFRESH: 'Giữ phong độ kỹ năng',
   GOAL_FOCUS: 'Theo mục tiêu học',
   ASSIGNMENT_OVERDUE: 'Bài tập quá hạn',
   ASSIGNMENT_DUE: 'Bài tập sắp đến hạn',

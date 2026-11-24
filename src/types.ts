@@ -1629,7 +1629,7 @@ export interface StudentActivity {
       type: string
       title: string
       estimatedMinutes: number
-      /** SRS_DUE, ROADMAP_NEXT, WEAK_PHONEME, WEAK_SKILL, GOAL_FOCUS, ASSIGNMENT_OVERDUE, ASSIGNMENT_DUE, CLASS_SYLLABUS, KEEP_STREAK */
+      /** SRS_DUE, ROADMAP_NEXT, WEAK_PHONEME, WEAK_SKILL, GOAL_FOCUS, ASSIGNMENT_OVERDUE, ASSIGNMENT_DUE, CLASS_SYLLABUS, SKILL_REFRESH, KEEP_STREAK */
       reasonCode: string
       /** TODO, IN_PROGRESS, COMPLETED */
       status: string
@@ -1999,17 +1999,25 @@ export interface SettingAudit {
 }
 
 export interface AlgorithmParameters {
-  sm2: {
-    initialEasiness: number
-    minEasiness: number
-    maxQuality: number
-    rememberedQuality: number
-    firstIntervalDays: number
-    secondIntervalDays: number
-    masteredRepetitions: number
-    masteredMinQuality: number
-    qualityByRating: Record<string, number>
-    qualityByCorrectAnswersInRound: Record<string, number>
+  fsrs: {
+    desiredRetention: number
+    maximumIntervalDays: number
+    /** FSRS-5 weights w0..w18 */
+    weights: number[]
+    gradeByRating: Record<string, number>
+  }
+  vocabularyReview: {
+    sessionWords: number
+    lowRecall: number
+    highRecall: number
+    slowFactor: number
+    fastFactor: number
+    learningStabilityDays: number
+    masteredStabilityDays: number
+    proficientStabilityDays: number
+    masteredSpacingDays: number
+    requiredTypedCorrect: number
+    requiredUsageCorrect: number
   }
   placement: {
     skillOrder: string[]
@@ -2019,11 +2027,18 @@ export interface AlgorithmParameters {
     finalTestQuestions: number
   }
   learner: {
-    alpha: number
-    recentScoreWeight: number
     placementConfidence: number
     finalTestConfidence: number
-    reliabilityBySource: Record<string, number>
+    eloStudentAlpha: number
+    eloStudentBeta: number
+    eloItemAlpha: number
+    eloItemBeta: number
+    /** Starting Elo rating of A1..C2 */
+    eloCefrAnchors: number[]
+    kalmanInitialVariance: number
+    kalmanProcessNoisePerDay: number
+    kalmanPronunciationNoise: number
+    kalmanSpeakingNoise: number
   }
   recommendation: {
     rulesVersion: string
@@ -2035,7 +2050,16 @@ export interface AlgorithmParameters {
     refreshAfterMinutes: number
     maxOverdueAssignments: number
     classSyllabusWords: number
-    weights: { dueUrgency: number; weakness: number; roadmap: number; goal: number; freshness: number }
+    algorithmVersion: string
+    targetCorrect: number
+    fitWidth: number
+    spacingHours: number
+    deadlineHours: number
+    /** Next item of a skill already in the plan is worth this times its value */
+    diversityFactor: number
+    priorityWeights: { goal: number; roadmap: number; deadline: number }
+    /** Learning gain per activity type, 1 until measured */
+    effect: Record<string, number>
   }
 }
 
