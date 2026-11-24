@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { FlaskConical, Play, RefreshCw, UserCheck } from 'lucide-react'
 import Button from '../common/Button'
+import ScrollArea from '../common/ScrollArea'
 import MessageComponent from '../MessageComponent'
 import { toast } from '../../lib/toast'
 import { leaderboardService } from '../../services/leaderboardService'
 import type { LeaderboardExclusion, LeaderboardJobRun } from '../../types'
 import { formatDate, formatDateTime } from '../../utils/format'
-import { JOB_STATUS_LABELS } from './leaderboardLabels'
+import { JOB_STATUS_LABELS, studentInitials } from './leaderboardLabels'
 
 const POLL_MS = 4000
 /** After asking for a run the row may take a moment to appear, so keep refreshing for this long. */
@@ -79,17 +80,26 @@ export default function LeaderboardOperationsPanel() {
 
   return (
     <div className="lb-panel">
-      {error && <MessageComponent type="error" message={error} onClose={() => setError('')} />}
+      <MessageComponent type="error" message={error} onClose={() => setError('')} />
 
-      <section className="tm-card lb-section" aria-labelledby="lb-jobs-title">
-        <header className="lb-section-header">
+      <section className="sm-card sm-list-card" aria-labelledby="lb-jobs-title">
+        <div className="sm-list-toolbar">
           <div>
-            <h2 id="lb-jobs-title">Job thông báo xếp hạng hằng ngày</h2>
-            <p>Chạy lúc 19:30 mỗi ngày. Chạy lại an toàn: thông báo đã gửi trong ngày không bị gửi trùng.</p>
+            <h2 id="lb-jobs-title" className="lb-section-title">Job thông báo xếp hạng hằng ngày</h2>
+            <p className="lb-section-desc">
+              Chạy lúc 19:30 mỗi ngày. Chạy lại an toàn: thông báo đã gửi trong ngày không bị gửi trùng.
+            </p>
           </div>
-          <div className="lb-section-actions">
-            <Button variant="secondary" size="sm" icon={<RefreshCw size={14} />} loading={loading} onClick={() => void load()}>
-              Làm mới
+          <div className="sm-list-actions">
+            <Button
+              variant="outline"
+              size="icon"
+              title="Làm mới"
+              aria-label="Làm mới lịch sử chạy job"
+              disabled={loading}
+              onClick={() => void load()}
+            >
+              <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
             </Button>
             <Button variant="outline" size="sm" icon={<FlaskConical size={14} />} loading={starting === 'dry'} disabled={starting !== null} onClick={() => void rerun(true)}>
               Chạy thử (không gửi)
@@ -98,7 +108,7 @@ export default function LeaderboardOperationsPanel() {
               Chạy lại và gửi
             </Button>
           </div>
-        </header>
+        </div>
 
         {confirmReal && (
           <div className="lb-confirm" role="alert">
@@ -108,29 +118,37 @@ export default function LeaderboardOperationsPanel() {
           </div>
         )}
 
-        {runs.length === 0 ? (
-          <p className="lb-section-empty">{loading ? 'Đang tải…' : 'Job chưa chạy lần nào.'}</p>
-        ) : (
-          <div className="tm-table-wrap">
-            <table className="tm-table">
-              <caption className="lb-sr-only">Lịch sử chạy job</caption>
-              <thead>
+        <ScrollArea className="sm-table-wrap">
+          <table className="sm-table sm-student-table">
+            <caption className="lb-sr-only">Lịch sử chạy job</caption>
+            <thead>
+              <tr>
+                <th scope="col">Ngày</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col">Toàn hệ thống</th>
+                <th scope="col">Khóa học</th>
+                <th scope="col">Bắt đầu</th>
+                <th scope="col">Kết thúc</th>
+              </tr>
+            </thead>
+            <tbody>
+              {runs.length === 0 ? (
                 <tr>
-                  <th scope="col">Ngày</th>
-                  <th scope="col">Trạng thái</th>
-                  <th scope="col">Toàn hệ thống</th>
-                  <th scope="col">Khóa học</th>
-                  <th scope="col">Bắt đầu</th>
-                  <th scope="col">Kết thúc</th>
+                  <td colSpan={6}>
+                    <div className="sm-empty">
+                      <span>{loading ? 'Đang tải…' : 'Job chưa chạy lần nào.'}</span>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {runs.map(run => (
-                  <tr key={run.id}>
+              ) : (
+                runs.map(run => (
+                  <tr key={run.id} className="sm-row">
                     <td>{formatDate(run.runDate)}</td>
                     <td>
-                      <span className={`lb-status lb-status--${run.status.toLowerCase()}`}>{JOB_STATUS_LABELS[run.status]}</span>
-                      {run.dryRun && <span className="lb-pill">Chạy thử</span>}
+                      <div className="lb-status-wrap">
+                        <span className={`lb-status lb-status--${run.status.toLowerCase()}`}>{JOB_STATUS_LABELS[run.status]}</span>
+                        {run.dryRun && <span className="lb-pill">Chạy thử</span>}
+                      </div>
                       {run.error && <div className="lb-error-text">{run.error}</div>}
                     </td>
                     <td>{run.globalNotifications} thông báo</td>
@@ -138,58 +156,77 @@ export default function LeaderboardOperationsPanel() {
                     <td>{formatDateTime(run.startedAt)}</td>
                     <td>{formatDateTime(run.finishedAt)}</td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                ))
+              )}
+            </tbody>
+          </table>
+        </ScrollArea>
       </section>
 
-      <section className="tm-card lb-section" aria-labelledby="lb-exclusions-title">
-        <header className="lb-section-header">
+      <section className="sm-card sm-list-card" aria-labelledby="lb-exclusions-title">
+        <div className="sm-list-toolbar">
           <div>
-            <h2 id="lb-exclusions-title">Học viên bị loại khỏi bảng xếp hạng</h2>
-            <p>Thêm từ tab Xếp hạng bằng nút Loại ở mỗi dòng. Người bị loại không nhận thông báo xếp hạng.</p>
+            <h2 id="lb-exclusions-title" className="lb-section-title">Học viên bị loại khỏi bảng xếp hạng</h2>
+            <p className="lb-section-desc">
+              Thêm từ tab Xếp hạng bằng nút Loại ở mỗi dòng. Người bị loại không nhận thông báo xếp hạng.
+            </p>
           </div>
-        </header>
-        {exclusions.length === 0 ? (
-          <p className="lb-section-empty">{loading ? 'Đang tải…' : 'Chưa có học viên nào bị loại.'}</p>
-        ) : (
-          <div className="tm-table-wrap">
-            <table className="tm-table">
-              <caption className="lb-sr-only">Danh sách học viên bị loại</caption>
-              <thead>
+        </div>
+
+        <ScrollArea className="sm-table-wrap">
+          <table className="sm-table sm-student-table">
+            <caption className="lb-sr-only">Danh sách học viên bị loại</caption>
+            <thead>
+              <tr>
+                <th scope="col">Học viên</th>
+                <th scope="col">Lý do</th>
+                <th scope="col">Người thực hiện</th>
+                <th scope="col">Thời gian</th>
+                <th scope="col" className="lb-actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {exclusions.length === 0 ? (
                 <tr>
-                  <th scope="col">Học viên</th>
-                  <th scope="col">Lý do</th>
-                  <th scope="col">Người thực hiện</th>
-                  <th scope="col">Thời gian</th>
-                  <th scope="col" className="tm-th-action"><span className="lb-sr-only">Thao tác</span></th>
+                  <td colSpan={5}>
+                    <div className="sm-empty">
+                      <span>{loading ? 'Đang tải…' : 'Chưa có học viên nào bị loại.'}</span>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {exclusions.map(item => (
-                  <tr key={item.userId}>
+              ) : (
+                exclusions.map(item => (
+                  <tr key={item.userId} className="sm-row">
                     <td>
-                      <div className="lb-student">
-                        <strong>{item.fullName}</strong>
-                        <span>{item.email}</span>
+                      <div className="lb-student-cell">
+                        <span className="sm-avatar" aria-hidden="true">{studentInitials(item.fullName)}</span>
+                        <span className="sm-student-meta">
+                          <strong>{item.fullName}</strong>
+                          <span>{item.email}</span>
+                        </span>
                       </div>
                     </td>
                     <td className="lb-reason">{item.reason}</td>
                     <td>{item.excludedByName || '—'}</td>
                     <td>{formatDateTime(item.createdAt)}</td>
                     <td className="lb-actions">
-                      <Button variant="ghost" size="sm" icon={<UserCheck size={14} />} loading={liftingId === item.userId} onClick={() => void lift(item)} aria-label={`Đưa ${item.fullName} trở lại bảng xếp hạng`}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={<UserCheck size={14} />}
+                        loading={liftingId === item.userId}
+                        onClick={() => void lift(item)}
+                        aria-label={`Đưa ${item.fullName} trở lại bảng xếp hạng`}
+                      >
                         Đưa trở lại
                       </Button>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                ))
+              )}
+            </tbody>
+          </table>
+        </ScrollArea>
       </section>
     </div>
   )

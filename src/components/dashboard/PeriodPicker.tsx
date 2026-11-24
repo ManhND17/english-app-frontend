@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DateRangePicker from '../common/DateRangePicker'
 import {
   GRANULARITY_LABEL, PRESETS, autoGranularity, daysBetween, granularityAllowed, resolveRange, todayKey, validateRange,
   type DateRange, type Granularity, type StatsPreset,
@@ -15,10 +16,6 @@ export interface PeriodSelection {
   error: string | null
 }
 
-/**
- * Trạng thái chọn khoảng thời gian: lựa chọn nhanh, khoảng tùy chọn và cách chia biểu đồ. Cách chia đã chọn không
- * còn hợp lệ với khoảng mới (ví dụ chia theo ngày cho cả năm) thì tự quay về chia tự động.
- */
 export function usePeriod(initial: PeriodPreset = '30d') {
   const today = todayKey()
   const [preset, setPresetState] = useState<PeriodPreset>(initial)
@@ -34,7 +31,7 @@ export function usePeriod(initial: PeriodPreset = '30d') {
     : autoGranularity(days)
 
   const setPreset = (next: PeriodPreset) => {
-    if (next === 'custom' && candidate) setCustom(candidate) // mở tùy chọn từ đúng khoảng đang xem
+    if (next === 'custom' && candidate) setCustom(candidate)
     setPresetState(next)
   }
 
@@ -44,41 +41,57 @@ export function usePeriod(initial: PeriodPreset = '30d') {
 
 type PeriodState = ReturnType<typeof usePeriod>
 
-/** Hàng chọn nhanh, ô ngày tùy chọn và lựa chọn chia biểu đồ. */
-export default function PeriodPicker({ period, allowAll = false, showGranularity = true }: {
-  period: PeriodState; allowAll?: boolean; showGranularity?: boolean
-}) {
+interface PeriodPickerProps {
+  period: PeriodState
+  allowAll?: boolean
+  showGranularity?: boolean
+}
+
+export default function PeriodPicker({ period, allowAll = false, showGranularity = true }: PeriodPickerProps) {
   const { selection, custom, setCustom, setPreset, granularityChoice, setGranularityChoice, today } = period
   const presets = allowAll ? [{ key: 'all' as PeriodPreset, label: 'Tất cả thời gian' }, ...PRESETS] : PRESETS
+
   return (
     <div className="ps-picker">
       <div className="ps-presets" role="tablist" aria-label="Khoảng thời gian">
         {presets.map(item => (
-          <button key={item.key} type="button" role="tab" aria-selected={selection.preset === item.key}
-            className={`ps-preset${selection.preset === item.key ? ' is-active' : ''}`} onClick={() => setPreset(item.key)}>
+          <button
+            key={item.key}
+            type="button"
+            role="tab"
+            aria-selected={selection.preset === item.key}
+            className={`ps-preset${selection.preset === item.key ? ' is-active' : ''}`}
+            onClick={() => setPreset(item.key)}
+          >
             {item.label}
           </button>
         ))}
+
+        {selection.preset === 'custom' && (
+          <DateRangePicker
+            value={custom}
+            max={today}
+            invalid={Boolean(selection.error)}
+            autoOpen
+            onChange={setCustom}
+          />
+        )}
+
         {showGranularity && selection.range && (
           <label className="ps-granularity">
-            <span>Chia theo</span>
-            <select value={granularityChoice} onChange={event => setGranularityChoice(event.target.value as Granularity | 'AUTO')}>
-              <option value="AUTO">Tự động ({GRANULARITY_LABEL[autoGranularity(selection.days)].toLowerCase()})</option>
+            <span>Xem theo</span>
+            <select value={selection.granularity} onChange={event => setGranularityChoice(event.target.value as Granularity)}>
               {(['DAY', 'WEEK', 'MONTH'] as Granularity[]).map(g => (
                 <option key={g} value={g} disabled={!granularityAllowed(g, selection.days)}>
-                  {GRANULARITY_LABEL[g]}{granularityAllowed(g, selection.days) ? '' : ' (khoảng quá dài)'}
+                  Theo {GRANULARITY_LABEL[g].toLowerCase()}{granularityAllowed(g, selection.days) ? '' : ' (quá dài)'}
                 </option>
               ))}
             </select>
           </label>
         )}
       </div>
-      {selection.preset === 'custom' && (
-        <div className="ps-custom">
-          <label>Từ ngày <input type="date" value={custom.from} max={today} onChange={e => setCustom(c => ({ ...c, from: e.target.value }))} /></label>
-          <label>Đến ngày <input type="date" value={custom.to} max={today} onChange={e => setCustom(c => ({ ...c, to: e.target.value }))} /></label>
-          {selection.error && <span className="ps-error" role="alert">{selection.error}</span>}
-        </div>
+      {selection.preset === 'custom' && selection.error && (
+        <span className="ps-error" role="alert">{selection.error}</span>
       )}
     </div>
   )

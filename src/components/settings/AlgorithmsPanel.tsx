@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useState } from 'react'
 import { Lock, RefreshCw } from 'lucide-react'
 import Button from '../common/Button'
 import Formula, { FormulaDef } from './Formula'
+import SectionErrorBoundary from './SectionErrorBoundary'
 import SectionLayout from './SectionLayout'
 import { toast } from '../../lib/toast'
 import { systemSettingService } from '../../services/systemSettingService'
@@ -48,6 +49,30 @@ const SECTIONS: Array<{ key: AlgorithmSection; label: string }> = [
   { key: 'learner', label: 'Mức thành thạo kỹ năng' },
   { key: 'recommendation', label: 'Gợi ý học mỗi ngày' },
 ]
+
+/**
+ * Whether the server sent each section in the shape this page reads. A server older than the page (deployed after it)
+ * lacks the newer fields; that section then shows a notice instead of breaking.
+ */
+function availableSections(data: AlgorithmParameters): Record<AlgorithmSection, boolean> {
+  return {
+    fsrs: Array.isArray(data.fsrs?.weights) && data.fsrs.weights.length >= 19,
+    review: data.vocabularyReview != null,
+    placement: Array.isArray(data.placement?.skillOrder),
+    learner: data.learner?.eloStudentAlpha != null && Array.isArray(data.learner?.eloCefrAnchors),
+    recommendation: data.recommendation?.priorityWeights != null && data.recommendation?.effect != null,
+  }
+}
+
+function OutdatedServer() {
+  return (
+    <section className="ss-card ss-card--readonly">
+      <p className="ss-muted">
+        Máy chủ đang chạy phiên bản cũ, chưa có tham số của mục này. Tải lại trang sau khi backend mới được triển khai.
+      </p>
+    </section>
+  )
+}
 
 function Params({ rows }: { rows: Array<[string, ReactNode]> }) {
   return (
@@ -105,9 +130,10 @@ export default function AlgorithmsPanel() {
   }
 
   const { fsrs, vocabularyReview: review, placement, learner, recommendation } = data
-  const w = fsrs.weights
+  const available = availableSections(data)
+  const w = available.fsrs ? fsrs.weights : []
   // Interval at the configured retention, in multiples of the stability: exactly 1 at 90%.
-  const intervalFactor = (Math.pow(fsrs.desiredRetention, -2) - 1) / (19 / 81)
+  const intervalFactor = available.fsrs ? (Math.pow(fsrs.desiredRetention, -2) - 1) / (19 / 81) : 1
   return (
     <SectionLayout items={SECTIONS} active={section} onSelect={key => setSection(key as AlgorithmSection)}>
       <p className="ss-note">
@@ -115,7 +141,10 @@ export default function AlgorithmsPanel() {
         Giá trị hiển thị lấy trực tiếp từ hệ thống đang chạy.
       </p>
 
-      {section === 'fsrs' && (<AlgorithmCard title="Trí nhớ từ vựng (FSRS-5)"
+      <SectionErrorBoundary key={section}>
+      {!available[section] && <OutdatedServer />}
+
+      {section === 'fsrs' && available.fsrs && (<AlgorithmCard title="Trí nhớ từ vựng (FSRS-5)"
         formula={{
           lines: [
             {
@@ -163,7 +192,7 @@ export default function AlgorithmsPanel() {
         ]} />
       </AlgorithmCard>)}
 
-      {section === 'review' && (<AlgorithmCard title="Ôn từ vựng có kiểm tra"
+      {section === 'review' && available.review && (<AlgorithmCard title="Ôn từ vựng có kiểm tra"
         formula={{
           lines: [
             {
@@ -206,7 +235,7 @@ export default function AlgorithmsPanel() {
         ]} />
       </AlgorithmCard>)}
 
-      {section === 'placement' && (<AlgorithmCard title="Bài kiểm tra đầu vào và cuối khóa (thích ứng)"
+      {section === 'placement' && available.placement && (<AlgorithmCard title="Bài kiểm tra đầu vào và cuối khóa (thích ứng)"
         formula={{
           lines: [
             { label: 'Bậc khởi đầu của mỗi kỹ năng', tex: String.raw`L_0 = L_{\text{start}}`, substituted: String.raw`L_0 = \text{${placement.startLevel}}` },
@@ -227,7 +256,7 @@ export default function AlgorithmsPanel() {
         ]} />
       </AlgorithmCard>)}
 
-      {section === 'learner' && (<>
+      {section === 'learner' && available.learner && (<>
         <AlgorithmCard title="Ngữ pháp, Đọc, Nghe (Elo)"
           formula={{
             lines: [
@@ -307,7 +336,7 @@ export default function AlgorithmsPanel() {
         </AlgorithmCard>
       </>)}
 
-      {section === 'recommendation' && (<AlgorithmCard title="Gợi ý học mỗi ngày"
+      {section === 'recommendation' && available.recommendation && (<AlgorithmCard title="Gợi ý học mỗi ngày"
         formula={{
           lines: [
             {
@@ -369,6 +398,7 @@ export default function AlgorithmsPanel() {
           ['Làm mới kế hoạch sau', `${recommendation.refreshAfterMinutes} phút`],
         ]} />
       </AlgorithmCard>)}
+      </SectionErrorBoundary>
     </SectionLayout>
   )
 }

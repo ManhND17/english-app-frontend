@@ -5,7 +5,7 @@ import type { AdminLeaderboardEntry } from '../../types'
 
 const MAX_REASON = 500
 
-interface Props {
+export interface ExcludeStudentModalProps {
   student: AdminLeaderboardEntry | null
   busy: boolean
   onConfirm: (reason: string) => void
@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** Asks for the reason before taking a student off every leaderboard; the reason is kept for other admins. */
-export default function ExcludeStudentModal({ student, busy, onConfirm, onCancel }: Props) {
+export default function ExcludeStudentModal({ student, busy, onConfirm, onCancel }: ExcludeStudentModalProps) {
   const [reason, setReason] = useState('')
 
   useEffect(() => { if (student) setReason('') }, [student])

@@ -7,6 +7,7 @@ import { courseLeaderboardService } from '../../services/courseLeaderboardServic
 import { courseWeekService } from '../../services/courseWeekService'
 import type { Course, CourseLeaderboardEntry, CourseLeaderboardMetric, CourseLeaderboardPeriod, CourseLeaderboardResponse, CourseWeek } from '../../types'
 import { downloadCsv } from '../../utils/csv'
+import { addDays } from '../../utils/dateRange'
 import { formatDate } from '../../utils/format'
 
 export interface LeaderboardTabProps {
@@ -154,11 +155,14 @@ export default function LeaderboardTab({ course }: LeaderboardTabProps) {
               value={selectedWeekId ?? ''}
               onChange={(e) => setSelectedWeekId(e.target.value ? Number(e.target.value) : undefined)}
             >
-              {weeks.map((w) => (
-                <option key={w.id} value={w.id}>
-                  Tuần {w.weekNumber}: {w.title} {w.status === 'DRAFT' ? '(Bản nháp)' : ''}
-                </option>
-              ))}
+              {weeks.map((w) => {
+                const weekRange = w.startDate ? ` (${formatDate(w.startDate)} – ${formatDate(addDays(w.startDate, 6))})` : ''
+                return (
+                  <option key={w.id} value={w.id}>
+                    Tuần {w.weekNumber}{weekRange}: {w.title} {w.status === 'DRAFT' ? '(Bản nháp)' : ''}
+                  </option>
+                )
+              })}
             </select>
           )}
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Award, SlidersHorizontal, Trophy } from 'lucide-react'
 import AdminRankingPanel from '../components/leaderboard/AdminRankingPanel'
 import LeagueAdminPanel from '../components/leaderboard/LeagueAdminPanel'
 import LeaderboardOperationsPanel from '../components/leaderboard/LeaderboardOperationsPanel'
@@ -6,40 +7,57 @@ import TeacherRankingPanel from '../components/leaderboard/TeacherRankingPanel'
 
 type Tab = 'ranking' | 'leagues' | 'operations'
 
-interface Props {
+export interface LeaderboardPageProps {
   role: 'ADMIN' | 'TEACHER'
 }
 
-/** System-wide leaderboard. Admins also get the operations tab (daily job and exclusions); teachers only read. */
-export default function LeaderboardPage({ role }: Props) {
+const ADMIN_TABS: Array<{ key: Tab; label: string; icon: JSX.Element }> = [
+  { key: 'ranking', label: 'Xếp hạng', icon: <Trophy size={15} /> },
+  { key: 'leagues', label: 'Giải đấu', icon: <Award size={15} /> },
+  { key: 'operations', label: 'Vận hành', icon: <SlidersHorizontal size={15} /> },
+]
+
+/** System-wide leaderboard. Admins also get the leagues and operations tabs; teachers only read. */
+export default function LeaderboardPage({ role }: LeaderboardPageProps) {
   const [tab, setTab] = useState<Tab>('ranking')
   const isAdmin = role === 'ADMIN'
 
   return (
-    <div className="tm-page">
-      <header className="tm-header">
-        <div className="tm-header-left">
-          <p className="tm-eyebrow">Toàn hệ thống</p>
-          <h2 className="tm-title">Bảng xếp hạng học viên</h2>
-        </div>
-      </header>
-
+    <div className="sm-page lb-page">
       {isAdmin && (
-        <div className="lb-tabs" role="tablist" aria-label="Bảng xếp hạng">
-          <button type="button" role="tab" id="lb-tab-ranking" aria-selected={tab === 'ranking'} aria-controls="lb-tabpanel" className={`lb-tab ${tab === 'ranking' ? 'lb-tab--active' : ''}`} onClick={() => setTab('ranking')}>
-            Xếp hạng
-          </button>
-          <button type="button" role="tab" id="lb-tab-leagues" aria-selected={tab === 'leagues'} aria-controls="lb-tabpanel" className={`lb-tab ${tab === 'leagues' ? 'lb-tab--active' : ''}`} onClick={() => setTab('leagues')}>
-            Giải đấu
-          </button>
-          <button type="button" role="tab" id="lb-tab-operations" aria-selected={tab === 'operations'} aria-controls="lb-tabpanel" className={`lb-tab ${tab === 'operations' ? 'lb-tab--active' : ''}`} onClick={() => setTab('operations')}>
-            Vận hành
-          </button>
+        <div className="lb-nav-row">
+          <div className="sm-subnav-tabs" role="tablist" aria-label="Bảng xếp hạng">
+            {ADMIN_TABS.map(item => (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                id={`lb-tab-${item.key}`}
+                aria-selected={tab === item.key}
+                aria-controls="lb-tabpanel"
+                className={`sm-subnav-tab${tab === item.key ? ' active' : ''}`}
+                onClick={() => setTab(item.key)}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
-      <div id="lb-tabpanel" role={isAdmin ? 'tabpanel' : undefined} aria-labelledby={isAdmin ? `lb-tab-${tab}` : undefined}>
-        {!isAdmin ? <TeacherRankingPanel /> : tab === 'ranking' ? <AdminRankingPanel /> : tab === 'leagues' ? <LeagueAdminPanel /> : <LeaderboardOperationsPanel />}
+      <div
+        id="lb-tabpanel"
+        role={isAdmin ? 'tabpanel' : undefined}
+        aria-labelledby={isAdmin ? `lb-tab-${tab}` : undefined}
+      >
+        {!isAdmin
+          ? <TeacherRankingPanel />
+          : tab === 'ranking'
+            ? <AdminRankingPanel />
+            : tab === 'leagues'
+              ? <LeagueAdminPanel />
+              : <LeaderboardOperationsPanel />}
       </div>
     </div>
   )

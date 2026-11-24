@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Button from '../common/Button'
+import DateRangePicker from '../common/DateRangePicker'
 import type { UserSummary } from '../../types'
 import { CEFR_LEVELS, COURSE_PLANS } from './courseDisplay'
 import { DATE_MODE_LABEL, dateFilterError, type CourseDateMode } from './courseDateFilter'
@@ -61,25 +62,16 @@ export default function CourseFilterPanel({ value, teachers, onApply }: CourseFi
         </label>
         <div className="cm-filter-field cm-filter-field--range">
           <span>Khoảng ngày</span>
-          <div className="cm-date-range-row">
-            <input
-              className="cm-select cm-date-input"
-              type="date"
-              value={draft.from}
-              onChange={event => set({ from: event.target.value })}
-              aria-label="Từ ngày"
-              title="Từ ngày"
-            />
-            <span className="cm-date-sep" aria-hidden="true">→</span>
-            <input
-              className="cm-select cm-date-input"
-              type="date"
-              value={draft.to}
-              onChange={event => set({ to: event.target.value })}
-              aria-label="Đến ngày"
-              title="Đến ngày"
-            />
-          </div>
+          <DateRangePicker
+            value={draft.from || draft.to ? { from: draft.from, to: draft.to } : null}
+            clearable
+            placeholder="Chọn khoảng ngày"
+            invalid={Boolean(dateError)}
+            className="drp-picker"
+            aria-label="Chọn khoảng ngày khóa học"
+            onChange={range => set({ from: range.from, to: range.to })}
+            onClear={() => set({ from: '', to: '' })}
+          />
           {dateError && <small className="cm-date-error" role="alert">{dateError}</small>}
         </div>
         <div className="cm-filter-actions">

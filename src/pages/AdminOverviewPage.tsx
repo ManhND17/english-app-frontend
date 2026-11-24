@@ -10,7 +10,7 @@ import MessageComponent from '../components/MessageComponent'
 import {
   adminDashboardService, loadRecentActivity, type RecentActivity, type SystemEventType, type SystemFeedEvent,
 } from '../services/adminDashboardService'
-import type { AdminAlertCode, AdminDashboardOverview, AdminDashboardStats } from '../types'
+import type { AdminDashboardOverview, AdminDashboardStats } from '../types'
 import { addDays, todayKey } from '../utils/dateRange'
 import { formatNumber } from '../utils/format'
 import '../styles/charts.css'
@@ -29,20 +29,6 @@ const FEED_TYPES: Record<SystemEventType, { icon: JSX.Element; label: string }> 
   SUBSCRIPTION_ACTIVE: { icon: <Crown size={15} />, label: 'Gói cước' },
   COURSE_CREATED: { icon: <GraduationCap size={15} />, label: 'Khóa học' },
   ANNOUNCEMENT_SENT: { icon: <Megaphone size={15} />, label: 'Thông báo' },
-}
-
-/** page null: nothing to do in the admin console (a stuck background job is for the developers). */
-const ALERT_ACTIONS: Record<AdminAlertCode, { label: string; page: string | null }> = {
-  BACKGROUND_JOBS_STUCK: { label: 'Báo đội kỹ thuật', page: null },
-  EXERCISES_LOW_SCORE: { label: 'Rà soát bài luyện', page: 'skill-exercises' },
-  COURSE_TEACHER_UNAVAILABLE: { label: 'Đổi giáo viên', page: 'courses' },
-  COURSE_UNSCHEDULED: { label: 'Cập nhật lịch', page: 'courses' },
-  ENROLLMENT_REQUESTS_OVERDUE: { label: 'Duyệt yêu cầu', page: 'enrollment-requests' },
-  SUBSCRIPTION_PAYMENT_ISSUE: { label: 'Xem thuê bao', page: 'subscriptions' },
-  SUBSCRIPTIONS_ENDING_SOON: { label: 'Quản lý thuê bao', page: 'subscriptions' },
-  PLACEMENT_MATRIX_GAPS: { label: 'Bổ sung câu hỏi', page: 'questions' },
-  TOPICS_WITHOUT_WORDS: { label: 'Quản lý chủ đề', page: 'topics' },
-  EXERCISES_IN_DRAFT: { label: 'Duyệt xuất bản', page: 'skill-exercises' },
 }
 
 function greeting(hour = new Date().getHours()) {
@@ -168,7 +154,6 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
   const todayText = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date())
   const syncText = data?.generatedAt ? new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(new Date(data.generatedAt)) : null
   const alerts = data?.alerts ?? []
-  const topAlert = alerts[0]
   const workloads = data?.courses.teacherWorkloads ?? []
   const maxCourses = Math.max(1, ...workloads.map(item => item.totalCourses))
 
@@ -201,18 +186,6 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
           <button type="button" className="ov-btn" onClick={() => go('announcements')}>Thông báo</button>
         </nav>
       </header>
-
-      {topAlert && (
-        <div className={`ov-alert ov-alert--${topAlert.severity.toLowerCase()}`}>
-          <p><b>Cần xử lý:</b> {topAlert.message}{topAlert.samples.length > 0 && `: ${topAlert.samples.join(', ')}`}
-            {alerts.length > 1 && <span className="ov-alert-more"> (+{alerts.length - 1} việc khác)</span>}</p>
-          {ALERT_ACTIONS[topAlert.code].page !== null ? (
-            <button type="button" className="ov-btn ov-btn--primary" onClick={() => go(ALERT_ACTIONS[topAlert.code].page ?? 'dashboard')}>
-              {ALERT_ACTIONS[topAlert.code].label}
-            </button>
-          ) : <span className="ov-alert-hint">{ALERT_ACTIONS[topAlert.code].label}</span>}
-        </div>
-      )}
 
       <div className="ov-kpis">
         <Kpi label="Người dùng" value={ready ? <AnimatedNumber value={data.users.total} /> : '…'}

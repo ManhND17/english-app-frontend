@@ -3,16 +3,17 @@ import { Download, RefreshCw, Search, UserX } from 'lucide-react'
 import Button from '../common/Button'
 import EmptyIllustration from '../common/EmptyIllustration'
 import Pagination from '../common/Pagination'
+import ScrollArea from '../common/ScrollArea'
 import MessageComponent from '../MessageComponent'
 import { toast } from '../../lib/toast'
 import { leaderboardService } from '../../services/leaderboardService'
 import type { AdminLeaderboardEntry, AdminLeaderboardPage, LeaderboardMetric, LeaderboardPeriod } from '../../types'
 import { saveBlob } from '../../utils/csv'
-import { formatDate, formatDateTime, formatNumber } from '../../utils/format'
+import type { DateRange } from '../../utils/dateRange'
 import ExcludeStudentModal from './ExcludeStudentModal'
 import LeaderboardFilters from './LeaderboardFilters'
 import RankBadge from './RankBadge'
-import { formatScore } from './leaderboardLabels'
+import { formatScore, METRIC_LABELS, studentInitials } from './leaderboardLabels'
 import { usePagination } from '../../hooks/usePagination'
 
 const SEARCH_DEBOUNCE_MS = 350
@@ -21,6 +22,7 @@ const SEARCH_DEBOUNCE_MS = 350
 export default function AdminRankingPanel() {
   const [metric, setMetric] = useState<LeaderboardMetric>('XP')
   const [period, setPeriod] = useState<LeaderboardPeriod>('WEEKLY')
+  const [customRange, setCustomRange] = useState<DateRange | null>(null)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
@@ -39,28 +41,29 @@ export default function AdminRankingPanel() {
       setPage(0)
     }, SEARCH_DEBOUNCE_MS)
     return () => window.clearTimeout(timer)
-  }, [searchInput])
+  }, [searchInput, setPage])
 
   const load = useCallback(async () => {
     const requestId = ++latestRequest.current
     setLoading(true)
     setError('')
     try {
-      const result = await leaderboardService.adminPage(metric, period, search, page, size)
+      const result = await leaderboardService.adminPage(metric, period, search, page, size, customRange)
       if (requestId === latestRequest.current) setData(result)
     } catch (err) {
       if (requestId === latestRequest.current) setError(err instanceof Error ? err.message : 'Không thể tải bảng xếp hạng.')
     } finally {
       if (requestId === latestRequest.current) setLoading(false)
     }
-  }, [metric, period, search, page, size])
+  }, [metric, period, customRange, search, page, size])
 
   useEffect(() => { void load() }, [load])
 
   const exportCsv = async () => {
     setExporting(true)
     try {
-      saveBlob(`bang-xep-hang-${metric.toLowerCase()}-${period.toLowerCase()}.csv`, await leaderboardService.exportCsv(metric, period))
+      const suffix = customRange ? `${customRange.from}-${customRange.to}` : period.toLowerCase()
+      saveBlob(`bang-xep-hang-${metric.toLowerCase()}-${suffix}.csv`, await leaderboardService.exportCsv(metric, period, customRange))
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không thể xuất tệp CSV.')
     } finally {
@@ -88,81 +91,120 @@ export default function AdminRankingPanel() {
 
   return (
     <div className="lb-panel">
-      <div className="tm-toolbar">
-        <div className="tm-search-wrap">
-          <Search size={16} aria-hidden="true" />
-          <input
-            type="search"
-            aria-label="Tìm học viên theo tên hoặc email"
-            placeholder="Tìm theo tên hoặc email…"
-            value={searchInput}
-            onChange={event => setSearchInput(event.target.value)}
-          />
+      <MessageComponent type="error" message={error} onClose={() => setError('')} />
+
+      <section className="sm-card sm-list-card">
+        <div className="sm-list-toolbar">
+          <div className="lb-toolbar-left">
+            <label className="cm-search-wrap">
+              <Search size={15} aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="Tìm học viên theo tên hoặc email"
+                placeholder="Tìm theo tên hoặc email…"
+                value={searchInput}
+                onChange={event => setSearchInput(event.target.value)}
+              />
+            </label>
+            <LeaderboardFilters
+              metric={metric}
+              period={period}
+              customRange={customRange}
+              periodStart={data?.periodStart}
+              periodEnd={data?.periodEnd}
+              onMetricChange={value => { setMetric(value); setPage(0) }}
+              onPeriodChange={value => { setPeriod(value); setPage(0) }}
+              onCustomRangeChange={range => { setCustomRange(range); setPage(0) }}
+            />
+          </div>
+
+          <div className="sm-list-actions">
+            <Button variant="outline" size="sm" icon={<Download size={14} />} loading={exporting} onClick={() => void exportCsv()}>
+              Xuất CSV
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              title="Làm mới"
+              aria-label="Làm mới bảng xếp hạng"
+              disabled={loading}
+              onClick={() => void load()}
+            >
+              <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
+            </Button>
+          </div>
         </div>
-        <LeaderboardFilters
-          metric={metric}
-          period={period}
-          onMetricChange={value => { setMetric(value); setPage(0) }}
-          onPeriodChange={value => { setPeriod(value); setPage(0) }}
-        />
-        <Button variant="secondary" size="sm" icon={<Download size={14} />} loading={exporting} onClick={exportCsv}>
-          Xuất CSV
-        </Button>
-        <Button variant="secondary" size="sm" icon={<RefreshCw size={14} />} loading={loading} onClick={() => void load()}>
-          Làm mới
-        </Button>
-      </div>
 
-      {error && <MessageComponent type="error" message={error} onClose={() => setError('')} />}
-
-      {data && (
-        <p className="lb-summary">
-          {formatNumber(data.totalParticipants)} học viên có điểm · {formatDate(data.periodStart)} – {formatDate(data.periodEnd)}
-          {data.resetsAt ? ` · đặt lại lúc ${formatDateTime(data.resetsAt)}` : ''}
-          {search ? ` · ${formatNumber(matched)} kết quả khớp` : ''}
-        </p>
-      )}
-
-      {!loading && entries.length === 0 ? (
-        <div className="lb-empty">
-          <EmptyIllustration />
-          <h3>{search ? 'Không tìm thấy học viên phù hợp' : 'Chưa có dữ liệu xếp hạng'}</h3>
-          <p>{search ? 'Thử từ khóa khác. Học viên không có điểm trong kỳ này sẽ không xuất hiện.' : 'Bảng xếp hạng cập nhật khi học viên học bài và nhận XP.'}</p>
-        </div>
-      ) : (
-        <div className="tm-card">
-          <div className="tm-table-wrap">
-            <table className="tm-table">
-              <caption className="lb-sr-only">Bảng xếp hạng toàn hệ thống</caption>
-              <thead>
+        <ScrollArea className="sm-table-wrap">
+          <table className="sm-table sm-student-table">
+            <caption className="lb-sr-only">Bảng xếp hạng toàn hệ thống</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="lb-col-rank">Hạng</th>
+                <th scope="col">Học viên</th>
+                <th scope="col" className="lb-th-score">{METRIC_LABELS[metric]}</th>
+                <th scope="col" className="lb-actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && entries.length === 0 ? (
                 <tr>
-                  <th scope="col">Hạng</th>
-                  <th scope="col">Học viên</th>
-                  <th scope="col" className="lb-th-score">{metric === 'XP' ? 'XP' : 'Thời gian học'}</th>
-                  <th scope="col" className="tm-th-action"><span className="lb-sr-only">Thao tác</span></th>
+                  <td colSpan={4}>
+                    <div className="sm-empty">
+                      <span>Đang tải bảng xếp hạng…</span>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {entries.map(entry => (
-                  <tr key={entry.userId}>
+              ) : entries.length === 0 ? (
+                <tr>
+                  <td colSpan={4}>
+                    <div className="sm-empty">
+                      <EmptyIllustration />
+                      <strong>{search ? 'Không tìm thấy học viên phù hợp' : 'Chưa có dữ liệu xếp hạng'}</strong>
+                      <span>
+                        {search
+                          ? 'Thử từ khóa khác. Học viên không có điểm trong kỳ này sẽ không xuất hiện.'
+                          : 'Bảng xếp hạng cập nhật khi học viên học bài và nhận XP.'}
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                entries.map(entry => (
+                  <tr key={entry.userId} className="sm-row">
                     <td><RankBadge rank={entry.rank} /></td>
                     <td>
-                      <div className="lb-student">
-                        <strong>{entry.fullName}</strong>
-                        <span>{entry.email}</span>
+                      <div className="lb-student-cell">
+                        <span className="sm-avatar" aria-hidden="true">{studentInitials(entry.fullName)}</span>
+                        <span className="sm-student-meta">
+                          <strong>{entry.fullName}</strong>
+                          <span>{entry.email}</span>
+                        </span>
                       </div>
                     </td>
-                    <td className="lb-score">{formatScore(metric, entry.score)}</td>
+                    <td className={`lb-score${entry.rank <= 3 ? ' lb-score--top' : ''}`}>
+                      {formatScore(metric, entry.score)}
+                    </td>
                     <td className="lb-actions">
-                      <Button variant="ghost" size="sm" icon={<UserX size={14} />} onClick={() => setExcludeTarget(entry)} aria-label={`Loại ${entry.fullName} khỏi bảng xếp hạng`}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="cc-danger-button"
+                        icon={<UserX size={14} />}
+                        onClick={() => setExcludeTarget(entry)}
+                        aria-label={`Loại ${entry.fullName} khỏi bảng xếp hạng`}
+                      >
                         Loại
                       </Button>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                ))
+              )}
+            </tbody>
+          </table>
+        </ScrollArea>
+
+        {matched > 0 && (
           <Pagination
             page={page}
             size={size}
@@ -173,10 +215,15 @@ export default function AdminRankingPanel() {
             onPageChange={setPage}
             onSizeChange={setSize}
           />
-        </div>
-      )}
+        )}
+      </section>
 
-      <ExcludeStudentModal student={excludeTarget} busy={excluding} onConfirm={reason => void confirmExclude(reason)} onCancel={() => setExcludeTarget(null)} />
+      <ExcludeStudentModal
+        student={excludeTarget}
+        busy={excluding}
+        onConfirm={reason => void confirmExclude(reason)}
+        onCancel={() => setExcludeTarget(null)}
+      />
     </div>
   )
 }

@@ -36,7 +36,6 @@
 .ov-alert-more { color: var(--muted); }
 .ov-alert .ov-btn { flex-shrink: 0; }
 .ov-alert--critical { border-color: #fecaca; background: var(--danger-50); }
-.ov-alert-hint { flex-shrink: 0; color: var(--muted); font-size: 13px; font-weight: 600; }
 
 /* ── Figures ── */
 .ov-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }

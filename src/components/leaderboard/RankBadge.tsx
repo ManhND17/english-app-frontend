@@ -1,12 +1,14 @@
-interface Props {
+export interface RankBadgeProps {
   rank: number
 }
 
-const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' }
-
-export default function RankBadge({ rank }: Props) {
-  const medal = MEDALS[rank]
-  return medal
-    ? <span className="lb-rank lb-rank--medal" aria-label={`Hạng ${rank}`}>{medal}</span>
-    : <span className="lb-rank">#{rank}</span>
+export default function RankBadge({ rank }: RankBadgeProps) {
+  if (rank >= 1 && rank <= 3) {
+    return (
+      <span className={`lb-rank-medal lb-rank-medal--${rank}`} aria-label={`Hạng ${rank}`}>
+        {rank}
+      </span>
+    )
+  }
+  return <span className="lb-rank">#{rank}</span>
 }

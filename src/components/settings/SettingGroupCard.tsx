@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { Clock, Info, RotateCcw, Save, Sparkles } from 'lucide-react'
 import Button from '../common/Button'
 import Formula from './Formula'
 import { ApiError } from '../../lib/api'
@@ -10,7 +10,7 @@ import { formatDateTime } from '../../utils/format'
 import ConfirmResetModal from './ConfirmResetModal'
 import { buildValue, Draft, GROUP_META, isDirty, toDraft } from './settingsMeta'
 
-interface Props {
+export interface SettingGroupCardProps {
   setting: AnySystemSetting
   /** League only: the rules this week actually runs under (a saved change applies from next week). */
   activeLeagueRules?: LeagueRules | null
@@ -23,7 +23,7 @@ function isFieldErrors(data: unknown): data is SettingFieldError[] {
     && typeof (item as SettingFieldError).field === 'string' && typeof (item as SettingFieldError).message === 'string')
 }
 
-export default function SettingGroupCard({ setting, activeLeagueRules, onSaved, onStale }: Props) {
+export default function SettingGroupCard({ setting, activeLeagueRules, onSaved, onStale }: SettingGroupCardProps) {
   const group = setting.group
   const meta = GROUP_META[group]
   const [draft, setDraft] = useState<Draft>(() => toDraft(group, setting.value))
@@ -87,36 +87,52 @@ export default function SettingGroupCard({ setting, activeLeagueRules, onSaved, 
 
   return (
     <section className="ss-card" aria-labelledby={`ss-${group}-title`}>
-      <header className="ss-card-header">
-        <div>
+      <header className="ss-card-header ss-card-header--divided">
+        <div className="ss-card-heading">
           <h3 id={`ss-${group}-title`}>{meta.title}</h3>
           <p className="ss-muted">{meta.description}</p>
         </div>
-        <span className={`ss-badge ${setting.customized ? 'ss-badge--custom' : ''}`}>{setting.customized ? 'Đã tùy chỉnh' : 'Mặc định'}</span>
+        <span className={`ss-badge${setting.customized ? ' ss-badge--custom' : ''}`}>
+          <i className="ss-badge-dot" aria-hidden="true" />
+          <span>{setting.customized ? 'Đã tùy chỉnh' : 'Mặc định'}</span>
+        </span>
       </header>
 
       <Formula formula={meta.formula(draft)} />
 
       {group === 'LEAGUE' && (
-        <p className="ss-note">
-          {activeLeagueRules
-            ? `Tuần này đang chạy với: ${activeLeagueRules.cohortSize} người/nhóm · ${activeLeagueRules.promoteCount} lên hạng · ${activeLeagueRules.demoteCount} xuống hạng · tối thiểu ${activeLeagueRules.minXpToPromote} XP. Giá trị lưu ở đây áp dụng từ tuần sau.`
-            : 'Tuần này chưa chốt quy tắc (giải đấu đang tắt hoặc job hằng ngày chưa chạy). Giá trị lưu ở đây áp dụng từ tuần sau.'}
-        </p>
+        <div className="ss-callout ss-callout--info">
+          <Info size={16} aria-hidden="true" />
+          <p>
+            {activeLeagueRules
+              ? `Tuần này đang chạy với: ${activeLeagueRules.cohortSize} người/nhóm · ${activeLeagueRules.promoteCount} lên hạng · ${activeLeagueRules.demoteCount} xuống hạng · tối thiểu ${activeLeagueRules.minXpToPromote} XP. Giá trị lưu ở đây áp dụng từ tuần sau.`
+              : 'Tuần này chưa chốt quy tắc (giải đấu đang tắt hoặc job hằng ngày chưa chạy). Giá trị lưu ở đây áp dụng từ tuần sau.'}
+          </p>
+        </div>
       )}
 
-      <form onSubmit={submit} noValidate>
-        <div className={`ss-fields ${meta.list ? 'ss-fields--single' : ''}`}>
+      <form className="ss-form" onSubmit={submit} noValidate>
+        <div className={`ss-fields${meta.list ? ' ss-fields--single' : ''}`}>
           {meta.fields.map(field => {
             const id = `ss-${group}-${field.key}`
             const error = errorOf(field.key)
             return (
-              <div className="cf-field" key={field.key}>
-                <label htmlFor={id}>{field.label}{field.unit && <span className="ss-unit"> ({field.unit})</span>}</label>
-                <input id={id} className="cf-input" disabled={saving} value={draft[field.key] ?? ''}
-                  inputMode={meta.list ? 'text' : 'numeric'} {...(meta.list ? {} : { type: 'number', min: field.min, max: field.max, step: 1 })}
-                  aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : `${id}-hint`}
-                  onChange={event => setDraft(current => ({ ...current, [field.key]: event.target.value }))} />
+              <div className="cf-field ss-field" key={field.key}>
+                <label htmlFor={id}>
+                  {field.label}
+                  {field.unit && <span className="ss-unit"> ({field.unit})</span>}
+                </label>
+                <input
+                  id={id}
+                  className="cf-input"
+                  disabled={saving}
+                  value={draft[field.key] ?? ''}
+                  inputMode={meta.list ? 'text' : 'numeric'}
+                  {...(meta.list ? {} : { type: 'number', min: field.min, max: field.max, step: 1 })}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? `${id}-error` : `${id}-hint`}
+                  onChange={event => setDraft(current => ({ ...current, [field.key]: event.target.value }))}
+                />
                 {error
                   ? <span id={`${id}-error`} className="ss-field-error" role="alert">{error}</span>
                   : <span id={`${id}-hint`} className="cf-hint">Mặc định: {defaults[field.key]}</span>}
@@ -131,25 +147,49 @@ export default function SettingGroupCard({ setting, activeLeagueRules, onSaved, 
           </ul>
         )}
 
-        <p className="ss-note">{meta.effect}</p>
+        <div className="ss-callout">
+          <Sparkles size={15} aria-hidden="true" />
+          <p>{meta.effect}</p>
+        </div>
 
         <footer className="ss-card-footer">
-          <span className="ss-muted">
-            {setting.customized
-              ? `Cập nhật bởi ${setting.updatedByName ?? 'quản trị viên đã xóa'} lúc ${formatDateTime(setting.updatedAt)}`
-              : 'Đang dùng giá trị mặc định.'}
+          <span className="ss-updated-meta">
+            <Clock size={14} aria-hidden="true" />
+            <span>
+              {setting.customized
+                ? `Cập nhật bởi ${setting.updatedByName ?? 'quản trị viên đã xóa'} lúc ${formatDateTime(setting.updatedAt)}`
+                : 'Đang dùng giá trị mặc định của hệ thống.'}
+            </span>
           </span>
           <div className="ss-actions">
-            <Button variant="outline" icon={<RotateCcw size={15} />} disabled={!setting.customized || saving} onClick={() => setConfirmingReset(true)}>
+            <Button
+              variant="outline"
+              icon={<RotateCcw size={15} />}
+              disabled={!setting.customized || saving}
+              onClick={() => setConfirmingReset(true)}
+            >
               Khôi phục mặc định
             </Button>
-            <Button type="submit" loading={saving} loadingText="Đang lưu…" disabled={!dirty}>Lưu</Button>
+            <Button
+              type="submit"
+              icon={<Save size={15} />}
+              loading={saving}
+              loadingText="Đang lưu…"
+              disabled={!dirty}
+            >
+              Lưu thay đổi
+            </Button>
           </div>
         </footer>
       </form>
 
-      <ConfirmResetModal isOpen={confirmingReset} groupTitle={meta.title} isResetting={resetting}
-        onConfirm={reset} onCancel={() => setConfirmingReset(false)} />
+      <ConfirmResetModal
+        isOpen={confirmingReset}
+        groupTitle={meta.title}
+        isResetting={resetting}
+        onConfirm={reset}
+        onCancel={() => setConfirmingReset(false)}
+      />
     </section>
   )
 }

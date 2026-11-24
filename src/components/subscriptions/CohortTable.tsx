@@ -1,27 +1,26 @@
 import type { SubscriptionInsights } from '../../types'
 import { formatNumber } from '../../utils/format'
 
-interface Props {
+interface CohortTableProps {
   cohorts: SubscriptionInsights['cohorts']
 }
 
 const monthLabel = (month: string) => {
   const [year, value] = month.split('-')
-  return `Tháng ${Number(value)}/${year}`
+  return `${Number(value)}/${year}`
 }
 
-/** Learners grouped by the month of their first purchase: how many still pay 1, 2 and 3 months later. */
-export default function CohortTable({ cohorts }: Props) {
+export default function CohortTable({ cohorts }: CohortTableProps) {
   return (
     <div className="si-cohort-wrap">
       <table className="si-cohort">
         <thead>
           <tr>
-            <th scope="col">Mua lần đầu</th>
-            <th scope="col">Học viên</th>
-            <th scope="col">Sau 1 tháng</th>
-            <th scope="col">Sau 2 tháng</th>
-            <th scope="col">Sau 3 tháng</th>
+            <th scope="col">Tháng</th>
+            <th scope="col" title="Số học viên mua lần đầu">SL</th>
+            <th scope="col" title="Tỉ lệ còn trả phí sau 1 tháng">T+1</th>
+            <th scope="col" title="Tỉ lệ còn trả phí sau 2 tháng">T+2</th>
+            <th scope="col" title="Tỉ lệ còn trả phí sau 3 tháng">T+3</th>
           </tr>
         </thead>
         <tbody>
@@ -32,7 +31,7 @@ export default function CohortTable({ cohorts }: Props) {
               {cohort.retention.map((value, index) => (
                 <td key={index} className={value === null ? 'is-unknown' : undefined}
                   style={value === null ? undefined : { background: `color-mix(in srgb, var(--brand) ${Math.round(value * 0.55)}%, transparent)` }}
-                  title={value === null ? 'Chưa đủ thời gian để biết' : undefined}>
+                  title={value === null ? 'Chưa đủ dữ liệu' : `Sau ${index + 1} tháng: ${value}%`}>
                   {value === null ? '·' : `${value}%`}
                 </td>
               ))}

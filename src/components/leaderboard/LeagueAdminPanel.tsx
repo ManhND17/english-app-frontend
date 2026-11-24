@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Play, RefreshCw } from 'lucide-react'
+import { Award, Calendar, Play, RefreshCw, Users } from 'lucide-react'
 import Button from '../common/Button'
+import KpiCard from '../common/KpiCard'
+import ScrollArea from '../common/ScrollArea'
 import MessageComponent from '../MessageComponent'
 import { toast } from '../../lib/toast'
 import { leagueService } from '../../services/leaderboardService'
@@ -61,96 +63,149 @@ export default function LeagueAdminPanel() {
     }
   }
 
+  const totalCohorts = overview ? overview.tiers.reduce((sum, row) => sum + row.cohorts, 0) : 0
+
   return (
     <div className="lb-panel">
-      {error && <MessageComponent type="error" message={error} onClose={() => setError('')} />}
+      <MessageComponent type="error" message={error} onClose={() => setError('')} />
 
-      <section className="tm-card lb-section" aria-labelledby="lg-overview-title">
-        <header className="lb-section-header">
+      <div className="sm-kpi-grid">
+        <KpiCard
+          icon={<Users size={18} />}
+          label="Học viên tham gia"
+          value={overview ? formatNumber(overview.totalMembers) : '—'}
+          sub="Giải đấu tuần này"
+        />
+        <KpiCard
+          icon={<Award size={18} />}
+          label="Tổng số nhóm"
+          value={overview ? formatNumber(totalCohorts) : '—'}
+          sub={overview ? `${overview.tiers.length} hạng đấu` : 'Đang tải…'}
+        />
+        <KpiCard
+          icon={<Calendar size={18} />}
+          label="Tuần giải đấu"
+          value={overview ? `${formatDate(overview.weekStart)} – ${formatDate(overview.weekEnd)}` : '—'}
+          sub="Chốt tự động 00:05 thứ Hai"
+        />
+      </div>
+
+      <section className="sm-card sm-list-card" aria-labelledby="lg-overview-title">
+        <div className="sm-list-toolbar">
           <div>
-            <h2 id="lg-overview-title">Giải đấu tuần này</h2>
-            <p>
-              {overview ? `${formatDate(overview.weekStart)} – ${formatDate(overview.weekEnd)} · ${formatNumber(overview.totalMembers)} học viên` : 'Đang tải…'}
-              . Học viên vào nhóm khi có XP đầu tiên trong tuần; cuối tuần top nhóm lên hạng, cuối nhóm xuống hạng.
+            <h2 id="lg-overview-title" className="lb-section-title">Giải đấu tuần này</h2>
+            <p className="lb-section-desc">
+              Học viên vào nhóm khi có XP đầu tiên trong tuần; cuối tuần top nhóm lên hạng, cuối nhóm xuống hạng.
             </p>
           </div>
-          <Button variant="secondary" size="sm" icon={<RefreshCw size={14} />} loading={loading} onClick={() => void load()}>
-            Làm mới
-          </Button>
-        </header>
-        {overview && overview.tiers.length === 0 ? (
-          <p className="lb-section-empty">Chưa có nhóm nào trong tuần này.</p>
-        ) : (
-          <div className="tm-table-wrap">
-            <table className="tm-table">
-              <caption className="lb-sr-only">Số nhóm và số học viên theo hạng</caption>
-              <thead>
+          <div className="sm-list-actions">
+            <Button
+              variant="outline"
+              size="icon"
+              title="Làm mới"
+              aria-label="Làm mới dữ liệu giải đấu"
+              disabled={loading}
+              onClick={() => void load()}
+            >
+              <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
+            </Button>
+          </div>
+        </div>
+
+        <ScrollArea className="sm-table-wrap">
+          <table className="sm-table sm-student-table">
+            <caption className="lb-sr-only">Số nhóm và số học viên theo hạng</caption>
+            <thead>
+              <tr>
+                <th scope="col">Hạng đấu</th>
+                <th scope="col" className="lb-th-score">Số nhóm</th>
+                <th scope="col" className="lb-th-score">Học viên</th>
+              </tr>
+            </thead>
+            <tbody>
+              {overview && overview.tiers.length === 0 ? (
                 <tr>
-                  <th scope="col">Hạng</th>
-                  <th scope="col" className="lb-th-score">Số nhóm</th>
-                  <th scope="col" className="lb-th-score">Học viên</th>
+                  <td colSpan={3}>
+                    <div className="sm-empty">
+                      <strong>Chưa có nhóm nào trong tuần này</strong>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {(overview?.tiers ?? []).map(row => (
-                  <tr key={row.tier}>
-                    <td><strong>{TIER_LABELS[row.tier]}</strong></td>
+              ) : (
+                (overview?.tiers ?? []).map(row => (
+                  <tr key={row.tier} className="sm-row">
+                    <td>
+                      <span className={`lb-tier lb-tier--${row.tier.toLowerCase()}`}>
+                        {TIER_LABELS[row.tier]}
+                      </span>
+                    </td>
                     <td className="lb-score">{formatNumber(row.cohorts)}</td>
                     <td className="lb-score">{formatNumber(row.members)}</td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                ))
+              )}
+            </tbody>
+          </table>
+        </ScrollArea>
       </section>
 
-      <section className="tm-card lb-section" aria-labelledby="lg-jobs-title">
-        <header className="lb-section-header">
+      <section className="sm-card sm-list-card" aria-labelledby="lg-jobs-title">
+        <div className="sm-list-toolbar">
           <div>
-            <h2 id="lg-jobs-title">Job giải đấu hằng đêm</h2>
-            <p>Chạy lúc 00:05: chốt các nhóm đã hết tuần, xếp học viên vào nhóm mới và gửi kết quả vào thứ Hai. Chạy lại an toàn.</p>
+            <h2 id="lg-jobs-title" className="lb-section-title">Job giải đấu hằng đêm</h2>
+            <p className="lb-section-desc">
+              Chạy lúc 00:05: chốt các nhóm đã hết tuần, xếp học viên vào nhóm mới và gửi kết quả vào thứ Hai. Chạy lại an toàn.
+            </p>
           </div>
-          <Button variant="primary" size="sm" icon={<Play size={14} />} loading={starting} onClick={() => void rerun()}>
-            Chạy lại
-          </Button>
-        </header>
-        {runs.length === 0 ? (
-          <p className="lb-section-empty">{loading ? 'Đang tải…' : 'Job chưa chạy lần nào.'}</p>
-        ) : (
-          <div className="tm-table-wrap">
-            <table className="tm-table">
-              <caption className="lb-sr-only">Lịch sử chạy job giải đấu</caption>
-              <thead>
+          <div className="sm-list-actions">
+            <Button variant="primary" size="sm" icon={<Play size={14} />} loading={starting} onClick={() => void rerun()}>
+              Chạy lại
+            </Button>
+          </div>
+        </div>
+
+        <ScrollArea className="sm-table-wrap">
+          <table className="sm-table sm-student-table">
+            <caption className="lb-sr-only">Lịch sử chạy job giải đấu</caption>
+            <thead>
+              <tr>
+                <th scope="col">Ngày</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col" className="lb-th-score">Nhóm đã chốt</th>
+                <th scope="col" className="lb-th-score">Đã xếp nhóm</th>
+                <th scope="col" className="lb-th-score">Thông báo</th>
+                <th scope="col">Bắt đầu</th>
+                <th scope="col">Kết thúc</th>
+              </tr>
+            </thead>
+            <tbody>
+              {runs.length === 0 ? (
                 <tr>
-                  <th scope="col">Ngày</th>
-                  <th scope="col">Trạng thái</th>
-                  <th scope="col">Nhóm đã chốt</th>
-                  <th scope="col">Đã xếp nhóm</th>
-                  <th scope="col">Thông báo</th>
-                  <th scope="col">Bắt đầu</th>
-                  <th scope="col">Kết thúc</th>
+                  <td colSpan={7}>
+                    <div className="sm-empty">
+                      <span>{loading ? 'Đang tải…' : 'Job chưa chạy lần nào.'}</span>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {runs.map(run => (
-                  <tr key={run.id}>
+              ) : (
+                runs.map(run => (
+                  <tr key={run.id} className="sm-row">
                     <td>{formatDate(run.runDate)}</td>
                     <td>
                       <span className={`lb-status lb-status--${run.status.toLowerCase()}`}>{JOB_STATUS_LABELS[run.status]}</span>
                       {run.error && <div className="lb-error-text">{run.error}</div>}
                     </td>
-                    <td>{formatNumber(run.courseCount)}</td>
-                    <td>{formatNumber(run.courseNotifications)}</td>
-                    <td>{formatNumber(run.globalNotifications)}</td>
+                    <td className="lb-score">{formatNumber(run.courseCount)}</td>
+                    <td className="lb-score">{formatNumber(run.courseNotifications)}</td>
+                    <td className="lb-score">{formatNumber(run.globalNotifications)}</td>
                     <td>{formatDateTime(run.startedAt)}</td>
                     <td>{formatDateTime(run.finishedAt)}</td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                ))
+              )}
+            </tbody>
+          </table>
+        </ScrollArea>
       </section>
     </div>
   )

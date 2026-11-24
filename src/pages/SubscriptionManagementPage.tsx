@@ -1,6 +1,6 @@
-import { FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Check, CreditCard, Crown, Gem, Gift, Pencil, RefreshCw, Search, Sparkles, Users, X } from 'lucide-react'
+import { BarChart3, Check, CreditCard, Crown, Gem, Gift, Layers, Pencil, RefreshCw, Search, Sparkles, Users, X } from 'lucide-react'
 import Button from '../components/common/Button'
 import Pagination from '../components/common/Pagination'
 import ScrollArea from '../components/common/ScrollArea'
@@ -34,45 +34,37 @@ import type {
   SubscriptionState,
   UserProfile,
 } from '../types'
-import type { DateRange } from '../utils/dateRange'
+import { type DateRange, formatDay } from '../utils/dateRange'
 import { formatDate, formatNumber } from '../utils/format'
 import { usePagination } from '../hooks/usePagination'
 
-type Tab = 'subscriptions' | 'plans'
+type Tab = 'subscriptions' | 'plans' | 'analytics'
 
 const PAID_PLANS: PlanName[] = ['PREMIUM', 'PRO_MAX']
 const STATE_LABELS: Record<SubscriptionState, string> = {
-  ACTIVE: 'Đang hiệu lực',
+  ACTIVE: 'Hiệu lực',
   EXPIRED: 'Hết hạn',
   CANCELLED: 'Đã hủy',
   PENDING_PAYMENT: 'Chờ thanh toán',
 }
 const SOURCE_LABELS: Record<SubscriptionSource, string> = {
   GOOGLE_PLAY: 'Google Play',
-  VNPAY: 'VNPay (cũ)',
-  ADMIN: 'Quản trị viên cấp',
+  VNPAY: 'VNPay',
+  ADMIN: 'Cấp tay',
 }
-const FLAG_LABELS: Record<SubscriptionFlag, string> = {
-  NO_RENEW: 'Đã tắt tự gia hạn',
-  PAYMENT_ISSUE: 'Lỗi thanh toán',
-  UNACKNOWLEDGED: 'Chưa xác nhận giao dịch',
-  ADMIN_ENDING: 'Gói cấp tay sắp hết',
-  INACTIVE: 'Trả phí nhưng không học',
-}
-/** Store states worth a badge next to ours: the learner still has access but something needs attention. */
 const STORE_STATE_BADGES: Partial<Record<StoreSubscriptionState, string>> = {
-  IN_GRACE_PERIOD: 'Đang gia hạn lỗi',
+  IN_GRACE_PERIOD: 'Gia hạn lỗi',
   ON_HOLD: 'Tạm giữ',
   PAUSED: 'Tạm dừng',
-  REVOKED: 'Đã hoàn tiền',
+  REVOKED: 'Hoàn tiền',
   REPLACED: 'Đã đổi gói',
 }
-const PLAN_ICONS: Record<PlanName, JSX.Element> = { BASIC: <Users size={15} />, PREMIUM: <Gem size={15} />, PRO_MAX: <Crown size={15} /> }
+const PLAN_ICONS: Record<PlanName, JSX.Element> = {
+  BASIC: <Users size={15} />,
+  PREMIUM: <Gem size={15} />,
+  PRO_MAX: <Crown size={15} />,
+}
 
-/**
- * Paid plans (admin only): Google Play statistics for a period, today's work, who holds which plan, plans granted or
- * ended by hand, and the plans themselves (price, duration, limits, Google Play product).
- */
 export default function SubscriptionManagementPage() {
   const period = usePeriod('30d')
   const range = period.selection.range
@@ -84,7 +76,8 @@ export default function SubscriptionManagementPage() {
   const [flag, setFlag] = useState<SubscriptionFlag | ''>('')
   const [plans, setPlans] = useState<SubscriptionPlan[]>([])
   const [error, setError] = useState('')
-  const listRef = useRef<HTMLElement>(null)
+  const [granting, setGranting] = useState(false)
+  const [lastGranted, setLastGranted] = useState<AdminSubscription | null>(null)
 
   const loadPlans = useCallback(() => {
     subscriptionPlanService.list()
@@ -107,71 +100,128 @@ export default function SubscriptionManagementPage() {
 
   const selectFlag = (next: SubscriptionFlag) => {
     setFlag(current => (current === next ? '' : next))
-    setTab('subscriptions')
-    listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   return (
     <div className="sm-page sb-page si-page">
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
 
-      <div className="si-toolbar">
-        <PeriodPicker period={period} showGranularity={false} />
-        <label className="si-sandbox">
-          <input type="checkbox" checked={includeSandbox} onChange={event => setIncludeSandbox(event.target.checked)} />
-          <span>Gồm giao dịch thử (license tester)</span>
-        </label>
-      </div>
-      {period.selection.error && <p className="si-range-error" role="alert">{period.selection.error}</p>}
-
-      {insights ? <InsightKpis insights={insights} /> : <PanelSkeleton rows={1} tall />}
-
-      <ActionTiles actions={insights?.actions ?? null} active={flag} onSelect={selectFlag} />
-
-      <div className="ov-grid">
-        <section className="ov-panel ov-span-7">
-          <PanelHead title="Biến động học viên trả phí" note="12 tháng gần nhất" />
-          {insights ? <PaidMovementChart months={insights.months} /> : <PanelSkeleton rows={4} tall />}
-        </section>
-        <section className="ov-panel ov-span-5">
-          <PanelHead title="Tỉ lệ còn trả phí" note="Theo tháng mua lần đầu" />
-          {insights ? <CohortTable cohorts={insights.cohorts} /> : <PanelSkeleton rows={6} />}
-        </section>
-        <section className="ov-panel ov-span-12">
-          <PanelHead title="So sánh gói" note="Doanh thu và gia hạn theo khoảng đã chọn" />
-          {insights ? <PlanComparisonTable plans={insights.plans} /> : <PanelSkeleton rows={2} />}
-        </section>
-        <section className="ov-panel ov-span-5">
-          <PanelHead title="Gói quản trị viên cấp" note="Trong khoảng đã chọn" />
-          {insights ? <GrantsCard grants={insights.grants} /> : <PanelSkeleton rows={2} />}
-        </section>
-        <section className="ov-panel ov-span-7">
-          <PanelHead title="Gói Free chạm giới hạn AI" note="Trong khoảng đã chọn" />
-          {insights ? <FreeLimitCard limit={insights.freeLimit} /> : <PanelSkeleton rows={3} />}
-        </section>
-      </div>
-      {loading && insights && <span className="si-refreshing" role="status">Đang cập nhật số liệu…</span>}
-
-      <section className="sm-card sm-list-card" ref={listRef}>
-        <div className="sm-subnav-bar">
-          <div className="sm-subnav-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={tab === 'subscriptions'}
-              className={`sm-subnav-tab ${tab === 'subscriptions' ? 'active' : ''}`} onClick={() => setTab('subscriptions')}>
-              <span>Lượt đăng ký</span>
-            </button>
-            <button type="button" role="tab" aria-selected={tab === 'plans'}
-              className={`sm-subnav-tab ${tab === 'plans' ? 'active' : ''}`} onClick={() => setTab('plans')}>
-              <span>Gói cước</span>
-              <span className="sm-subnav-badge">{plans.length}</span>
-            </button>
-          </div>
+      <div className="sb-topbar">
+        <div className="sb-tabs" role="tablist" aria-label="Mục quản lý gói cước">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'subscriptions'}
+            className={`sb-tab${tab === 'subscriptions' ? ' is-active' : ''}`}
+            onClick={() => setTab('subscriptions')}
+          >
+            <CreditCard size={15} aria-hidden="true" />
+            <span>Lượt đăng ký</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'plans'}
+            className={`sb-tab${tab === 'plans' ? ' is-active' : ''}`}
+            onClick={() => setTab('plans')}
+          >
+            <Layers size={15} aria-hidden="true" />
+            <span>Gói cước</span>
+            {plans.length > 0 && <span className="sb-tab-badge">{plans.length}</span>}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'analytics'}
+            className={`sb-tab${tab === 'analytics' ? ' is-active' : ''}`}
+            onClick={() => setTab('analytics')}
+          >
+            <BarChart3 size={15} aria-hidden="true" />
+            <span>Thống kê</span>
+          </button>
         </div>
 
-        {tab === 'subscriptions'
-          ? <SubscriptionList plans={plans} flag={flag} onFlagChange={setFlag} range={range} includeSandbox={includeSandbox}
-              onChanged={() => setReload(value => value + 1)} />
-          : <PlanList plans={plans} onSaved={loadPlans} />}
-      </section>
+        <Button variant="primary" icon={<Gift size={15} />} onClick={() => setGranting(true)}>
+          Cấp gói
+        </Button>
+      </div>
+
+      {tab === 'subscriptions' && (
+        <>
+          {insights ? <InsightKpis insights={insights} compact /> : <PanelSkeleton rows={1} />}
+          <SubscriptionList
+            actions={insights?.actions ?? null}
+            flag={flag}
+            onFlagChange={setFlag}
+            onSelectFlag={selectFlag}
+            range={range}
+            includeSandbox={includeSandbox}
+            lastGranted={lastGranted}
+            onDismissGranted={() => setLastGranted(null)}
+            reloadKey={reload}
+            onChanged={() => setReload(value => value + 1)}
+          />
+        </>
+      )}
+
+      {tab === 'plans' && (
+        <div className="sb-plans-view">
+          <PlanList plans={plans} onSaved={loadPlans} />
+          <section className="ov-panel">
+            <PanelHead title="Hiệu quả theo gói" />
+            {insights ? <PlanComparisonTable plans={insights.plans} /> : <PanelSkeleton rows={2} />}
+          </section>
+        </div>
+      )}
+
+      {tab === 'analytics' && (
+        <>
+          <div className="si-toolbar">
+            <PeriodPicker period={period} showGranularity={false} />
+            <label className="si-sandbox" title="Bao gồm giao dịch của tài khoản license tester">
+              <input type="checkbox" checked={includeSandbox} onChange={event => setIncludeSandbox(event.target.checked)} />
+              <span>Giao dịch thử</span>
+            </label>
+          </div>
+          {period.selection.error && <p className="si-range-error" role="alert">{period.selection.error}</p>}
+
+          {insights ? <InsightKpis insights={insights} /> : <PanelSkeleton rows={1} tall />}
+
+          <div className="ov-grid">
+            <section className="ov-panel ov-span-7">
+              <PanelHead title="Biến động trả phí" note="12 tháng" />
+              {insights ? <PaidMovementChart months={insights.months} /> : <PanelSkeleton rows={4} tall />}
+            </section>
+            <section className="ov-panel ov-span-5">
+              <PanelHead title="Giữ chân theo tháng" />
+              {insights ? <CohortTable cohorts={insights.cohorts} /> : <PanelSkeleton rows={6} />}
+            </section>
+            <section className="ov-panel ov-span-5">
+              <PanelHead title="Gói cấp tay" />
+              {insights ? <GrantsCard grants={insights.grants} /> : <PanelSkeleton rows={2} />}
+            </section>
+            <section className="ov-panel ov-span-7">
+              <PanelHead title="Giới hạn AI gói Free" />
+              {insights ? <FreeLimitCard limit={insights.freeLimit} /> : <PanelSkeleton rows={3} />}
+            </section>
+          </div>
+          {loading && insights && <span className="si-refreshing" role="status">Đang cập nhật…</span>}
+        </>
+      )}
+
+      {granting && (
+        <GrantModal
+          plans={plans}
+          onClose={() => setGranting(false)}
+          onGranted={granted => {
+            setGranting(false)
+            setLastGranted(granted)
+            setTab('subscriptions')
+            toast.success(`Đã cấp gói ${coursePlanLabel(granted.plan)} cho ${granted.user.fullName} đến ${formatDate(granted.endDate)}.`)
+            setReload(value => value + 1)
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -182,15 +232,31 @@ const lastActiveText = (day?: string | null) => {
   return days <= 0 ? 'Hôm nay' : days === 1 ? 'Hôm qua' : `${days} ngày trước`
 }
 
-/** Learners' subscriptions, newest first, with filters; grant a plan, end a running one. */
-function SubscriptionList({ plans, flag, onFlagChange, range, includeSandbox, onChanged }: {
-  plans: SubscriptionPlan[]
+interface SubscriptionListProps {
+  actions: SubscriptionInsights['actions'] | null
   flag: SubscriptionFlag | ''
   onFlagChange: (flag: SubscriptionFlag | '') => void
+  onSelectFlag: (flag: SubscriptionFlag) => void
   range: DateRange | null
   includeSandbox: boolean
+  lastGranted: AdminSubscription | null
+  onDismissGranted: () => void
+  reloadKey: number
   onChanged: () => void
-}) {
+}
+
+function SubscriptionList({
+  actions,
+  flag,
+  onFlagChange,
+  onSelectFlag,
+  range,
+  includeSandbox,
+  lastGranted,
+  onDismissGranted,
+  reloadKey,
+  onChanged,
+}: SubscriptionListProps) {
   const navigate = useNavigate()
   const [items, setItems] = useState<AdminSubscription[]>([])
   const [totalElements, setTotalElements] = useState(0)
@@ -203,9 +269,7 @@ function SubscriptionList({ plans, flag, onFlagChange, range, includeSandbox, on
   const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [granting, setGranting] = useState(false)
   const [cancelling, setCancelling] = useState<AdminSubscription | null>(null)
-  const [lastGranted, setLastGranted] = useState<AdminSubscription | null>(null)
 
   const from = inRange ? range?.from : undefined
   const to = inRange ? range?.to : undefined
@@ -222,69 +286,77 @@ function SubscriptionList({ plans, flag, onFlagChange, range, includeSandbox, on
     } finally {
       setLoading(false)
     }
-  }, [search, plan, state, flag, from, to, includeSandbox, page, size])
+  }, [search, plan, state, flag, from, to, includeSandbox, page, size, reloadKey])
 
   useEffect(() => { void load() }, [load])
   useEffect(() => { setPage(0) }, [flag, from, to, includeSandbox])
 
   const refresh = () => { void load(); onChanged() }
+  const rangeTooltip = range ? `Chỉ gói bắt đầu từ ${formatDay(range.from)} đến ${formatDay(range.to)}` : undefined
 
   return (
-    <>
+    <section className="sm-card sm-list-card sb-list-card">
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
-      <div className="sm-list-toolbar">
+
+      <div className="sb-pills-row">
+        <ActionTiles actions={actions} active={flag} onSelect={onSelectFlag} />
+        {flag && (
+          <button type="button" className="sb-clear-flag" onClick={() => onFlagChange('')}>
+            <X size={13} />
+            <span>Bỏ lọc ({formatNumber(totalElements)})</span>
+          </button>
+        )}
+      </div>
+
+      <div className="sm-list-toolbar sb-list-toolbar">
         <form className="sm-toolbar-filters" onSubmit={event => { event.preventDefault(); setSearch(keyword); setPage(0) }}>
           <label className="sb-search">
             <Search size={15} aria-hidden="true" />
-            <input value={keyword} placeholder="Tên hoặc email học viên" aria-label="Tìm học viên"
+            <input
+              value={keyword}
+              placeholder="Tìm tên hoặc email…"
+              aria-label="Tìm học viên"
               onChange={event => setKeyword(event.target.value)}
-              onBlur={() => { if (keyword !== search) { setSearch(keyword); setPage(0) } }} />
+              onBlur={() => { if (keyword !== search) { setSearch(keyword); setPage(0) } }}
+            />
           </label>
-          <select className="cm-select" value={plan} aria-label="Lọc theo gói"
-            onChange={event => { setPlan(event.target.value as PlanName | ''); setPage(0) }}>
+          <select
+            className="cm-select"
+            value={plan}
+            aria-label="Lọc theo gói"
+            onChange={event => { setPlan(event.target.value as PlanName | ''); setPage(0) }}
+          >
             <option value="">Mọi gói</option>
             {PAID_PLANS.map(name => <option key={name} value={name}>{coursePlanLabel(name)}</option>)}
           </select>
-          <select className="cm-select" value={state} aria-label="Lọc theo trạng thái"
-            onChange={event => { setState(event.target.value as SubscriptionState | ''); setPage(0) }}>
+          <select
+            className="cm-select"
+            value={state}
+            aria-label="Lọc theo trạng thái"
+            onChange={event => { setState(event.target.value as SubscriptionState | ''); setPage(0) }}
+          >
             <option value="">Mọi trạng thái</option>
             {(Object.keys(STATE_LABELS) as SubscriptionState[]).map(value => (
               <option key={value} value={value}>{STATE_LABELS[value]}</option>
             ))}
           </select>
-          <select className="cm-select" value={flag} aria-label="Lọc nhanh"
-            onChange={event => onFlagChange(event.target.value as SubscriptionFlag | '')}>
-            <option value="">Không lọc nhanh</option>
-            {(Object.keys(FLAG_LABELS) as SubscriptionFlag[]).map(value => (
-              <option key={value} value={value}>{FLAG_LABELS[value]}</option>
-            ))}
-          </select>
-          <label className="si-check">
+          <label className="si-check" title={rangeTooltip}>
             <input type="checkbox" checked={inRange} disabled={!range} onChange={event => setInRange(event.target.checked)} />
-            <span>Chỉ gói bắt đầu trong khoảng đã chọn</span>
+            <span>Trong kỳ</span>
           </label>
         </form>
         <div className="sm-list-actions">
           <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới" disabled={loading} onClick={refresh}>
             <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
           </Button>
-          <Button variant="primary" icon={<Gift size={16} />} onClick={() => setGranting(true)}>Cấp gói</Button>
         </div>
       </div>
 
-      {flag && (
-        <div className="si-flag-bar" role="status">
-          <span>Đang lọc nhanh: <strong>{FLAG_LABELS[flag]}</strong> · {formatNumber(totalElements)} lượt</span>
-          <button type="button" className="ov-link" onClick={() => onFlagChange('')}>Bỏ lọc</button>
-        </div>
-      )}
-
       {lastGranted && (
         <div className="sb-grant-banner" role="status">
-          <Sparkles size={16} aria-hidden="true" />
+          <Sparkles size={15} aria-hidden="true" />
           <span>
-            Đã cấp gói <strong>{coursePlanLabel(lastGranted.plan)}</strong> cho{' '}
-            <strong>{lastGranted.user.fullName}</strong>.
+            Đã cấp <strong>{coursePlanLabel(lastGranted.plan)}</strong> cho <strong>{lastGranted.user.fullName}</strong>.
           </span>
           <div className="sb-grant-banner-actions">
             <Button
@@ -292,14 +364,9 @@ function SubscriptionList({ plans, flag, onFlagChange, range, includeSandbox, on
               size="sm"
               onClick={() => navigate(`/enrollment-requests?tab=suggestions&studentId=${lastGranted.user.id}`)}
             >
-              Xem khóa học gợi ý
+              Khóa học gợi ý
             </Button>
-            <button
-              type="button"
-              className="sm-banner-close"
-              aria-label="Đóng gợi ý"
-              onClick={() => setLastGranted(null)}
-            >
+            <button type="button" className="sm-banner-close" aria-label="Đóng" onClick={onDismissGranted}>
               <X size={14} />
             </button>
           </div>
@@ -314,7 +381,7 @@ function SubscriptionList({ plans, flag, onFlagChange, range, includeSandbox, on
               <th>Gói</th>
               <th>Trạng thái</th>
               <th>Hiệu lực</th>
-              <th>Tự gia hạn</th>
+              <th>Gia hạn</th>
               <th>Học gần nhất</th>
               <th>Nguồn</th>
               <th aria-label="Thao tác" />
@@ -325,8 +392,10 @@ function SubscriptionList({ plans, flag, onFlagChange, range, includeSandbox, on
               <tr><td colSpan={8}><span className="cm-muted">Đang tải…</span></td></tr>
             ) : items.length === 0 ? (
               <tr><td colSpan={8}>
-                <div className="sm-empty"><CreditCard size={32} /><strong>Không có lượt đăng ký nào</strong>
-                  <span>{flag ? 'Không còn việc nào ở mục này.' : 'Học viên mua gói trên Google Play, hoặc quản trị viên cấp gói ở đây.'}</span></div>
+                <div className="sm-empty">
+                  <CreditCard size={28} />
+                  <strong>Chưa có lượt đăng ký</strong>
+                </div>
               </td></tr>
             ) : items.map(item => (
               <tr key={item.id} className="sm-row">
@@ -341,7 +410,7 @@ function SubscriptionList({ plans, flag, onFlagChange, range, includeSandbox, on
                     {item.storeState && STORE_STATE_BADGES[item.storeState] && (
                       <span className="ov-chip ov-chip--amber">{STORE_STATE_BADGES[item.storeState]}</span>
                     )}
-                    {item.sandbox && <span className="ov-chip ov-chip--gray" title="Giao dịch của license tester, không thu tiền">Thử</span>}
+                    {item.sandbox && <span className="ov-chip ov-chip--gray" title="Giao dịch thử">Thử</span>}
                   </span>
                 </td>
                 <td className="sm-student-date">{formatDate(item.startDate)} – {formatDate(item.endDate)}</td>
@@ -364,37 +433,40 @@ function SubscriptionList({ plans, flag, onFlagChange, range, includeSandbox, on
       </ScrollArea>
 
       {totalElements > 0 && (
-        <Pagination page={page} totalPages={totalPages} totalElements={totalElements} itemName="lượt đăng ký" loading={loading}
-          size={size} onPageChange={setPage} onSizeChange={setSize} />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          itemName="lượt đăng ký"
+          loading={loading}
+          size={size}
+          onPageChange={setPage}
+          onSizeChange={setSize}
+        />
       )}
 
-      {granting && (
-        <GrantModal plans={plans} onClose={() => setGranting(false)}
-          onGranted={granted => {
-            setGranting(false)
-            setLastGranted(granted)
-            toast.success(`Đã cấp gói ${coursePlanLabel(granted.plan)} cho ${granted.user.fullName} đến ${formatDate(granted.endDate)}.`)
-            refresh()
-          }} />
-      )}
       {cancelling && (
-        <CancelModal subscription={cancelling} onClose={() => setCancelling(null)}
+        <CancelModal
+          subscription={cancelling}
+          onClose={() => setCancelling(null)}
           onCancelled={() => {
             setCancelling(null)
             toast.success('Đã kết thúc gói.')
             refresh()
-          }} />
+          }}
+        />
       )}
-    </>
+    </section>
   )
 }
 
-/** Grants a paid plan to a student found by name or email. */
-function GrantModal({ plans, onClose, onGranted }: {
+interface GrantModalProps {
   plans: SubscriptionPlan[]
   onClose: () => void
   onGranted: (subscription: AdminSubscription) => void
-}) {
+}
+
+function GrantModal({ plans, onClose, onGranted }: GrantModalProps) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<UserProfile[]>([])
   const [learner, setLearner] = useState<UserProfile | null>(null)
@@ -420,7 +492,7 @@ function GrantModal({ plans, onClose, onGranted }: {
     if (!learner) { setError('Hãy chọn học viên.'); return }
     const durationDays = days.trim() ? Number(days) : undefined
     if (durationDays !== undefined && (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 3650)) {
-      setError('Thời hạn phải là số ngày từ 1 đến 3650.')
+      setError('Thời hạn từ 1 đến 3650 ngày.')
       return
     }
     setSaving(true)
@@ -452,7 +524,7 @@ function GrantModal({ plans, onClose, onGranted }: {
                 </div>
               ) : (
                 <>
-                  <input id="sb-learner" className="cf-input" value={query} autoFocus placeholder="Nhập tên hoặc email (ít nhất 2 ký tự)"
+                  <input id="sb-learner" className="cf-input" value={query} autoFocus placeholder="Nhập tên hoặc email…"
                     onChange={event => setQuery(event.target.value)} />
                   {results.length > 0 && (
                     <ul className="sb-results" role="listbox" aria-label="Học viên tìm được">
@@ -478,14 +550,13 @@ function GrantModal({ plans, onClose, onGranted }: {
             <div className="cf-field">
               <label htmlFor="sb-days">Thời hạn (ngày)</label>
               <input id="sb-days" className="cf-input" type="number" min={1} max={3650} value={days} disabled={saving}
-                placeholder={planDays ? `Mặc định ${planDays} ngày` : 'Theo gói'} onChange={event => setDays(event.target.value)} />
+                placeholder={planDays ? `Mặc định ${planDays}` : 'Theo gói'} onChange={event => setDays(event.target.value)} />
             </div>
-            <p className="cf-hint cf-span-2">Nếu học viên đang dùng gói này, thời hạn mới được cộng nối tiếp sau ngày hết hạn hiện tại. Học viên nhận thông báo.</p>
             {error && <div className="cc-modal-error cf-span-2" role="alert">{error}</div>}
           </div>
           <footer className="cc-modal-footer">
             <Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Hủy</Button>
-            <Button type="submit" variant="primary" loading={saving} loadingText="Đang cấp…" icon={<Gift size={16} />}>Cấp gói</Button>
+            <Button type="submit" variant="primary" loading={saving} loadingText="Đang cấp…" icon={<Gift size={15} />}>Cấp gói</Button>
           </footer>
         </form>
       </section>
@@ -493,12 +564,13 @@ function GrantModal({ plans, onClose, onGranted }: {
   )
 }
 
-/** Confirms ending a running plan now. */
-function CancelModal({ subscription, onClose, onCancelled }: {
+interface CancelModalProps {
   subscription: AdminSubscription
   onClose: () => void
   onCancelled: () => void
-}) {
+}
+
+function CancelModal({ subscription, onClose, onCancelled }: CancelModalProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -523,38 +595,69 @@ function CancelModal({ subscription, onClose, onCancelled }: {
           <button type="button" className="cc-modal-close" aria-label="Đóng" disabled={saving} onClick={onClose}><X size={18} /></button>
         </header>
         <div className="cf-modal-body">
-          <p>Gói <strong>{coursePlanLabel(subscription.plan)}</strong> của <strong>{subscription.user.fullName}</strong> (hiệu lực đến {formatDate(subscription.endDate)}) sẽ kết thúc ngay. Học viên quay về gói Basic, có thể rời các khóa học yêu cầu gói này, và nhận thông báo.</p>
+          <p>
+            Kết thúc gói <strong>{coursePlanLabel(subscription.plan)}</strong> của <strong>{subscription.user.fullName}</strong>{' '}
+            (hạn {formatDate(subscription.endDate)})? Học viên sẽ trở về gói Basic.
+          </p>
           {error && <div className="cc-modal-error" role="alert">{error}</div>}
         </div>
         <footer className="cc-modal-footer">
           <Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Giữ gói</Button>
-          <Button type="button" variant="danger" loading={saving} loadingText="Đang xử lý…" onClick={confirm}>Kết thúc gói</Button>
+          <Button type="button" variant="danger" loading={saving} loadingText="Đang xử lý…" onClick={confirm}>Kết thúc</Button>
         </footer>
       </section>
     </div>
   )
 }
 
-/** The plans, cheapest first, each editable. */
-function PlanList({ plans, onSaved }: { plans: SubscriptionPlan[]; onSaved: () => void }) {
+interface PlanListProps {
+  plans: SubscriptionPlan[]
+  onSaved: () => void
+}
+
+function PlanList({ plans, onSaved }: PlanListProps) {
   const [editing, setEditing] = useState<SubscriptionPlan | null>(null)
 
   return (
     <>
       <div className="sb-plans">
         {plans.map(plan => (
-          <article key={plan.id} className="sb-plan-card">
-            <header>
-              <span className="sb-plan">{PLAN_ICONS[plan.name]}{coursePlanLabel(plan.name)}</span>
-              <Button variant="ghost" size="icon" title="Sửa gói" aria-label={`Sửa gói ${coursePlanLabel(plan.name)}`}
-                onClick={() => setEditing(plan)}><Pencil size={15} /></Button>
+          <article key={plan.id} className={`sb-plan-card sb-plan-card--${plan.name.toLowerCase()}`}>
+            <header className="sb-plan-head">
+              <span className="sb-plan">
+                <span className="sb-plan-icon">{PLAN_ICONS[plan.name]}</span>
+                <span>{coursePlanLabel(plan.name)}</span>
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                title="Sửa gói"
+                aria-label={`Sửa gói ${coursePlanLabel(plan.name)}`}
+                onClick={() => setEditing(plan)}
+              >
+                <Pencil size={15} />
+              </Button>
             </header>
-            <strong className="sb-price">{formatPlanPrice(plan)}</strong>
+
+            <div className="sb-price-row">
+              <strong className="sb-price">{formatPlanPrice(plan)}</strong>
+            </div>
+
             <dl className="sb-limits">
-              <div><dt>Lượt AI / ngày</dt><dd>{plan.name === 'BASIC' ? (plan.aiPromptLimit ?? 'Mặc định') : '∞'}</dd></div>
-              <div><dt>Kịch bản tự tạo</dt><dd>{plan.customScenarioLimit ?? 'Mặc định'}</dd></div>
-              <div><dt>Lượt nói / phiên</dt><dd>{plan.customSessionTurnLimit ?? 'Mặc định'}</dd></div>
+              <div>
+                <dt>Lượt AI / ngày</dt>
+                <dd>{plan.name === 'BASIC' ? (plan.aiPromptLimit ?? 'Mặc định') : 'Không giới hạn'}</dd>
+              </div>
+              <div>
+                <dt>Kịch bản tự tạo</dt>
+                <dd>{plan.customScenarioLimit ?? 'Mặc định'}</dd>
+              </div>
+              <div>
+                <dt>Lượt nói / phiên</dt>
+                <dd>{plan.customSessionTurnLimit ?? 'Mặc định'}</dd>
+              </div>
             </dl>
+
             {plan.description && (
               <ul className="sb-features">
                 {descriptionPoints(plan.description).map(point => (
@@ -562,6 +665,7 @@ function PlanList({ plans, onSaved }: { plans: SubscriptionPlan[]; onSaved: () =
                 ))}
               </ul>
             )}
+
             <footer className="sb-store">
               <span>Google Play</span>
               {plan.googleProductId ? <code>{plan.googleProductId}</code> : <em>Không bán</em>}
@@ -570,26 +674,32 @@ function PlanList({ plans, onSaved }: { plans: SubscriptionPlan[]; onSaved: () =
         ))}
       </div>
       {editing && (
-        <PlanEditModal plan={editing} onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); toast.success('Đã lưu gói cước.'); onSaved() }} />
+        <PlanEditModal
+          plan={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); toast.success('Đã lưu gói cước.'); onSaved() }}
+        />
       )}
     </>
   )
 }
 
-/** The description as separate points: one per sentence. */
 function descriptionPoints(description: string): string[] {
   return description.split(/(?<=[.!?])\s+/).map(point => point.trim().replace(/[.]$/, '')).filter(Boolean)
 }
 
-/** Numbers and "không giới hạn" stand out in a point. */
 function highlight(point: string): ReactNode[] {
   return point.split(/(\d+(?:[.,]\d+)?(?:\s?(?:lượt|ngày|kịch bản|lần))?|không giới hạn|miễn phí)/gi)
     .map((part, index) => index % 2 === 1 ? <strong key={index}>{part}</strong> : part)
 }
 
-/** Edits a plan's price, duration, limits, description and Google Play product; the tier stays. */
-function PlanEditModal({ plan, onClose, onSaved }: { plan: SubscriptionPlan; onClose: () => void; onSaved: () => void }) {
+interface PlanEditModalProps {
+  plan: SubscriptionPlan
+  onClose: () => void
+  onSaved: () => void
+}
+
+function PlanEditModal({ plan, onClose, onSaved }: PlanEditModalProps) {
   const [price, setPrice] = useState(String(plan.price ?? 0))
   const [durationDays, setDurationDays] = useState(String(plan.durationDays))
   const [aiPromptLimit, setAiPromptLimit] = useState(plan.aiPromptLimit != null ? String(plan.aiPromptLimit) : '')
@@ -606,10 +716,10 @@ function PlanEditModal({ plan, onClose, onSaved }: { plan: SubscriptionPlan; onC
     event.preventDefault()
     const numbers = { price: Number(price), durationDays: Number(durationDays) }
     if (!Number.isFinite(numbers.price) || numbers.price < 0) { setError('Giá phải là số không âm.'); return }
-    if (!Number.isInteger(numbers.durationDays) || numbers.durationDays < 1) { setError('Thời hạn phải là số ngày từ 1 trở lên.'); return }
+    if (!Number.isInteger(numbers.durationDays) || numbers.durationDays < 1) { setError('Thời hạn phải từ 1 ngày trở lên.'); return }
     const limits = [optionalInt(aiPromptLimit), optionalInt(scenarioLimit), optionalInt(turnLimit)]
     if (limits.some(value => value !== null && (!Number.isInteger(value) || value < 1))) {
-      setError('Các giới hạn phải là số nguyên từ 1 trở lên, hoặc để trống.')
+      setError('Giới hạn phải là số nguyên từ 1 trở lên.')
       return
     }
     setSaving(true)
@@ -653,27 +763,25 @@ function PlanEditModal({ plan, onClose, onSaved }: { plan: SubscriptionPlan; onC
             </div>
             {plan.name === 'BASIC' && (
               <div className="cf-field cf-span-2">
-                <label htmlFor="sb-ai">Lượt AI mỗi ngày</label>
+                <label htmlFor="sb-ai">Lượt AI / ngày</label>
                 <input id="sb-ai" className="cf-input" type="number" min={1} value={aiPromptLimit} disabled={saving}
-                  placeholder="Để trống: mặc định" onChange={event => setAiPromptLimit(event.target.value)} />
-                <span className="cf-hint">Gói trả phí không giới hạn lượt AI.</span>
+                  placeholder="Mặc định" onChange={event => setAiPromptLimit(event.target.value)} />
               </div>
             )}
             <div className="cf-field">
-              <label htmlFor="sb-scenarios">Kịch bản nói tự tạo</label>
+              <label htmlFor="sb-scenarios">Kịch bản tự tạo</label>
               <input id="sb-scenarios" className="cf-input" type="number" min={1} value={scenarioLimit} disabled={saving}
                 placeholder="Mặc định" onChange={event => setScenarioLimit(event.target.value)} />
             </div>
             <div className="cf-field">
-              <label htmlFor="sb-turns">Lượt nói mỗi phiên tự tạo</label>
+              <label htmlFor="sb-turns">Lượt nói / phiên</label>
               <input id="sb-turns" className="cf-input" type="number" min={1} value={turnLimit} disabled={saving}
                 placeholder="Mặc định" onChange={event => setTurnLimit(event.target.value)} />
             </div>
             <div className="cf-field cf-span-2">
-              <label htmlFor="sb-google">Mã sản phẩm Google Play</label>
+              <label htmlFor="sb-google">Google Play Product ID</label>
               <input id="sb-google" className="cf-input" value={googleProductId} maxLength={100} disabled={saving}
-                placeholder="Để trống nếu không bán trên Google Play" onChange={event => setGoogleProductId(event.target.value)} />
-              <span className="cf-hint">Phải trùng với product id đã tạo trên Play Console.</span>
+                placeholder="Để trống nếu không bán" onChange={event => setGoogleProductId(event.target.value)} />
             </div>
             <div className="cf-field cf-span-2">
               <label htmlFor="sb-description">Mô tả</label>

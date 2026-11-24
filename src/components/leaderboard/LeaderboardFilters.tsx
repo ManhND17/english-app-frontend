@@ -1,39 +1,73 @@
+import DateRangePresetControl, { type DateRangePresetOption } from '../common/DateRangePresetControl'
 import type { LeaderboardMetric, LeaderboardPeriod } from '../../types'
-import { METRIC_LABELS, PERIOD_LABELS } from './leaderboardLabels'
+import { type DateRange, todayKey } from '../../utils/dateRange'
+import { localPeriodBounds, METRIC_LABELS, PERIOD_LABELS } from './leaderboardLabels'
 
-interface Props {
+export interface LeaderboardFiltersProps {
   metric: LeaderboardMetric
   period: LeaderboardPeriod
+  customRange: DateRange | null
+  periodStart?: string
+  periodEnd?: string
   disabled?: boolean
   onMetricChange: (metric: LeaderboardMetric) => void
   onPeriodChange: (period: LeaderboardPeriod) => void
+  onCustomRangeChange: (range: DateRange | null) => void
 }
 
-export default function LeaderboardFilters({ metric, period, disabled = false, onMetricChange, onPeriodChange }: Props) {
+const PERIOD_OPTIONS: DateRangePresetOption<LeaderboardPeriod>[] = (
+  Object.keys(PERIOD_LABELS) as LeaderboardPeriod[]
+).map(key => ({ value: key, label: PERIOD_LABELS[key] }))
+
+export default function LeaderboardFilters({
+  metric,
+  period,
+  customRange,
+  periodStart,
+  periodEnd,
+  disabled = false,
+  onMetricChange,
+  onPeriodChange,
+  onCustomRangeChange,
+}: LeaderboardFiltersProps) {
+  const today = todayKey()
+  const fallback = localPeriodBounds(period)
+  const activeRange: DateRange = customRange ?? {
+    from: periodStart ?? fallback.start,
+    to: periodEnd ?? fallback.end,
+  }
+
   return (
-    <>
-      <select
-        className="tm-select"
-        aria-label="Tiêu chí xếp hạng"
-        value={metric}
-        disabled={disabled}
-        onChange={event => onMetricChange(event.target.value as LeaderboardMetric)}
-      >
+    <div className="lb-filters">
+      <div className="lb-segmented" role="group" aria-label="Tiêu chí xếp hạng">
         {(Object.keys(METRIC_LABELS) as LeaderboardMetric[]).map(key => (
-          <option key={key} value={key}>{METRIC_LABELS[key]}</option>
+          <button
+            key={key}
+            type="button"
+            disabled={disabled}
+            aria-pressed={metric === key}
+            className={`lb-segmented-btn${metric === key ? ' active' : ''}`}
+            onClick={() => onMetricChange(key)}
+          >
+            {METRIC_LABELS[key]}
+          </button>
         ))}
-      </select>
-      <select
-        className="tm-select"
-        aria-label="Kỳ xếp hạng"
-        value={period}
+      </div>
+
+      <DateRangePresetControl<LeaderboardPeriod>
+        presets={PERIOD_OPTIONS}
+        preset={customRange ? 'CUSTOM' : period}
+        range={activeRange}
+        max={today}
         disabled={disabled}
-        onChange={event => onPeriodChange(event.target.value as LeaderboardPeriod)}
-      >
-        {(Object.keys(PERIOD_LABELS) as LeaderboardPeriod[]).map(key => (
-          <option key={key} value={key}>{PERIOD_LABELS[key]}</option>
-        ))}
-      </select>
-    </>
+        selectAriaLabel="Kỳ xếp hạng"
+        pickerAriaLabel="Chọn ngày bắt đầu và ngày kết thúc"
+        onPresetChange={next => {
+          onCustomRangeChange(null)
+          onPeriodChange(next)
+        }}
+        onCustomRangeChange={range => onCustomRangeChange(range)}
+      />
+    </div>
   )
 }

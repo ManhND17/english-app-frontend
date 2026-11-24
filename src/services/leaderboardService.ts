@@ -8,6 +8,7 @@ import type {
   LeaderboardMetric,
   LeaderboardPeriod,
 } from '../types'
+import type { DateRange } from '../utils/dateRange'
 
 const query = (params: Record<string, string | number | undefined>) => {
   const search = new URLSearchParams()
@@ -20,14 +21,25 @@ const query = (params: Record<string, string | number | undefined>) => {
 
 export const leaderboardService = {
   /** Read-only view for teachers; the backend caps limit at 100. */
-  getGlobal: (metric: LeaderboardMetric, period: LeaderboardPeriod, limit = 100) =>
-    api<GlobalLeaderboardResponse>(`/leaderboards/global${query({ metric, period, limit, around: 0 })}`),
+  getGlobal: (metric: LeaderboardMetric, period: LeaderboardPeriod, limit = 100, range?: DateRange | null) =>
+    api<GlobalLeaderboardResponse>(
+      `/leaderboards/global${query({ metric, period, from: range?.from, to: range?.to, limit, around: 0 })}`,
+    ),
 
-  adminPage: (metric: LeaderboardMetric, period: LeaderboardPeriod, search: string, page: number, size: number) =>
-    api<AdminLeaderboardPage>(`/admin/leaderboards/global${query({ metric, period, q: search.trim(), page, size })}`),
+  adminPage: (
+    metric: LeaderboardMetric,
+    period: LeaderboardPeriod,
+    search: string,
+    page: number,
+    size: number,
+    range?: DateRange | null,
+  ) =>
+    api<AdminLeaderboardPage>(
+      `/admin/leaderboards/global${query({ metric, period, from: range?.from, to: range?.to, q: search.trim(), page, size })}`,
+    ),
 
-  exportCsv: (metric: LeaderboardMetric, period: LeaderboardPeriod) =>
-    apiBlob(`/admin/leaderboards/global/export${query({ metric, period })}`),
+  exportCsv: (metric: LeaderboardMetric, period: LeaderboardPeriod, range?: DateRange | null) =>
+    apiBlob(`/admin/leaderboards/global/export${query({ metric, period, from: range?.from, to: range?.to })}`),
 
   exclusions: () => api<LeaderboardExclusion[]>('/admin/leaderboards/exclusions'),
 

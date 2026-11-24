@@ -2,7 +2,7 @@ import type { SubscriptionMonth } from '../../types'
 import { money } from '../dashboard/PeriodWidgets'
 import { formatNumber } from '../../utils/format'
 
-interface Props {
+interface PaidMovementChartProps {
   months: SubscriptionMonth[]
 }
 
@@ -11,8 +11,7 @@ const label = (month: string) => {
   return `${Number(value)}/${year.slice(2)}`
 }
 
-/** Paying learners joining (new, coming back) above the line and leaving below it, month by month. */
-export default function PaidMovementChart({ months }: Props) {
+export default function PaidMovementChart({ months }: PaidMovementChartProps) {
   const scale = Math.max(1, ...months.map(m => Math.max(m.newLearners + m.returningLearners, m.lostLearners)))
   const height = (value: number) => `${Math.round((value / scale) * 100)}%`
   const totals = months.reduce((sum, m) => ({
@@ -28,7 +27,6 @@ export default function PaidMovementChart({ months }: Props) {
         <li><i className="si-swatch si-swatch--new" />Mới</li>
         <li><i className="si-swatch si-swatch--back" />Quay lại</li>
         <li><i className="si-swatch si-swatch--lost" />Rời đi</li>
-        <li><b>123</b>Đang trả phí cuối tháng</li>
       </ul>
       <div className="si-movement-chart" role="img"
         aria-label={`Biến động học viên trả phí 12 tháng: ${months.map(m => `${label(m.month)} +${m.newLearners + m.returningLearners} −${m.lostLearners}`).join(', ')}`}>
@@ -36,9 +34,9 @@ export default function PaidMovementChart({ months }: Props) {
           <div key={m.month} className="si-month" title={[
             `Tháng ${label(m.month)}`,
             `Mới: ${m.newLearners} · Quay lại: ${m.returningLearners} · Rời đi: ${m.lostLearners}`,
-            `Gia hạn: ${m.renewals} · Nâng gói: ${m.upgrades} · Hạ gói: ${m.downgrades} · Hoàn tiền: ${m.refunds}`,
+            `Gia hạn: ${m.renewals} · Nâng: ${m.upgrades} · Hạ: ${m.downgrades} · Hoàn: ${m.refunds}`,
             `Doanh thu gộp: ${money(m.grossRevenue)}`,
-            `Đang trả phí cuối tháng: ${m.activeAtEnd}`,
+            `Cuối tháng: ${m.activeAtEnd} học viên`,
           ].join('\n')}>
             <b className="si-month-active">{formatNumber(m.activeAtEnd)}</b>
             <span className="si-month-up">
@@ -54,10 +52,12 @@ export default function PaidMovementChart({ months }: Props) {
           </div>
         ))}
       </div>
-      <p className="ov-footnote">
-        12 tháng: <b>{formatNumber(totals.renewals)}</b> lượt gia hạn · <b>{formatNumber(totals.upgrades)}</b> nâng gói ·{' '}
-        <b>{formatNumber(totals.downgrades)}</b> hạ gói · <b>{formatNumber(totals.refunds)}</b> hoàn tiền
-      </p>
+      <div className="si-movement-summary">
+        <span>Gia hạn <b>{formatNumber(totals.renewals)}</b></span>
+        <span>Nâng gói <b>{formatNumber(totals.upgrades)}</b></span>
+        <span>Hạ gói <b>{formatNumber(totals.downgrades)}</b></span>
+        <span>Hoàn tiền <b>{formatNumber(totals.refunds)}</b></span>
+      </div>
     </div>
   )
 }

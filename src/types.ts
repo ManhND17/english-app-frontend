@@ -305,9 +305,24 @@ export interface AdminDashboardStats {
   revenueByPlan: Array<{ plan: PlanName; orders: number; grossRevenue: number }>
 }
 
-export type AdminAuditTarget = 'USER' | 'SUBSCRIPTION' | 'COURSE' | 'ENROLLMENT_REQUEST'
+export type AdminAuditTarget =
+  | 'AUTH'
+  | 'USER'
+  | 'SUBSCRIPTION'
+  | 'SUBSCRIPTION_PLAN'
+  | 'COURSE'
+  | 'ENROLLMENT_REQUEST'
+  | 'VOCABULARY'
+  | 'TOPIC'
+  | 'QUESTION'
+  | 'SKILL_EXERCISE'
+  | 'IPA'
+  | 'SPEAKING_SCENARIO'
+  | 'ANNOUNCEMENT'
 
 export type AdminAuditAction =
+  | 'ADMIN_LOGIN'
+  | 'TEACHER_LOGIN'
   | 'USER_CREATED'
   | 'USER_UPDATED'
   | 'USER_ACTIVATED'
@@ -316,6 +331,9 @@ export type AdminAuditAction =
   | 'USER_DELETED'
   | 'SUBSCRIPTION_GRANTED'
   | 'SUBSCRIPTION_CANCELLED'
+  | 'PLAN_CREATED'
+  | 'PLAN_UPDATED'
+  | 'PLAN_DELETED'
   | 'COURSE_CREATED'
   | 'COURSE_UPDATED'
   | 'COURSE_STATUS_CHANGED'
@@ -324,6 +342,35 @@ export type AdminAuditAction =
   | 'COURSE_DELETED'
   | 'ENROLLMENT_APPROVED'
   | 'ENROLLMENT_REJECTED'
+  | 'VOCABULARY_CREATED'
+  | 'VOCABULARY_UPDATED'
+  | 'VOCABULARY_DELETED'
+  | 'TOPIC_CREATED'
+  | 'TOPIC_UPDATED'
+  | 'TOPIC_DELETED'
+  | 'QUESTION_CREATED'
+  | 'QUESTION_UPDATED'
+  | 'QUESTION_STATUS_CHANGED'
+  | 'QUESTION_DELETED'
+  | 'SKILL_EXERCISE_CREATED'
+  | 'SKILL_EXERCISE_UPDATED'
+  | 'SKILL_EXERCISE_PUBLISHED'
+  | 'SKILL_EXERCISE_ARCHIVED'
+  | 'SKILL_EXERCISE_DELETED'
+  | 'IPA_PHONEME_UPDATED'
+  | 'IPA_EXAMPLE_CREATED'
+  | 'IPA_EXAMPLE_UPDATED'
+  | 'IPA_EXAMPLE_DELETED'
+  | 'IPA_MINIMAL_PAIR_CREATED'
+  | 'IPA_MINIMAL_PAIR_UPDATED'
+  | 'IPA_MINIMAL_PAIR_DELETED'
+  | 'IPA_RULE_CREATED'
+  | 'IPA_RULE_UPDATED'
+  | 'IPA_RULE_DELETED'
+  | 'SPEAKING_SCENARIO_CREATED'
+  | 'SPEAKING_SCENARIO_UPDATED'
+  | 'SPEAKING_SCENARIO_DELETED'
+  | 'ANNOUNCEMENT_SENT'
 
 /** actorId null: the system or an account deleted since. A user target's label is its current name (null once deleted). */
 export interface AdminAuditLog {
@@ -2194,3 +2241,120 @@ export interface ChatConversationEventData {
   conversationId: number
 }
 
+
+// ── Adaptive v2: model evaluation (admin) ─────────────────────────
+export type EvaluationStatus = 'OK' | 'NOT_ENOUGH_DATA'
+
+/** Lower log-loss and RMSE are better; higher AUC and accuracy are better. Null when the test part is empty. */
+export interface PredictionMetrics {
+  answers: number
+  logLoss: number | null
+  rmse: number | null
+  auc: number | null
+  accuracy: number | null
+}
+
+export interface EloParams {
+  studentAlpha: number
+  studentBeta: number
+  itemAlpha: number
+  itemBeta: number
+}
+
+export interface KalmanErrors {
+  scores: number
+  mae: number | null
+  rmse: number | null
+}
+
+export interface ModelEvaluation {
+  from: string
+  to: string
+  generatedAt: string
+  elo: {
+    status: EvaluationStatus
+    answers: number
+    testAnswers: number
+    learners: number
+    items: number
+    current: EloParams
+    currentMetrics: PredictionMetrics
+    itemMeanBaseline: PredictionMetrics
+    studentMeanBaseline: PredictionMetrics
+    beatsBaselines: boolean
+    best: EloParams
+    bestMetrics: PredictionMetrics
+    grid: Array<{ studentAlpha: number; studentBeta: number; logLoss: number | null; auc: number | null }>
+  }
+  kalman: Array<{
+    skill: 'PRONUNCIATION' | 'SPEAKING' | string
+    status: EvaluationStatus
+    scores: number
+    testScores: number
+    learners: number
+    processNoisePerDay: number
+    measurementNoise: number
+    estimatedMeasurementNoise: number | null
+    current: KalmanErrors
+    movingAverageBaseline: KalmanErrors
+    lastScoreBaseline: KalmanErrors
+    beatsMovingAverage: boolean
+    bestProcessNoisePerDay: number
+    best: KalmanErrors
+    grid: Array<{ processNoisePerDay: number; rmse: number | null }>
+  }>
+}
+
+export type CalibrationStatus = 'OK' | 'TOO_LOW' | 'TOO_HIGH' | 'NOT_ENOUGH_DATA'
+
+export interface ReviewCalibration {
+  from: string
+  to: string
+  slowFactor: number
+  fastFactor: number
+  minReviews: number
+  ratings: Array<{
+    rating: 'AGAIN' | 'HARD' | 'GOOD' | 'EASY'
+    reviews: number
+    recalledNextPct: number | null
+    predictedRecallPct: number | null
+    averageGapDays: number | null
+    targetLowPct: number | null
+    targetHighPct: number | null
+    status: CalibrationStatus
+    suggestion: string | null
+  }>
+  fsrsCalibration: Array<{ fromPct: number; toPct: number; reviews: number; predictedPct: number | null; rememberedPct: number | null }>
+}
+
+export interface RecommendationOutcome {
+  type: string | null
+  shown: number
+  startedPct: number | null
+  completedPct: number | null
+  averageReward: number | null
+  averageMasteryGain: number | null
+}
+
+export interface RecommendationMetrics {
+  from: string
+  to: string
+  algorithmVersion: string
+  targetCorrect: number
+  overall: RecommendationOutcome
+  byType: RecommendationOutcome[]
+  fitCurve: Array<{ fromPct: number; toPct: number; shown: number; completedPct: number | null; averageMasteryGain: number | null }>
+}
+
+export interface AhpResult {
+  criteria: string[]
+  judges: number
+  weights: Record<string, number>
+  lambdaMax: number
+  consistencyIndex: number
+  consistencyRatio: number
+  consistent: boolean
+  judgeConsistencyRatios: number[]
+  priorityWeights: Record<string, number>
+  configuration: Record<string, string>
+}

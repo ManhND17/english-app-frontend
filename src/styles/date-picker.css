@@ -100,3 +100,203 @@
 @media (prefers-reduced-motion: reduce) {
   .date-picker-popover { animation: none; }
 }
+
+/* Custom range calendar (components/common/DateRangePicker.tsx) */
+.date-range-picker {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.date-range-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.date-range-trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--brand) 50%, var(--border));
+}
+
+.date-range-trigger:focus-visible,
+.date-range-picker--open .date-range-trigger {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(224, 62, 0, .12);
+  outline: none;
+}
+
+.date-range-picker--invalid .date-range-trigger {
+  border-color: var(--danger);
+}
+
+.date-range-text {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.date-range-placeholder {
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.date-range-arrow {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+/* Shared preset dropdown + inline date range picker (DateRangePresetControl) */
+.drp-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.drp-select {
+  min-width: 148px;
+}
+
+.drp-picker .date-range-trigger {
+  height: var(--control-height);
+  border-radius: var(--control-radius);
+  padding: 0 12px;
+}
+
+@media (max-width: 560px) {
+  .drp-control {
+    width: 100%;
+  }
+
+  .drp-select,
+  .drp-picker,
+  .drp-picker .date-range-trigger {
+    flex: 1 1 150px;
+    width: 100%;
+  }
+}
+
+.date-range-popover {
+  width: 312px;
+}
+
+.date-range-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.date-range-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease;
+}
+
+.date-range-step span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.date-range-step strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-range-step.is-active {
+  border-color: var(--brand);
+  background: var(--brand-50);
+}
+
+.date-range-step.is-active span {
+  color: var(--brand-600);
+}
+
+.date-range-step-sep {
+  color: var(--muted);
+}
+
+.date-range-ym {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+}
+
+.date-range-ym select {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.date-range-ym select:focus {
+  border-color: var(--brand);
+  outline: none;
+}
+
+.date-range-grid {
+  gap: 2px 0;
+}
+
+.date-picker-day--in-range {
+  border-radius: 0;
+  background: var(--brand-50);
+  color: var(--brand-600);
+  font-weight: 600;
+}
+
+.date-picker-day--in-range:hover:not(:disabled) {
+  background: #ffedd5;
+}
+
+.date-picker-day--range-start,
+.date-picker-day--range-start:hover:not(:disabled) {
+  border-radius: 9px 0 0 9px;
+  color: #fff;
+  background: var(--brand);
+  font-weight: 700;
+}
+
+.date-picker-day--range-end,
+.date-picker-day--range-end:hover:not(:disabled) {
+  border-radius: 0 9px 9px 0;
+  color: #fff;
+  background: var(--brand);
+  font-weight: 700;
+}
+
+.date-picker-day--range-start.date-picker-day--today::after,
+.date-picker-day--range-end.date-picker-day--today::after {
+  background: #fff;
+}
