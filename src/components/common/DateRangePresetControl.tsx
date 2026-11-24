@@ -21,10 +21,14 @@ export interface DateRangePresetControlProps<T extends string = string> {
   max?: string
   disabled?: boolean
   clearable?: boolean
+  /** Hides the inline calendar trigger (e.g. when "Tất cả" is selected). */
+  hidePicker?: boolean
   selectAriaLabel?: string
   pickerAriaLabel?: string
   className?: string
   onPresetChange: (preset: T) => void
+  /** Optional handler when user picks "Tùy chọn ngày…" without pre-filling a range yet. */
+  onCustomSelect?: () => void
   onCustomRangeChange: (range: DateRange) => void
   onClear?: () => void
 }
@@ -44,10 +48,12 @@ export default function DateRangePresetControl<T extends string = string>({
   max,
   disabled = false,
   clearable = false,
+  hidePicker = false,
   selectAriaLabel = 'Chọn khoảng thời gian',
   pickerAriaLabel = 'Chọn ngày bắt đầu và ngày kết thúc',
   className = '',
   onPresetChange,
+  onCustomSelect,
   onCustomRangeChange,
   onClear,
 }: DateRangePresetControlProps<T>) {
@@ -57,6 +63,11 @@ export default function DateRangePresetControl<T extends string = string>({
 
   const handleSelectChange = (next: string) => {
     if (next === 'CUSTOM') {
+      if (onCustomSelect) {
+        onCustomSelect()
+        setOpenKey(value => value + 1)
+        return
+      }
       const base = range ?? customSeedRange ?? { from: maxLimit, to: maxLimit }
       const clampedTo = maxLimit && base.to > maxLimit ? maxLimit : base.to
       const clampedFrom = base.from > clampedTo ? clampedTo : base.from
@@ -64,6 +75,7 @@ export default function DateRangePresetControl<T extends string = string>({
       setOpenKey(value => value + 1)
       return
     }
+    setOpenKey(0)
     onPresetChange(next as T)
   }
 
@@ -82,20 +94,22 @@ export default function DateRangePresetControl<T extends string = string>({
         <option value="CUSTOM">{customLabel}</option>
       </select>
 
-      <DateRangePicker
-        key={openKey}
-        value={range}
-        min={min}
-        max={max}
-        disabled={disabled}
-        clearable={clearable}
-        placeholder={placeholder}
-        autoOpen={openKey > 0}
-        className="drp-picker"
-        aria-label={pickerAriaLabel}
-        onChange={onCustomRangeChange}
-        onClear={onClear}
-      />
+      {!hidePicker && (
+        <DateRangePicker
+          key={openKey}
+          value={range}
+          min={min}
+          max={max}
+          disabled={disabled}
+          clearable={clearable}
+          placeholder={placeholder}
+          autoOpen={openKey > 0}
+          className="drp-picker"
+          aria-label={pickerAriaLabel}
+          onChange={onCustomRangeChange}
+          onClear={onClear}
+        />
+      )}
     </div>
   )
 }

@@ -1,0 +1,212 @@
+/* ==========================================================================
+   Cross-Page UI Unification Layer
+   Standardizes layout spacing, cards, borders, shadows, tabs, inputs & icons
+   across all screens using tokens.css.
+   ========================================================================== */
+
+/* ── 1. Page vertical rhythm ─────────────────────────── */
+.sm-page,
+.ov-page,
+.si-page,
+.pq-page,
+.lb-page,
+.ao-page {
+  gap: var(--page-gap);
+}
+
+/* ── 2. Cards, panels & KPI surfaces ─────────────────── */
+.sm-card,
+.cm-card,
+.ov-panel,
+.kpi-card:not(.kpi-card--vivid),
+.si-kpi,
+.pq-kpi,
+.pq-matrix-card,
+.sb-plan-card,
+.panel,
+.stat-card {
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.sm-list-card {
+  overflow: hidden;
+}
+
+/* ── 3. Segmented navigation tabs across all screens ─── */
+.sm-subnav-tabs,
+.sb-tabs,
+.pq-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.sm-subnav-tab,
+.sb-tab,
+.pq-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+.sm-subnav-tab svg,
+.sb-tab svg,
+.pq-tab svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.sm-subnav-tab:hover,
+.sb-tab:hover,
+.pq-tab:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.sm-subnav-tab.active,
+.sb-tab.is-active,
+.pq-tab.is-active {
+  background: var(--brand-50);
+  color: var(--brand-600);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.sm-subnav-badge,
+.sb-tab-badge,
+.pq-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.sm-subnav-tab.active .sm-subnav-badge,
+.sb-tab.is-active .sb-tab-badge,
+.pq-tab.is-active .pq-tab-badge {
+  background: var(--surface);
+  color: var(--brand-600);
+}
+
+/* ── 4. Search boxes & toolbar inputs ────────────────── */
+.cm-search-wrap input,
+.sm-search-wrap input {
+  height: var(--control-height);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13.5px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+.cm-search-wrap input:hover,
+.sm-search-wrap input:hover,
+.sb-search:hover,
+.pq-search:hover {
+  border-color: var(--border-hover);
+}
+
+.cm-search-wrap input:focus,
+.sm-search-wrap input:focus {
+  border-color: var(--brand);
+  box-shadow: var(--focus-ring);
+}
+
+.cm-search-wrap svg,
+.sm-search-wrap svg,
+.sb-search svg,
+.pq-search svg {
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.sb-search,
+.pq-search {
+  height: var(--control-height);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.sb-search:focus-within,
+.pq-search:focus-within {
+  border-color: var(--brand);
+  box-shadow: var(--focus-ring);
+}
+
+/* ── 5. Toolbars & tables ────────────────────────────── */
+.sm-list-toolbar {
+  border-bottom-color: var(--border);
+}
+
+.sm-table th,
+.cm-table th {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .03em;
+}
+
+.sm-table td,
+.cm-table td {
+  border-bottom-color: var(--border);
+}
+
+.sm-table tbody tr:hover,
+.cm-table tbody tr:hover {
+  background: var(--surface-subtle);
+}
+
+/* ── 6. Modals & icon action buttons ─────────────────── */
+.cc-modal,
+.cf-modal {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--modal-shadow);
+}
+
+.pq-btn-icon svg,
+.cc-modal-close svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}

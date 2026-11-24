@@ -1,7 +1,6 @@
 import React from 'react'
-import { CheckCircle2, FileSpreadsheet, Layers, XCircle } from 'lucide-react'
-import KpiCard from '../common/KpiCard'
 import type { QuestionBankStats } from '../../types'
+import { formatNumber } from '../../utils/format'
 
 interface PlacementQuestionStatsProps {
   stats: QuestionBankStats | null
@@ -10,36 +9,30 @@ interface PlacementQuestionStatsProps {
 
 export const PlacementQuestionStats: React.FC<PlacementQuestionStatsProps> = ({ stats, loading = false }) => {
   const total = stats ? stats.totalActive + stats.totalInactive : 0
-  const activePercentage = total > 0 && stats ? Math.round((stats.totalActive / total) * 100) : 0
-  const skillsCovered = stats && stats.bySkill ? Object.keys(stats.bySkill).length : 5
+  const activePct = total > 0 && stats ? Math.round((stats.totalActive / total) * 100) : null
+  const skillsCovered = stats?.bySkill ? Object.keys(stats.bySkill).length : 0
 
   return (
-    <div className="sm-kpi-grid">
-      <KpiCard
-        icon={<FileSpreadsheet size={18} />}
-        label="Tổng câu hỏi trong đề"
-        value={stats && !loading ? String(total) : '—'}
-        sub={stats ? `${stats.totalActive} kích hoạt • ${stats.totalInactive} tạm tắt` : 'Đang tải dữ liệu...'}
-      />
-      <KpiCard
-        icon={<CheckCircle2 size={18} />}
-        label="Đang kích hoạt (Active)"
-        value={stats && !loading ? String(stats.totalActive) : '—'}
-        progress={activePercentage}
-        sub={stats && total > 0 ? `${activePercentage}% tổng số câu hỏi` : 'Đưa vào bài thi phân loại'}
-      />
-      <KpiCard
-        icon={<XCircle size={18} />}
-        label="Tạm vô hiệu hóa"
-        value={stats && !loading ? String(stats.totalInactive) : '—'}
-        sub="Đã rút khỏi vòng quay làm bài"
-      />
-      <KpiCard
-        icon={<Layers size={18} />}
-        label="Độ phủ 5 Kỹ năng"
-        value={stats && !loading ? `${skillsCovered}/5` : '5/5'}
-        sub="Từ vựng, Ngữ pháp, Đọc, Nghe, Phát âm"
-      />
+    <div className="pq-kpis">
+      <div className="pq-kpi">
+        <span className="pq-kpi-label">Tổng câu hỏi</span>
+        <strong className="pq-kpi-value">{stats && !loading ? formatNumber(total) : '—'}</strong>
+      </div>
+      <div className="pq-kpi">
+        <div className="pq-kpi-head">
+          <span className="pq-kpi-label">Đang kích hoạt</span>
+          {activePct !== null && !loading && <span className="pq-kpi-pill pq-kpi-pill--ok">{activePct}%</span>}
+        </div>
+        <strong className="pq-kpi-value">{stats && !loading ? formatNumber(stats.totalActive) : '—'}</strong>
+      </div>
+      <div className="pq-kpi">
+        <span className="pq-kpi-label">Tạm tắt</span>
+        <strong className="pq-kpi-value">{stats && !loading ? formatNumber(stats.totalInactive) : '—'}</strong>
+      </div>
+      <div className="pq-kpi">
+        <span className="pq-kpi-label">Kỹ năng phủ</span>
+        <strong className="pq-kpi-value">{stats && !loading ? `${skillsCovered}/5` : '—'}</strong>
+      </div>
     </div>
   )
 }

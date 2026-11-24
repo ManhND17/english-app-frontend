@@ -1,16 +1,5 @@
 import React from 'react'
-import {
-  BookOpen,
-  ChevronDown,
-  ChevronUp,
-  FileText,
-  Grid,
-  Headphones,
-  LucideIcon,
-  Mic,
-  SpellCheck,
-  X,
-} from 'lucide-react'
+import { BookOpen, FileText, Headphones, type LucideIcon, Mic, SpellCheck, X } from 'lucide-react'
 import type { CefrLevel, QuestionBankStats, QuestionSkill } from '../../types'
 
 interface CefrSkillMatrixProps {
@@ -38,25 +27,27 @@ export const CefrSkillMatrix: React.FC<CefrSkillMatrixProps> = ({
   onSelectCell,
   onClearFilter,
 }) => {
-  const [isCollapsed, setIsCollapsed] = React.useState(false)
-
-  // Map breakdown by `${level}_${skill}`
   const cellMap = React.useMemo(() => {
     const map = new Map<string, { active: number; inactive: number; total: number }>()
-    if (stats?.breakdown) {
-      stats.breakdown.forEach((item) => {
-        const key = `${item.cefrLevel}_${item.skill}`
-        map.set(key, {
-          active: item.activeCount || 0,
-          inactive: item.inactiveCount || 0,
-          total: (item.activeCount || 0) + (item.inactiveCount || 0),
-        })
+    stats?.breakdown?.forEach((item) => {
+      const key = `${item.cefrLevel}_${item.skill}`
+      map.set(key, {
+        active: item.activeCount || 0,
+        inactive: item.inactiveCount || 0,
+        total: (item.activeCount || 0) + (item.inactiveCount || 0),
       })
-    }
+    })
     return map
   }, [stats])
 
-  // Calculate totals by level (columns)
+  const maxActive = React.useMemo(() => {
+    let max = 1
+    cellMap.forEach((cell) => {
+      if (cell.active > max) max = cell.active
+    })
+    return max
+  }, [cellMap])
+
   const levelTotals = React.useMemo(() => {
     const totals: Record<string, { active: number; total: number }> = {}
     CEFR_LEVELS.forEach((lvl) => {
@@ -74,7 +65,6 @@ export const CefrSkillMatrix: React.FC<CefrSkillMatrixProps> = ({
     return totals
   }, [cellMap])
 
-  // Calculate totals by skill (rows)
   const skillTotals = React.useMemo(() => {
     const totals: Record<string, { active: number; total: number }> = {}
     SKILLS.forEach((sk) => {
@@ -92,172 +82,113 @@ export const CefrSkillMatrix: React.FC<CefrSkillMatrixProps> = ({
     return totals
   }, [cellMap])
 
-  const hasActiveCellFilter = Boolean(selectedLevel && selectedSkill)
+  const hasActiveFilter = Boolean(selectedLevel || selectedSkill)
 
   return (
-    <div className="pq-matrix-card">
+    <section className="pq-matrix-card">
       <div className="pq-matrix-header">
-        <div className="pq-matrix-header-info">
-          <div className="pq-matrix-title">
-            <Grid size={18} className="pq-matrix-title-icon" />
-            <span>Ma trận Phân bố Câu hỏi</span>
-          </div>
-          <p className="pq-matrix-subtitle">
-            Bấm vào bất kỳ ô nào để lọc ngay danh sách câu hỏi theo bậc CEFR và kỹ năng tương ứng.
-          </p>
-        </div>
-
-        <div className="pq-matrix-header-actions">
-          {hasActiveCellFilter && (
-            <button
-              type="button"
-              className="pq-matrix-clear-btn"
-              onClick={onClearFilter}
-              title="Xóa bộ lọc ô ma trận"
-            >
+        <h2 className="pq-matrix-title">Phân bố theo CEFR &amp; Kỹ năng</h2>
+        <div className="pq-matrix-header-right">
+          <span className="pq-matrix-note">Đang bật / Tổng</span>
+          {hasActiveFilter && (
+            <button type="button" className="pq-clear-pill" onClick={onClearFilter}>
               <X size={13} />
-              <span>Bỏ lọc: Bậc {selectedLevel} • {SKILLS.find((s) => s.key === selectedSkill)?.label || selectedSkill}</span>
+              <span>
+                Bỏ lọc{selectedLevel ? ` · ${selectedLevel}` : ''}
+                {selectedSkill ? ` · ${SKILLS.find((s) => s.key === selectedSkill)?.label ?? selectedSkill}` : ''}
+              </span>
             </button>
           )}
-
-          <button
-            type="button"
-            className="pq-matrix-toggle-btn"
-            onClick={() => setIsCollapsed((prev) => !prev)}
-            aria-label="Thu gọn/Mở rộng ma trận"
-          >
-            {isCollapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
-            <span>{isCollapsed ? 'Mở rộng' : 'Thu gọn'}</span>
-          </button>
         </div>
       </div>
 
-      {!isCollapsed && (
-        <div className="pq-matrix-body">
-          <div className="pq-matrix-table-wrap">
-            <table className="pq-matrix-table">
-              <thead>
-                <tr>
-                  <th className="pq-matrix-th-corner">Kỹ năng / CEFR</th>
+      <div className="pq-matrix-table-wrap">
+        <table className="pq-matrix-table">
+          <thead>
+            <tr>
+              <th className="pq-matrix-th-corner">Kỹ năng</th>
+              {CEFR_LEVELS.map((lvl) => (
+                <th
+                  key={lvl}
+                  className={`pq-matrix-th-col${selectedLevel === lvl ? ' pq-matrix-th-col--active' : ''}`}
+                >
+                  <span className={`pq-badge pq-badge--cefr pq-badge--${lvl.toLowerCase()}`}>{lvl}</span>
+                </th>
+              ))}
+              <th className="pq-matrix-th-total">Tổng</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SKILLS.map((sk) => {
+              const Icon = sk.icon
+              const rowTotal = skillTotals[sk.key] || { active: 0, total: 0 }
+              return (
+                <tr key={sk.key} className={selectedSkill === sk.key ? 'pq-matrix-row--active' : undefined}>
+                  <td className="pq-matrix-td-label">
+                    <div className="pq-matrix-skill-label">
+                      <Icon size={15} />
+                      <span>{sk.label}</span>
+                    </div>
+                  </td>
                   {CEFR_LEVELS.map((lvl) => {
-                    const isColSelected = selectedLevel === lvl
-                    return (
-                      <th
-                        key={lvl}
-                        className={`pq-matrix-th-col ${isColSelected ? 'pq-matrix-th-col--active' : ''}`}
-                      >
-                        <span className={`pq-badge pq-badge--cefr pq-badge--${lvl.toLowerCase()}`}>
-                          {lvl}
-                        </span>
-                      </th>
-                    )
-                  })}
-                  <th className="pq-matrix-th-total">Tổng kỹ năng</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SKILLS.map((sk) => {
-                  const Icon = sk.icon
-                  const isRowSelected = selectedSkill === sk.key
-                  const rowTotal = skillTotals[sk.key] || { active: 0, total: 0 }
+                    const cell = cellMap.get(`${lvl}_${sk.key}`) || { active: 0, inactive: 0, total: 0 }
+                    const isSelected = selectedLevel === lvl && selectedSkill === sk.key
+                    const isEmpty = cell.total === 0
+                    const intensity = Math.round((cell.active / maxActive) * 26)
 
-                  return (
-                    <tr
-                      key={sk.key}
-                      className={isRowSelected ? 'pq-matrix-row--active' : ''}
-                    >
-                      <td className="pq-matrix-td-label">
-                        <div className="pq-matrix-skill-label">
-                          <Icon size={16} />
-                          <span>{sk.label}</span>
+                    return (
+                      <td
+                        key={lvl}
+                        className={`pq-matrix-cell${isSelected ? ' pq-matrix-cell--selected' : ''}${isEmpty ? ' pq-matrix-cell--empty' : ''}`}
+                        style={!isEmpty && !isSelected ? { background: `color-mix(in srgb, var(--brand) ${intensity}%, var(--surface))` } : undefined}
+                        onClick={() => onSelectCell(lvl, sk.key)}
+                        title={`${sk.label} · ${lvl}: ${cell.active} kích hoạt${cell.inactive > 0 ? `, ${cell.inactive} tạm tắt` : ''} — Bấm để xem`}
+                      >
+                        <div className="pq-matrix-cell-content">
+                          {isEmpty ? (
+                            <span className="pq-matrix-cell-zero">0</span>
+                          ) : (
+                            <>
+                              <span className="pq-matrix-cell-active">{cell.active}</span>
+                              {cell.total > cell.active && (
+                                <span className="pq-matrix-subcount">/{cell.total}</span>
+                              )}
+                            </>
+                          )}
                         </div>
                       </td>
-
-                      {CEFR_LEVELS.map((lvl) => {
-                        const cell = cellMap.get(`${lvl}_${sk.key}`) || { active: 0, inactive: 0, total: 0 }
-                        const isCellSelected = selectedLevel === lvl && selectedSkill === sk.key
-                        const isEmpty = cell.total === 0
-
-                        return (
-                          <td
-                            key={lvl}
-                            className={`pq-matrix-cell ${
-                              isCellSelected ? 'pq-matrix-cell--selected' : ''
-                            } ${isEmpty ? 'pq-matrix-cell--empty' : ''}`}
-                            onClick={() => onSelectCell(lvl, sk.key)}
-                            title={`${sk.label} - Bậc ${lvl}: ${cell.active} active${
-                              cell.inactive > 0 ? `, ${cell.inactive} inactive` : ''
-                            }. Click để lọc`}
-                          >
-                            <div className="pq-matrix-cell-content">
-                              {isEmpty ? (
-                                <span className="pq-matrix-cell-zero">0</span>
-                              ) : (
-                                <>
-                                  <span className="pq-matrix-cell-active">{cell.active}</span>
-                                  {cell.inactive > 0 && (
-                                    <span className="pq-matrix-cell-inactive" title={`${cell.inactive} câu tạm tắt`}>
-                                      +{cell.inactive}
-                                    </span>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                          </td>
-                        )
-                      })}
-
-                      <td className="pq-matrix-td-rowtotal">
-                        <strong>{rowTotal.active}</strong>
-                        {rowTotal.total > rowTotal.active && (
-                          <span className="pq-matrix-subcount">/{rowTotal.total}</span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td className="pq-matrix-tf-label">Tổng theo bậc</td>
-                  {CEFR_LEVELS.map((lvl) => {
-                    const colTotal = levelTotals[lvl] || { active: 0, total: 0 }
-                    return (
-                      <td key={lvl} className="pq-matrix-tf-coltotal">
-                        <strong>{colTotal.active}</strong>
-                        {colTotal.total > colTotal.active && (
-                          <span className="pq-matrix-subcount">/{colTotal.total}</span>
-                        )}
-                      </td>
                     )
                   })}
-                  <td className="pq-matrix-tf-grandtotal">
-                    <strong>{stats?.totalActive ?? 0}</strong>
-                    {stats && stats.totalInactive > 0 && (
-                      <span className="pq-matrix-subcount">/{(stats.totalActive + stats.totalInactive)}</span>
-                    )}
+                  <td className="pq-matrix-td-rowtotal">
+                    <strong>{rowTotal.active}</strong>
+                    {rowTotal.total > rowTotal.active && <span className="pq-matrix-subcount">/{rowTotal.total}</span>}
                   </td>
                 </tr>
-              </tfoot>
-            </table>
-          </div>
-
-          <div className="pq-matrix-legend">
-            <div className="pq-matrix-legend-item">
-              <span className="pq-matrix-legend-dot pq-matrix-legend-dot--active" />
-              <span>Số câu đang kích hoạt (Active)</span>
-            </div>
-            <div className="pq-matrix-legend-item">
-              <span className="pq-matrix-legend-dot pq-matrix-legend-dot--inactive" />
-              <span>Số câu tạm tắt (Inactive)</span>
-            </div>
-            <div className="pq-matrix-legend-item">
-              <span className="pq-matrix-legend-dot pq-matrix-legend-dot--selected" />
-              <span>Ô đang được chọn làm bộ lọc</span>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+              )
+            })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td className="pq-matrix-tf-label">Tổng</td>
+              {CEFR_LEVELS.map((lvl) => {
+                const colTotal = levelTotals[lvl] || { active: 0, total: 0 }
+                return (
+                  <td key={lvl} className="pq-matrix-tf-coltotal">
+                    <strong>{colTotal.active}</strong>
+                    {colTotal.total > colTotal.active && <span className="pq-matrix-subcount">/{colTotal.total}</span>}
+                  </td>
+                )
+              })}
+              <td className="pq-matrix-tf-grandtotal">
+                <strong>{stats?.totalActive ?? 0}</strong>
+                {stats && stats.totalInactive > 0 && (
+                  <span className="pq-matrix-subcount">/{stats.totalActive + stats.totalInactive}</span>
+                )}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
   )
 }

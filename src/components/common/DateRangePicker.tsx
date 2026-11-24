@@ -77,6 +77,7 @@ export default function DateRangePicker({
   const valueFrom = value?.from ?? ''
   const valueTo = value?.to ?? ''
   const hasValue = Boolean(valueFrom || valueTo)
+  const isSingleDay = Boolean(valueFrom && valueTo && valueFrom === valueTo)
   const minKey = parseDate(min) ? toKey(parseDate(min) as YMD) : ''
   const maxKey = parseDate(max) ? toKey(parseDate(max) as YMD) : ''
 
@@ -222,11 +223,15 @@ export default function DateRangePicker({
       >
         <CalendarDays size={15} className="date-picker-icon" aria-hidden="true" />
         {hasValue ? (
-          <>
+          isSingleDay ? (
             <span className="date-range-text">{formatDisplay(valueFrom)}</span>
-            <ArrowRight size={13} className="date-range-arrow" aria-hidden="true" />
-            <span className="date-range-text">{formatDisplay(valueTo)}</span>
-          </>
+          ) : (
+            <>
+              <span className="date-range-text">{formatDisplay(valueFrom)}</span>
+              <ArrowRight size={13} className="date-range-arrow" aria-hidden="true" />
+              <span className="date-range-text">{formatDisplay(valueTo)}</span>
+            </>
+          )
         ) : (
           <span className="date-range-placeholder">{placeholder}</span>
         )}

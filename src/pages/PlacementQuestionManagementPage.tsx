@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { Download, Grid, ListChecks, Plus, Upload, Volume2 } from 'lucide-react'
+import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
 import MessageComponent from '../components/MessageComponent'
 import { CefrSkillMatrix } from '../components/placement/CefrSkillMatrix'
@@ -9,10 +10,7 @@ import { PlacementQuestionPreviewModal } from '../components/placement/Placement
 import { PlacementQuestionStats } from '../components/placement/PlacementQuestionStats'
 import { PlacementQuestionTable } from '../components/placement/PlacementQuestionTable'
 import { usePagination } from '../hooks/usePagination'
-import {
-  QuestionFilterParams,
-  placementQuestionService,
-} from '../services/placementQuestionService'
+import { type QuestionFilterParams, placementQuestionService } from '../services/placementQuestionService'
 import type {
   AdminPlacementQuestion,
   AdminQuestionRequestPayload,
@@ -21,31 +19,25 @@ import type {
   QuestionSkill,
 } from '../types'
 
+type PageTab = 'list' | 'matrix'
+
 export interface PlacementQuestionManagementPageProps {
   canManage?: boolean
   onNavigate?: (key: string) => void
 }
 
-function getSkillLabel(skill: QuestionSkill): string {
-  switch (skill) {
-    case 'VOCABULARY':
-      return 'Từ vựng'
-    case 'GRAMMAR':
-      return 'Ngữ pháp'
-    case 'READING':
-      return 'Đọc hiểu'
-    case 'LISTENING':
-      return 'Nghe hiểu'
-    case 'PRONUNCIATION':
-      return 'Phát âm'
-    default:
-      return skill
-  }
+interface ParsedCsvContent {
+  question?: string
+  word?: string
+  options?: string[]
 }
+
+const errorMessage = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback)
 
 export default function PlacementQuestionManagementPage({
   canManage = true,
 }: PlacementQuestionManagementPageProps) {
+  const [tab, setTab] = useState<PageTab>('list')
   const [questions, setQuestions] = useState<AdminPlacementQuestion[]>([])
   const [stats, setStats] = useState<QuestionBankStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -82,15 +74,14 @@ export default function PlacementQuestionManagementPage({
       setPage(0)
     }, 300)
     return () => clearTimeout(handler)
-  }, [keyword])
+  }, [keyword, setPage])
 
   const fetchStats = useCallback(async () => {
     try {
       setStatsLoading(true)
-      const data = await placementQuestionService.getStats()
-      setStats(data)
-    } catch (err: any) {
-      console.warn('Could not load question bank stats:', err?.message)
+      setStats(await placementQuestionService.getStats())
+    } catch {
+      // Non-blocking: table can still load even if stats fail.
     } finally {
       setStatsLoading(false)
     }
@@ -113,50 +104,37 @@ export default function PlacementQuestionManagementPage({
       setQuestions(res.content || [])
       setTotalPages(res.totalPages || 0)
       setTotalElements(res.totalElements || 0)
-    } catch (err: any) {
-      setError(err?.message || 'Không thể tải danh sách câu hỏi. Vui lòng thử lại.')
+    } catch (err: unknown) {
+      setError(errorMessage(err, 'Không thể tải danh sách câu hỏi.'))
     } finally {
       setLoading(false)
     }
   }, [page, size, selectedLevel, selectedSkill, selectedStatus, debouncedKeyword])
 
-  useEffect(() => {
-    fetchQuestions()
-  }, [fetchQuestions])
+  useEffect(() => { void fetchQuestions() }, [fetchQuestions])
+  useEffect(() => { void fetchStats() }, [fetchStats])
 
   useEffect(() => {
-    fetchStats()
-  }, [fetchStats])
-
-  useEffect(() => {
-    return () => {
-      if (audioElement) {
-        audioElement.pause()
-      }
-    }
+    return () => { audioElement?.pause() }
   }, [audioElement])
 
   const handleToggleAudio = (url?: string | null) => {
     if (!url) return
     if (activeAudioUrl === url) {
-      if (audioElement) {
-        audioElement.pause()
-        setActiveAudioUrl(null)
-      }
-    } else {
-      if (audioElement) {
-        audioElement.pause()
-      }
-      const audio = new Audio(url)
-      audio.onended = () => setActiveAudioUrl(null)
-      audio.onerror = () => {
-        setActiveAudioUrl(null)
-        setError('Không thể phát file âm thanh. URL có thể đã hết hạn hoặc không khả dụng.')
-      }
-      audio.play().catch(() => setActiveAudioUrl(null))
-      setAudioElement(audio)
-      setActiveAudioUrl(url)
+      audioElement?.pause()
+      setActiveAudioUrl(null)
+      return
     }
+    audioElement?.pause()
+    const audio = new Audio(url)
+    audio.onended = () => setActiveAudioUrl(null)
+    audio.onerror = () => {
+      setActiveAudioUrl(null)
+      setError('Không thể phát file âm thanh.')
+    }
+    audio.play().catch(() => setActiveAudioUrl(null))
+    setAudioElement(audio)
+    setActiveAudioUrl(url)
   }
 
   const handleToggleActive = async (q: AdminPlacementQuestion) => {
@@ -164,47 +142,33 @@ export default function PlacementQuestionManagementPage({
       setTogglingId(q.id)
       const nextState = !q.isActive
       await placementQuestionService.toggleActive(q.id, nextState)
-      setQuestions((prev) =>
-        prev.map((item) => (item.id === q.id ? { ...item, isActive: nextState } : item))
-      )
-      setNotice(`Đã ${nextState ? 'kích hoạt' : 'vô hiệu hóa'} câu hỏi #${q.id} thành công!`)
-      fetchStats()
-    } catch (err: any) {
-      setError(err?.message || 'Không thể thay đổi trạng thái câu hỏi.')
+      setQuestions((prev) => prev.map((item) => (item.id === q.id ? { ...item, isActive: nextState } : item)))
+      setNotice(`Đã ${nextState ? 'kích hoạt' : 'tạm tắt'} câu hỏi #${q.id}.`)
+      void fetchStats()
+    } catch (err: unknown) {
+      setError(errorMessage(err, 'Không thể thay đổi trạng thái câu hỏi.'))
     } finally {
       setTogglingId(null)
     }
-  }
-
-  const handleOpenCreate = () => {
-    setEditingQuestion(null)
-    setIsFormOpen(true)
-  }
-
-  const handleOpenEdit = (q: AdminPlacementQuestion) => {
-    setEditingQuestion(q)
-    setIsFormOpen(true)
   }
 
   const handleSaveQuestion = async (payload: AdminQuestionRequestPayload) => {
     try {
       setIsSaving(true)
       setError('')
-
       if (editingQuestion) {
         await placementQuestionService.updateQuestion(editingQuestion.id, payload)
-        setNotice(`Đã cập nhật câu hỏi #${editingQuestion.id} thành công!`)
+        setNotice(`Đã cập nhật câu hỏi #${editingQuestion.id}.`)
       } else {
         await placementQuestionService.createQuestion(payload)
-        setNotice('Đã thêm câu hỏi Placement Test mới thành công!')
+        setNotice('Đã thêm câu hỏi mới.')
       }
-
       setIsFormOpen(false)
       setEditingQuestion(null)
-      fetchQuestions()
-      fetchStats()
-    } catch (err: any) {
-      setError(err?.message || 'Không thể lưu câu hỏi. Vui lòng kiểm tra lại thông tin.')
+      void fetchQuestions()
+      void fetchStats()
+    } catch (err: unknown) {
+      setError(errorMessage(err, 'Không thể lưu câu hỏi.'))
     } finally {
       setIsSaving(false)
     }
@@ -215,12 +179,12 @@ export default function PlacementQuestionManagementPage({
     try {
       setIsDeleting(true)
       await placementQuestionService.deleteQuestion(deletingQuestion.id)
-      setNotice(`Đã xóa câu hỏi #${deletingQuestion.id} thành công!`)
+      setNotice(`Đã xóa câu hỏi #${deletingQuestion.id}.`)
       setDeletingQuestion(null)
-      fetchQuestions()
-      fetchStats()
-    } catch (err: any) {
-      setError(err?.message || 'Không thể xóa câu hỏi.')
+      void fetchQuestions()
+      void fetchStats()
+    } catch (err: unknown) {
+      setError(errorMessage(err, 'Không thể xóa câu hỏi.'))
     } finally {
       setIsDeleting(false)
     }
@@ -229,16 +193,14 @@ export default function PlacementQuestionManagementPage({
   const handleGenerateMissingAudio = async () => {
     try {
       setGeneratingAudio(true)
-      setNotice('Đang yêu cầu hệ thống AI sinh âm thanh Azure TTS cho câu hỏi Listening...')
-      const res = await placementQuestionService.generateMissingListeningAudio()
-      const published = (res as any)?.publishedCount ?? (res as any)?.validatedCount ?? 0
-      setNotice(
-        `Hoàn tất đồng bộ âm thanh Listening! Đã tạo và cập nhật ${published} tệp audio chất lượng cao.`
-      )
-      fetchQuestions()
-      fetchStats()
-    } catch (err: any) {
-      setError(err?.message || 'Không thể sinh audio tự động. Vui lòng kiểm tra dịch vụ Azure TTS.')
+      setNotice('Đang sinh audio cho các câu hỏi Nghe hiểu còn thiếu…')
+      const res = await placementQuestionService.generateMissingListeningAudio() as { publishedCount?: number; validatedCount?: number } | null
+      const published = res?.publishedCount ?? res?.validatedCount ?? 0
+      setNotice(`Đã đồng bộ ${published} tệp audio Listening.`)
+      void fetchQuestions()
+      void fetchStats()
+    } catch (err: unknown) {
+      setError(errorMessage(err, 'Không thể sinh audio tự động.'))
     } finally {
       setGeneratingAudio(false)
     }
@@ -246,7 +208,6 @@ export default function PlacementQuestionManagementPage({
 
   const handleExportCsv = async () => {
     try {
-      setNotice('Đang chuẩn bị file CSV xuất câu hỏi...')
       const res = await placementQuestionService.getQuestions({
         size: 500,
         level: selectedLevel,
@@ -257,29 +218,21 @@ export default function PlacementQuestionManagementPage({
       })
       const list = res.content || []
       if (list.length === 0) {
-        setError('Không có câu hỏi nào để xuất CSV!')
+        setError('Không có câu hỏi nào để xuất CSV.')
         return
       }
 
       const headers = [
-        'id',
-        'cefrLevel',
-        'skill',
-        'questionType',
-        'question',
-        'options',
-        'correctAnswer',
-        'timeoutSeconds',
-        'difficultyIndex',
-        'isActive',
-        'placementAudioUrl',
+        'id', 'cefrLevel', 'skill', 'questionType', 'question', 'options',
+        'correctAnswer', 'timeoutSeconds', 'difficultyIndex', 'isActive', 'placementAudioUrl',
       ]
-
       const rows = list.map((q) => {
-        let parsed: any = {}
+        let parsed: ParsedCsvContent = {}
         try {
-          parsed = JSON.parse(q.contentJson) || {}
-        } catch {}
+          parsed = (JSON.parse(q.contentJson) as ParsedCsvContent) || {}
+        } catch {
+          parsed = {}
+        }
         const opts = Array.isArray(parsed.options) ? parsed.options.join('|') : ''
         const qText = parsed.question || parsed.word || ''
         return [
@@ -302,30 +255,22 @@ export default function PlacementQuestionManagementPage({
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.setAttribute(
-        'download',
-        `placement_questions_${new Date().toISOString().slice(0, 10)}.csv`
-      )
+      link.setAttribute('download', `placement_questions_${new Date().toISOString().slice(0, 10)}.csv`)
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
       URL.revokeObjectURL(url)
-
-      setNotice(`Đã xuất ${list.length} câu hỏi ra file CSV thành công!`)
-    } catch (err: any) {
-      setError(err?.message || 'Không thể xuất file CSV.')
+      setNotice(`Đã xuất ${list.length} câu hỏi ra file CSV.`)
+    } catch (err: unknown) {
+      setError(errorMessage(err, 'Không thể xuất file CSV.'))
     }
   }
 
   const handleSelectMatrixCell = (level: CefrLevel, skill: QuestionSkill) => {
-    if (selectedLevel === level && selectedSkill === skill) {
-      setSelectedLevel('')
-      setSelectedSkill('')
-    } else {
-      setSelectedLevel(level)
-      setSelectedSkill(skill)
-    }
+    setSelectedLevel(level)
+    setSelectedSkill(skill)
     setPage(0)
+    setTab('list')
   }
 
   const handleClearMatrixFilter = () => {
@@ -343,113 +288,131 @@ export default function PlacementQuestionManagementPage({
     setPage(0)
   }
 
+  const totalCount = stats ? stats.totalActive + stats.totalInactive : totalElements
+
   return (
     <div className="sm-page pq-page">
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
       <MessageComponent type="success" message={notice} onClose={() => setNotice('')} />
 
+      <div className="pq-topbar">
+        <div className="pq-tabs" role="tablist" aria-label="Ngân hàng câu hỏi">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'list'}
+            className={`pq-tab${tab === 'list' ? ' is-active' : ''}`}
+            onClick={() => setTab('list')}
+          >
+            <ListChecks size={15} aria-hidden="true" />
+            <span>Câu hỏi</span>
+            {totalCount > 0 && <span className="pq-tab-badge">{totalCount}</span>}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'matrix'}
+            className={`pq-tab${tab === 'matrix' ? ' is-active' : ''}`}
+            onClick={() => setTab('matrix')}
+          >
+            <Grid size={15} aria-hidden="true" />
+            <span>Ma trận độ phủ</span>
+          </button>
+        </div>
+
+        <div className="pq-top-actions">
+          {canManage && (
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<Volume2 size={14} />}
+              disabled={generatingAudio}
+              title="Sinh audio cho câu hỏi Nghe hiểu còn thiếu"
+              onClick={() => void handleGenerateMissingAudio()}
+            >
+              {generatingAudio ? 'Đang sinh…' : 'Sinh audio'}
+            </Button>
+          )}
+          <Button variant="outline" size="sm" icon={<Download size={14} />} onClick={() => void handleExportCsv()}>
+            Xuất CSV
+          </Button>
+          {canManage && (
+            <>
+              <Button variant="outline" size="sm" icon={<Upload size={14} />} onClick={() => setIsImportOpen(true)}>
+                Import CSV
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<Plus size={15} />}
+                onClick={() => { setEditingQuestion(null); setIsFormOpen(true) }}
+              >
+                Thêm câu hỏi
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+
       <PlacementQuestionStats stats={stats} loading={statsLoading} />
 
-      <CefrSkillMatrix
-        stats={stats}
-        selectedLevel={selectedLevel}
-        selectedSkill={selectedSkill}
-        onSelectCell={handleSelectMatrixCell}
-        onClearFilter={handleClearMatrixFilter}
-      />
-
-      <section className="sm-card sm-list-card">
-        {(selectedLevel || selectedSkill) && (
-          <div className="pq-active-matrix-bar">
-            <div className="pq-matrix-chip-info">
-              <span className="pq-matrix-chip-badge">Bộ lọc ma trận đang bật</span>
-              <span className="pq-matrix-chip-label">
-                Bậc <strong>{selectedLevel ? `Bậc ${selectedLevel}` : 'Tất cả'}</strong> • Kỹ năng <strong>{selectedSkill ? getSkillLabel(selectedSkill) : 'Tất cả'}</strong>
-              </span>
-            </div>
-            <button
-              type="button"
-              className="pq-chip-clear"
-              onClick={handleClearMatrixFilter}
-              title="Hủy lọc theo ma trận"
-            >
-              <X size={14} />
-              <span>Xóa lọc ma trận</span>
-            </button>
-          </div>
-        )}
-
-        <PlacementQuestionTable
-          questions={questions}
-          loading={loading}
-          page={page}
-          size={size}
-          totalPages={totalPages}
-          totalElements={totalElements}
+      {tab === 'list' ? (
+        <section className="sm-card sm-list-card pq-list-card">
+          <PlacementQuestionTable
+            questions={questions}
+            loading={loading}
+            page={page}
+            size={size}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            selectedLevel={selectedLevel}
+            selectedSkill={selectedSkill}
+            selectedStatus={selectedStatus}
+            keyword={keyword}
+            togglingId={togglingId}
+            canManage={canManage}
+            activeAudioUrl={activeAudioUrl}
+            statsLoading={statsLoading}
+            onPageChange={setPage}
+            onSizeChange={setSize}
+            onLevelChange={(lvl) => { setSelectedLevel(lvl); setPage(0) }}
+            onSkillChange={(sk) => { setSelectedSkill(sk); setPage(0) }}
+            onStatusChange={(st) => { setSelectedStatus(st); setPage(0) }}
+            onKeywordChange={setKeyword}
+            onResetFilters={handleResetAllFilters}
+            onToggleAudio={handleToggleAudio}
+            onToggleActive={handleToggleActive}
+            onPreview={setPreviewQuestion}
+            onEdit={(q) => { setEditingQuestion(q); setIsFormOpen(true) }}
+            onDelete={setDeletingQuestion}
+            onOpenCreate={() => { setEditingQuestion(null); setIsFormOpen(true) }}
+            onRefresh={() => { void fetchQuestions(); void fetchStats() }}
+          />
+        </section>
+      ) : (
+        <CefrSkillMatrix
+          stats={stats}
           selectedLevel={selectedLevel}
           selectedSkill={selectedSkill}
-          selectedStatus={selectedStatus}
-          keyword={keyword}
-          togglingId={togglingId}
-          canManage={canManage}
-          activeAudioUrl={activeAudioUrl}
-          statsLoading={statsLoading}
-          generatingAudio={generatingAudio}
-          onPageChange={setPage}
-          onSizeChange={setSize}
-          onLevelChange={(lvl) => {
-            setSelectedLevel(lvl)
-            setPage(0)
-          }}
-          onSkillChange={(sk) => {
-            setSelectedSkill(sk)
-            setPage(0)
-          }}
-          onStatusChange={(st) => {
-            setSelectedStatus(st)
-            setPage(0)
-          }}
-          onKeywordChange={setKeyword}
-          onResetFilters={handleResetAllFilters}
-          onToggleAudio={handleToggleAudio}
-          onToggleActive={handleToggleActive}
-          onPreview={setPreviewQuestion}
-          onEdit={handleOpenEdit}
-          onDelete={setDeletingQuestion}
-          onOpenCreate={handleOpenCreate}
-          onRefresh={() => {
-            fetchQuestions()
-            fetchStats()
-          }}
-          onGenerateAudio={handleGenerateMissingAudio}
-          onOpenImport={() => setIsImportOpen(true)}
-          onExportCsv={handleExportCsv}
+          onSelectCell={handleSelectMatrixCell}
+          onClearFilter={handleClearMatrixFilter}
         />
-      </section>
+      )}
 
       <PlacementQuestionFormModal
         isOpen={isFormOpen}
         editingQuestion={editingQuestion}
         isSaving={isSaving}
-        onClose={() => {
-          setIsFormOpen(false)
-          setEditingQuestion(null)
-        }}
+        onClose={() => { setIsFormOpen(false); setEditingQuestion(null) }}
         onSave={handleSaveQuestion}
       />
 
-      <PlacementQuestionPreviewModal
-        question={previewQuestion}
-        onClose={() => setPreviewQuestion(null)}
-      />
+      <PlacementQuestionPreviewModal question={previewQuestion} onClose={() => setPreviewQuestion(null)} />
 
       <PlacementCsvImportModal
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
-        onSuccess={() => {
-          fetchQuestions()
-          fetchStats()
-        }}
+        onSuccess={() => { void fetchQuestions(); void fetchStats() }}
       />
 
       <ConfirmDeleteModal

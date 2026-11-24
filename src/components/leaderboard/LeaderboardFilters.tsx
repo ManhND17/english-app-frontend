@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import DateRangePresetControl, { type DateRangePresetOption } from '../common/DateRangePresetControl'
 import type { LeaderboardMetric, LeaderboardPeriod } from '../../types'
 import { type DateRange, todayKey } from '../../utils/dateRange'
@@ -7,8 +8,6 @@ export interface LeaderboardFiltersProps {
   metric: LeaderboardMetric
   period: LeaderboardPeriod
   customRange: DateRange | null
-  periodStart?: string
-  periodEnd?: string
   disabled?: boolean
   onMetricChange: (metric: LeaderboardMetric) => void
   onPeriodChange: (period: LeaderboardPeriod) => void
@@ -23,19 +22,24 @@ export default function LeaderboardFilters({
   metric,
   period,
   customRange,
-  periodStart,
-  periodEnd,
   disabled = false,
   onMetricChange,
   onPeriodChange,
   onCustomRangeChange,
 }: LeaderboardFiltersProps) {
+  const [customMode, setCustomMode] = useState(Boolean(customRange))
   const today = todayKey()
-  const fallback = localPeriodBounds(period)
-  const activeRange: DateRange = customRange ?? {
-    from: periodStart ?? fallback.start,
-    to: periodEnd ?? fallback.end,
-  }
+  const isCustom = customMode || Boolean(customRange)
+  const isAllTime = !isCustom && period === 'ALL_TIME'
+
+  const activeRange: DateRange | null = isCustom
+    ? customRange
+    : isAllTime
+      ? null
+      : (() => {
+          const bounds = localPeriodBounds(period)
+          return { from: bounds.start, to: bounds.end }
+        })()
 
   return (
     <div className="lb-filters">
@@ -56,17 +60,27 @@ export default function LeaderboardFilters({
 
       <DateRangePresetControl<LeaderboardPeriod>
         presets={PERIOD_OPTIONS}
-        preset={customRange ? 'CUSTOM' : period}
+        preset={isCustom ? 'CUSTOM' : period}
         range={activeRange}
+        hidePicker={isAllTime}
+        placeholder="Chọn khoảng ngày"
         max={today}
         disabled={disabled}
         selectAriaLabel="Kỳ xếp hạng"
         pickerAriaLabel="Chọn ngày bắt đầu và ngày kết thúc"
         onPresetChange={next => {
+          setCustomMode(false)
           onCustomRangeChange(null)
           onPeriodChange(next)
         }}
-        onCustomRangeChange={range => onCustomRangeChange(range)}
+        onCustomSelect={() => {
+          setCustomMode(true)
+          onCustomRangeChange(null)
+        }}
+        onCustomRangeChange={range => {
+          setCustomMode(true)
+          onCustomRangeChange(range)
+        }}
       />
     </div>
   )

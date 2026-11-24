@@ -189,6 +189,8 @@
   flex-wrap: wrap;
 }
 
+.sm-table th.lb-th-score,
+.sm-table td.lb-score,
 .lb-th-score,
 .lb-score {
   text-align: right;
@@ -205,6 +207,8 @@
   color: var(--brand-600);
 }
 
+.sm-table th.lb-actions,
+.sm-table td.lb-actions,
 .lb-actions {
   text-align: right;
   white-space: nowrap;

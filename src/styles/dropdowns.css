@@ -1,0 +1,189 @@
+/* ==========================================================================
+   Unified Dropdown Styles — applies consistently to all <select> controls
+   ========================================================================== */
+
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  height: var(--control-height);
+  padding: 0 34px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 15px 15px;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  outline: none;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+select:not([multiple]):not([size]):hover:not(:disabled) {
+  border-color: #cbd5e1;
+  background-color: #fcfcfd;
+}
+
+select:not([multiple]):not([size]):focus,
+select:not([multiple]):not([size]):focus-visible {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(224, 62, 0, .12);
+  background-color: var(--surface);
+}
+
+select:not([multiple]):not([size]):disabled {
+  color: var(--muted);
+  border-color: var(--border);
+  background-color: var(--bg);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: .75;
+}
+
+/* Preserve form / compact select sizing where explicitly intended */
+.cf-input:is(select),
+.cc-form select,
+.cc-modal-form select {
+  height: var(--control-height-lg);
+  padding: 0 36px 0 12px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+
+.ps-granularity select {
+  height: 34px;
+  padding: 0 32px 0 11px;
+  border-radius: var(--control-radius);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.date-range-ym select {
+  height: 28px;
+  padding: 0 24px 0 8px;
+  background-position: right 6px center;
+  background-size: 13px 13px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.date-picker-time select {
+  height: 32px;
+  padding: 0 26px 0 8px;
+  background-position: right 6px center;
+  background-size: 13px 13px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+/* Modern customizable native dropdown menu (Chrome / Edge 135+) */
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple]):not([size]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 11px 0 12px;
+    background-image: none;
+  }
+
+  .cf-input:is(select),
+  .cc-form select,
+  .cc-modal-form select {
+    display: flex;
+    width: 100%;
+    padding: 0 12px;
+  }
+
+  .date-range-ym select {
+    padding: 0 7px 0 8px;
+    gap: 4px;
+  }
+
+  .date-picker-time select {
+    padding: 0 7px 0 8px;
+    gap: 4px;
+  }
+
+  select:not([multiple]):not([size])::picker-icon {
+    margin-left: auto;
+    color: #94a3b8;
+    font-size: 11px;
+    transition: transform .16s ease, color .15s ease;
+  }
+
+  select:not([multiple]):not([size]):open::picker-icon {
+    transform: rotate(180deg);
+    color: var(--brand);
+  }
+
+  select:not([multiple]):not([size]):open {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(224, 62, 0, .12);
+  }
+
+  select:not([multiple]):not([size])::picker(select) {
+    margin: 6px 0;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 16px 38px -12px rgba(15, 23, 42, .22), 0 2px 6px rgba(15, 23, 42, .06);
+    font-family: var(--font-sans);
+  }
+
+  select:not([multiple]):not([size]) option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+  }
+
+  select:not([multiple]):not([size]) option:hover:not(:disabled) {
+    background: var(--bg);
+  }
+
+  select:not([multiple]):not([size]) option:checked {
+    background: var(--brand-50);
+    color: var(--brand-600);
+    font-weight: 600;
+  }
+
+  select:not([multiple]):not([size]) option:disabled {
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+
+  select:not([multiple]):not([size]) option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--brand);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  select:not([multiple]):not([size])::picker-icon {
+    transition: none;
+  }
+}

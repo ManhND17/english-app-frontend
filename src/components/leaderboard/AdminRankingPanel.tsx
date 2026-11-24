@@ -110,8 +110,6 @@ export default function AdminRankingPanel() {
               metric={metric}
               period={period}
               customRange={customRange}
-              periodStart={data?.periodStart}
-              periodEnd={data?.periodEnd}
               onMetricChange={value => { setMetric(value); setPage(0) }}
               onPeriodChange={value => { setPeriod(value); setPage(0) }}
               onCustomRangeChange={range => { setCustomRange(range); setPage(0) }}

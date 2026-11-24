@@ -39,6 +39,8 @@ import './styles/leaderboard.css'
 import './styles/settings.css'
 import './styles/chat.css'
 import './styles/audit-log.css'
+import './styles/dropdowns.css'
+import './styles/ui-unify.css'
 import App from './App'
 import ToastViewport from './components/common/ToastViewport'
 

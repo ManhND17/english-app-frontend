@@ -14,16 +14,17 @@
   padding: 0 10px 0 12px;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border);
   border-radius: var(--control-radius);
   font: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   text-align: left;
   cursor: pointer;
-  transition: border-color .15s ease, box-shadow .15s ease;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
 }
 
-.course-select-trigger:hover:not(:disabled) { border-color: #cbd5e1; }
+.course-select-trigger:hover:not(:disabled) { border-color: #cbd5e1; background: #fcfcfd; }
 
 .course-select-trigger:focus-visible,
 .course-select--open .course-select-trigger {

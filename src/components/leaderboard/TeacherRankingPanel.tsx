@@ -66,9 +66,15 @@ export default function TeacherRankingPanel() {
           label="Kỳ xếp hạng"
           value={customRange ? 'Tùy chọn' : PERIOD_LABELS[period]}
           sub={
-            data
-              ? `${customRange ? `${formatDate(data.periodStart)} – ${formatDate(data.periodEnd)}` : formatLeaderboardPeriodRange(period, data.periodStart, data.periodEnd)}${data.resetsAt ? ` · Đặt lại ${formatDateTime(data.resetsAt)}` : ''}`
-              : 'Đang tải…'
+            !data
+              ? 'Đang tải…'
+              : customRange
+                ? data.periodStart === data.periodEnd
+                  ? formatDate(data.periodStart)
+                  : `${formatDate(data.periodStart)} – ${formatDate(data.periodEnd)}`
+                : period === 'ALL_TIME'
+                  ? 'Toàn thời gian'
+                  : `${formatLeaderboardPeriodRange(period, data.periodStart, data.periodEnd)}${data.resetsAt ? ` · Đặt lại ${formatDateTime(data.resetsAt)}` : ''}`
           }
         />
         <KpiCard
@@ -86,8 +92,6 @@ export default function TeacherRankingPanel() {
               metric={metric}
               period={period}
               customRange={customRange}
-              periodStart={data?.periodStart}
-              periodEnd={data?.periodEnd}
               onMetricChange={setMetric}
               onPeriodChange={setPeriod}
               onCustomRangeChange={setCustomRange}
