@@ -15,4 +15,6 @@ export const routes = [
   { path: '/announcements', label: 'Thông báo & nhắc nhở', roles: ['ADMIN', 'TEACHER'] as Role[] },
   { path: '/ipa', label: 'Phát âm IPA', roles: ['ADMIN'] as Role[] },
   { path: '/settings', label: 'Cấu hình hệ thống', roles: ['ADMIN'] as Role[] },
+  { path: '/system-health', label: 'Tình trạng hệ thống', roles: ['ADMIN'] as Role[] },
+  { path: '/audit-logs', label: 'Nhật ký quản trị', roles: ['ADMIN'] as Role[] },
 ]

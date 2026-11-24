@@ -40,6 +40,7 @@ import './styles/settings.css'
 import './styles/chat.css'
 import './styles/engagement.css'
 import './styles/learning-outcomes.css'
+import './styles/system.css'
 import App from './App'
 import ToastViewport from './components/common/ToastViewport'
 

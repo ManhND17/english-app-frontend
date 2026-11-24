@@ -32,6 +32,7 @@ const FEED_TYPES: Record<SystemEventType, { icon: JSX.Element; label: string }> 
 }
 
 const ALERT_ACTIONS: Record<AdminAlertCode, { label: string; page: string }> = {
+  BACKGROUND_JOBS_STUCK: { label: 'Xem tình trạng hệ thống', page: 'system-health' },
   COURSE_TEACHER_UNAVAILABLE: { label: 'Đổi giáo viên', page: 'courses' },
   COURSE_UNSCHEDULED: { label: 'Cập nhật lịch', page: 'courses' },
   ENROLLMENT_REQUESTS_OVERDUE: { label: 'Duyệt yêu cầu', page: 'enrollment-requests' },

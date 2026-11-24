@@ -209,6 +209,7 @@ export interface AdminSubscriptionSummary {
 export type CourseStatus = 'DRAFT' | 'ENROLLING' | 'IN_PROGRESS' | 'ENDED'
 
 export type AdminAlertCode =
+  | 'BACKGROUND_JOBS_STUCK'
   | 'COURSE_TEACHER_UNAVAILABLE'
   | 'COURSE_UNSCHEDULED'
   | 'ENROLLMENT_REQUESTS_OVERDUE'
@@ -321,6 +322,77 @@ export interface AdminEngagement {
   cohorts: Array<{ week: string; size: number; retention: Array<number | null> }>
   streaks: { none: number; oneToTwoDays: number; threeToSixDays: number; oneToFourWeeks: number; monthOrMore: number }
   churn: { lapsedLearners: number; deletionRequests: number }
+}
+
+export type SystemQueue =
+  | 'LEARNING_EVENTS'
+  | 'ROADMAP_GENERATION'
+  | 'NOTIFICATION_OUTBOX'
+  | 'ACCOUNT_DELETION'
+  | 'SPEAKING_JOBS'
+  | 'PRONUNCIATION_XP_RETRY'
+
+export type HealthStatus = 'OK' | 'WARNING' | 'CRITICAL'
+
+/** Queue status: CRITICAL when something is stuck, WARNING when something failed for good. */
+export interface AdminSystemHealth {
+  generatedAt: string
+  status: HealthStatus
+  stuckMinutes: number
+  queues: Array<{
+    queue: SystemQueue
+    waiting: number
+    running: number
+    failed: number
+    stuck: number
+    oldestWaitingMinutes: number | null
+    status: HealthStatus
+  }>
+  /** successRate = sent / (deliveries - pending); invalid tokens are uninstalled devices, not send failures. */
+  push: { windowDays: number; deliveries: number; sent: number; invalidTokens: number; pending: number; failed: number; successRate: number | null }
+}
+
+export type AdminAuditTarget = 'USER' | 'SUBSCRIPTION' | 'COURSE' | 'ENROLLMENT_REQUEST'
+
+export type AdminAuditAction =
+  | 'USER_CREATED'
+  | 'USER_UPDATED'
+  | 'USER_ACTIVATED'
+  | 'USER_DEACTIVATED'
+  | 'USER_PASSWORD_RESET'
+  | 'USER_DELETED'
+  | 'SUBSCRIPTION_GRANTED'
+  | 'SUBSCRIPTION_CANCELLED'
+  | 'COURSE_CREATED'
+  | 'COURSE_UPDATED'
+  | 'COURSE_STATUS_CHANGED'
+  | 'COURSE_ACTIVATED'
+  | 'COURSE_DEACTIVATED'
+  | 'COURSE_DELETED'
+  | 'ENROLLMENT_APPROVED'
+  | 'ENROLLMENT_REJECTED'
+
+/** actorId null: the system or an account deleted since. A user target's label is its current name (null once deleted). */
+export interface AdminAuditLog {
+  id: number
+  createdAt: string
+  actorId: number | null
+  actorName: string | null
+  action: AdminAuditAction
+  targetType: AdminAuditTarget
+  targetId: number | null
+  targetLabel: string | null
+  detail: string | null
+}
+
+export interface AdminAuditLogParams {
+  action?: AdminAuditAction
+  targetType?: AdminAuditTarget
+  actorId?: number
+  from?: string
+  to?: string
+  page?: number
+  size?: number
 }
 
 export type LearnerSkillCode = 'VOCABULARY' | 'SPEAKING' | 'PRONUNCIATION' | 'READING' | 'LISTENING' | 'GRAMMAR'

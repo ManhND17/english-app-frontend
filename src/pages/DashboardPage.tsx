@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Activity, Bell, BookMarked, BookOpen, ChartNoAxesColumn, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Activity, Bell, BookMarked, BookOpen, ChartNoAxesColumn, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, History, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, ServerCog, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
 import AnnouncementManagementPage from './AnnouncementManagementPage'
+import AuditLogPage from './AuditLogPage'
 import ChatPage from './ChatPage'
 import CourseCreatePage from './CourseCreatePage'
 import CourseDetailPage from './CourseDetailPage'
@@ -22,6 +23,7 @@ import SkillExerciseManagementPage from './SkillExerciseManagementPage'
 import SpeakingScenarioManagementPage from './SpeakingScenarioManagementPage'
 import StudentDetailPage from './StudentDetailPage'
 import SubscriptionManagementPage from './SubscriptionManagementPage'
+import SystemHealthPage from './SystemHealthPage'
 import SystemSettingsPage from './SystemSettingsPage'
 import TeacherOverviewPage from './TeacherOverviewPage'
 import TopicManagementPage from './TopicManagementPage'
@@ -105,6 +107,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         { key: 'subscriptions', label: 'Gói cước & Đăng ký', icon: <CreditCard size={15} />, apiPath: '/api/v1/subscription-plans' },
         { key: 'announcements', label: 'Thông báo & nhắc nhở', icon: <Megaphone size={15} />, apiPath: '/api/v1/notifications/announcements' },
         { key: 'settings', label: 'Cấu hình hệ thống', icon: <SlidersHorizontal size={15} />, apiPath: '/api/v1/admin/settings' },
+        { key: 'system-health', label: 'Tình trạng hệ thống', icon: <ServerCog size={15} />, apiPath: '/api/v1/admin/dashboard/system-health' },
+        { key: 'audit-logs', label: 'Nhật ký quản trị', icon: <History size={15} />, apiPath: '/api/v1/admin/audit-logs' },
       ],
     },
   ]
@@ -387,6 +391,10 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <SubscriptionManagementPage />
           ) : active === 'settings' && role === 'ADMIN' ? (
             <SystemSettingsPage />
+          ) : active === 'system-health' && role === 'ADMIN' ? (
+            <SystemHealthPage />
+          ) : active === 'audit-logs' && role === 'ADMIN' ? (
+            <AuditLogPage />
           ) : active === 'announcements' ? (
             <AnnouncementManagementPage isAdmin={role === 'ADMIN'} />
           ) : active === 'skill-exercises' ? (

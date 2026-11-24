@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { AdminDashboardOverview, AdminDashboardStats, AdminEngagement, AdminLearning, Course, StatsGranularity } from '../types'
+import type { AdminDashboardOverview, AdminDashboardStats, AdminEngagement, AdminLearning, AdminSystemHealth, Course, StatsGranularity } from '../types'
 import { adminService } from './adminService'
 import { courseService } from './courseService'
 import { announcementService } from './notificationService'
@@ -24,6 +24,7 @@ export const adminDashboardService = {
     api<AdminEngagement>(`/admin/dashboard/engagement?${rangeQuery(range)}`),
   learning: (range: { from?: string; to?: string } = {}) =>
     api<AdminLearning>(`/admin/dashboard/learning?${rangeQuery(range)}`),
+  systemHealth: () => api<AdminSystemHealth>('/admin/dashboard/system-health'),
 }
 
 function rangeQuery(range: { from?: string; to?: string }) {
