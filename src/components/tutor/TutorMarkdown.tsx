@@ -7,8 +7,8 @@ interface Props {
   onCite: (citation: TutorCitation) => void
 }
 
-// **bold**, `code` and citation marks [1] / [2, 3].
-const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\[\d{1,2}(?:\s*,\s*\d{1,2})*\])/g
+// **bold**, *italic*, `code` and citation marks [1] / [2, 3]; the bold alternative comes first so ** is not read as two *.
+const INLINE = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[\d{1,2}(?:\s*,\s*\d{1,2})*\])/g
 
 /** The small Markdown subset the tutor writes, built as React elements so model output is never parsed as HTML. */
 export default function TutorMarkdown({ text, citations, onCite }: Props) {
@@ -16,26 +16,40 @@ export default function TutorMarkdown({ text, citations, onCite }: Props) {
   let list: { ordered: boolean; items: string[] } | null = null
   let paragraph: string[] = []
 
-  const inline = (value: string, keyPrefix: string): ReactNode[] =>
-    value.split(INLINE).filter(Boolean).map((part, index) => {
+  const isCite = (part: string | undefined) => part !== undefined && /^\[\d/.test(part)
+
+  const inline = (value: string, keyPrefix: string): ReactNode[] => {
+    const parts = value.split(INLINE).filter(Boolean)
+    return parts.flatMap((part, index) => {
       const key = `${keyPrefix}-${index}`
-      if (part.startsWith('**') && part.endsWith('**')) return <strong key={key}>{part.slice(2, -2)}</strong>
-      if (part.startsWith('`') && part.endsWith('`')) return <code key={key}>{part.slice(1, -1)}</code>
-      if (/^\[\d/.test(part)) {
-        const numbers = part.slice(1, -1).split(',').map(n => Number(n.trim()))
-        return (
-          <span key={key} className="tutor-cite-group">
-            {numbers.map(n => {
-              const citation = citations?.find(item => item.n === n)
-              return citation
-                ? <button key={n} type="button" className="tutor-cite" title={citation.title} onClick={() => onCite(citation)}>{n}</button>
-                : <span key={n} className="tutor-cite tutor-cite--plain">{n}</span>
-            })}
-          </span>
-        )
+      // A citation sits against the word it supports: no gap before it or between two of them.
+      if (!part.trim() && (isCite(parts[index + 1]) || isCite(parts[index - 1]))) return []
+      if (isCite(parts[index + 1]) && /\s$/.test(part)) {
+        return [<span key={key}>{part.trimEnd()}</span>]
       }
-      return <span key={key}>{part}</span>
+      return [renderPart(part, key)]
     })
+  }
+
+  const renderPart = (part: string, key: string): JSX.Element => {
+    if (part.startsWith('**') && part.endsWith('**')) return <strong key={key}>{part.slice(2, -2)}</strong>
+    if (part.length > 2 && part.startsWith('*') && part.endsWith('*')) return <em key={key}>{part.slice(1, -1)}</em>
+    if (part.startsWith('`') && part.endsWith('`')) return <code key={key}>{part.slice(1, -1)}</code>
+    if (/^\[\d/.test(part)) {
+      const numbers = part.slice(1, -1).split(',').map(n => Number(n.trim()))
+      return (
+        <span key={key} className="tutor-cite-group">
+          {numbers.map(n => {
+            const citation = citations?.find(item => item.n === n)
+            return citation
+              ? <button key={n} type="button" className="tutor-cite" title={citation.title} onClick={() => onCite(citation)}>{n}</button>
+              : <span key={n} className="tutor-cite tutor-cite--plain">{n}</span>
+          })}
+        </span>
+      )
+    }
+    return <span key={key}>{part}</span>
+  }
 
   const flushParagraph = () => {
     if (paragraph.length) {
