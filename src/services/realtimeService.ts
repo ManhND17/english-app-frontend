@@ -5,12 +5,14 @@ import type {
   ChatMessageEventData,
   ChatReadEventData,
   RealtimeEvent,
+  TutorRealtimeEvent,
 } from '../types'
 
 export const REALTIME_CHAT_MESSAGE_EVENT = 'english-app:realtime-chat-message'
 export const REALTIME_CHAT_MESSAGE_UPDATED_EVENT = 'english-app:realtime-chat-message-updated'
 export const REALTIME_CHAT_READ_EVENT = 'english-app:realtime-chat-read'
 export const REALTIME_CHAT_CONVERSATION_EVENT = 'english-app:realtime-chat-conversation'
+export const REALTIME_TUTOR_EVENT = 'english-app:realtime-tutor'
 
 /**
  * The server sends the message itself as `data` (shared with the mobile app); older code expected
@@ -106,6 +108,12 @@ class RealtimeClient {
               })
             )
             window.dispatchEvent(new Event(CHAT_UNREAD_CHANGED))
+          } else if (payload.type.startsWith('tutor.')) {
+            window.dispatchEvent(
+              new CustomEvent<TutorRealtimeEvent>(REALTIME_TUTOR_EVENT, {
+                detail: { type: payload.type, data: payload.data } as TutorRealtimeEvent,
+              })
+            )
           } else if (payload.type === 'chat.read') {
             window.dispatchEvent(
               new CustomEvent<ChatReadEventData>(REALTIME_CHAT_READ_EVENT, {

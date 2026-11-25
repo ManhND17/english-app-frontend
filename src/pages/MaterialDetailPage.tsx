@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { canChangeItem } from '../lib/currentUser'
-import { ArrowLeft, Download, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, Bot, Download, Pencil, Trash2 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -105,6 +105,15 @@ export default function MaterialDetailPage({ courseId, materialId, role }: { cou
             <span className="rs-meta-line">{FILE_TYPE_LABELS[material.fileType]} · {formatFileSize(material.fileSizeKb)} · Cập nhật {formatDateTime(material.updatedAt || material.uploadedAt)}</span>
           </div>
           <span className="rs-footer-actions rs-viewer-actions">
+            {material.aiStatus === 'READY' && (
+              <Button variant="outline" icon={<Bot size={15} />} onClick={() => navigate(`/tutor?materialId=${material.id}`)}>Hỏi AI về tài liệu này</Button>
+            )}
+            {(material.aiStatus === 'PENDING' || material.aiStatus === 'PROCESSING') && (
+              <Button variant="outline" icon={<Bot size={15} />} disabled title="Tài liệu mới tải lên sẵn sàng sau khoảng 1 phút">Đang xử lý tài liệu</Button>
+            )}
+            {material.aiStatus === 'NO_TEXT' && (
+              <Button variant="outline" icon={<Bot size={15} />} disabled title="Tài liệu dạng ảnh scan, gia sư AI không đọc được chữ">Không đọc được chữ</Button>
+            )}
             <Button variant="outline" icon={<Download size={15} />} loading={downloading} loadingText="Đang tải…" onClick={() => void download()}>Tải về</Button>
             {canChangeItem(role, material.teacherId) && <Button variant="outline" icon={<Pencil size={15} />} onClick={() => setEditing(true)}>Chỉnh sửa</Button>}
             {canChangeItem(role, material.teacherId) && <Button variant="ghost" className="cc-danger-button" icon={<Trash2 size={15} />} onClick={() => setConfirmingDelete(true)}>Xóa</Button>}
