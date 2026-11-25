@@ -1187,3 +1187,5 @@
     animation: none;
   }
 }
+.me-sim-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.me-number { width: 130px; }

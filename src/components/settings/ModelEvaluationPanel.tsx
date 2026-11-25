@@ -4,6 +4,7 @@ import Button from '../common/Button'
 import SectionErrorBoundary from './SectionErrorBoundary'
 import SectionLayout from './SectionLayout'
 import AhpSection from './evaluation/AhpSection'
+import CatSimulationSection from './evaluation/CatSimulationSection'
 import EloSection from './evaluation/EloSection'
 import KalmanSection from './evaluation/KalmanSection'
 import RecommendationSection from './evaluation/RecommendationSection'
@@ -12,13 +13,14 @@ import PeriodFilter, { usePeriodFilter } from './evaluation/PeriodFilter'
 import { toast } from '../../lib/toast'
 import { adaptiveEvaluationService, DateRange } from '../../services/adaptiveEvaluationService'
 
-type Section = 'elo' | 'kalman' | 'review' | 'recommendation' | 'ahp'
+type Section = 'elo' | 'kalman' | 'review' | 'recommendation' | 'cat' | 'ahp'
 
 const SECTIONS: Array<{ key: Section; label: string }> = [
   { key: 'elo', label: 'Năng lực kỹ năng (Elo)' },
   { key: 'kalman', label: 'Phát âm, nói (Kalman)' },
   { key: 'review', label: 'Ôn từ vựng (FSRS)' },
   { key: 'recommendation', label: 'Gợi ý học hôm nay' },
+  { key: 'cat', label: 'Bài kiểm tra thích ứng' },
   { key: 'ahp', label: 'Trọng số ưu tiên (AHP)' },
 ]
 
@@ -83,7 +85,7 @@ export default function ModelEvaluationPanel() {
           đặt biến môi trường cho backend và triển khai lại. Khi dữ liệu còn ít, kết quả được đánh dấu &ldquo;Chưa đủ dữ liệu&rdquo;.
         </p>
       </div>
-      {section !== 'ahp' && (
+      {section !== 'ahp' && section !== 'cat' && (
         <div className="me-toolbar">
           <PeriodFilter state={periodState} />
           <Button variant="outline" size="sm" icon={<RefreshCw size={14} />} onClick={retry} disabled={!ready}>Tính lại</Button>
@@ -107,6 +109,7 @@ export default function ModelEvaluationPanel() {
             {recommendation.data && <RecommendationSection data={recommendation.data} />}
           </State>
         )}
+        {section === 'cat' && <CatSimulationSection />}
         {section === 'ahp' && <AhpSection />}
       </SectionErrorBoundary>
     </SectionLayout>

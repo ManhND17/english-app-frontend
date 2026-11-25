@@ -235,7 +235,50 @@ export default function AlgorithmsPanel() {
         ]} />
       </AlgorithmCard>)}
 
-      {section === 'placement' && available.placement && (<AlgorithmCard title="Bài kiểm tra đầu vào và cuối khóa (thích ứng)"
+      {section === 'placement' && available.placement && placement.model === 'BAYES_1PL_V1' && (<AlgorithmCard title="Bài kiểm tra đầu vào và cuối khóa (Bayesian CAT)"
+        formula={{
+          lines: [
+            {
+              label: 'Xác suất trả lời đúng (IRT 1PL, thang Elo)',
+              tex: String.raw`P(\theta, b) = \frac{1}{1 + 10^{(b - \theta)/400}}`,
+            },
+            {
+              label: 'Cập nhật niềm tin sau mỗi câu',
+              tex: String.raw`w'_j \propto w_j \, P_j^{\,y} (1 - P_j)^{1 - y}`,
+            },
+            {
+              label: 'Ước lượng năng lực và độ bất định',
+              tex: String.raw`\hat\theta = \sum_j w_j \theta_j, \quad SD = \sqrt{\sum_j w_j (\theta_j - \hat\theta)^2}`,
+            },
+            {
+              label: 'Chọn câu tiếp theo (MEPV)',
+              tex: String.raw`b^* = \arg\min_b \; q\,\mathrm{Var}(\theta \mid \text{right}) + (1 - q)\,\mathrm{Var}(\theta \mid \text{wrong})`,
+            },
+          ],
+          legend: [
+            { tex: String.raw`\theta_j`, text: `điểm năng lực trên lưới, ${placement.gridPoints ?? '—'} điểm từ ${num(placement.gridMin ?? 0)} đến ${num(placement.gridMax ?? 0)}, bước ${num(placement.gridStep ?? 0)}` },
+            { tex: 'w_j', text: 'xác suất năng lực bằng θⱼ; khởi đầu là phân phối chuẩn', value: String.raw`N(${tex(placement.priorMean ?? 0)},\ ${tex(placement.priorSd ?? 0)}^2)` },
+            { tex: 'b', text: 'độ khó câu hỏi: mốc CEFR của câu (A1 = 800 … C2 = 1550) cho đến khi hiệu chỉnh từ dữ liệu' },
+            { tex: 'y', text: '1 nếu đúng, 0 nếu sai' },
+            { tex: 'q', text: 'xác suất dự đoán trả lời đúng câu đang xét' },
+          ],
+          notes: [
+            'Mỗi kỹ năng có ước lượng riêng; câu hỏi vẫn luân phiên theo thứ tự kỹ năng. Bậc CEFR của kỹ năng là bậc có xác suất lớn nhất, không quá một bậc trên câu khó nhất đã làm.',
+            'Phát âm không đưa vào IRT (điểm liên tục của Azure): giữ cách tăng/giảm một bậc và điểm trung bình. Bài đầu vào và cuối khóa dùng cùng phân phối khởi đầu để so tiến bộ độc lập.',
+            'Đây là ước lượng để cá nhân hóa, không phải chứng nhận CEFR; độ khó câu hỏi cần hiệu chỉnh trên dữ liệu thật.',
+          ],
+        }}>
+        <Params rows={[
+          ['Mô hình', placement.model ?? '—'],
+          ['Kỹ năng ước lượng bằng IRT', (placement.irtSkills ?? []).map(skill => SKILL_LABELS[skill] ?? skill).join(', ')],
+          ['Thứ tự kỹ năng', placement.skillOrder.map(skill => SKILL_LABELS[skill] ?? skill).join(' → ')],
+          ['Số câu bài đầu vào / cuối khóa', `${placement.placementQuestions} / ${placement.finalTestQuestions}`],
+          ['Phân phối khởi đầu', `trung bình ${num(placement.priorMean ?? 0)}, độ lệch ${num(placement.priorSd ?? 0)}`],
+          ['Lưới năng lực', `${placement.gridPoints ?? '—'} điểm, ${num(placement.gridMin ?? 0)}–${num(placement.gridMax ?? 0)}, bước ${num(placement.gridStep ?? 0)}`],
+        ]} />
+      </AlgorithmCard>)}
+
+      {section === 'placement' && available.placement && placement.model !== 'BAYES_1PL_V1' && (<AlgorithmCard title="Bài kiểm tra đầu vào và cuối khóa (thích ứng)"
         formula={{
           lines: [
             { label: 'Bậc khởi đầu của mỗi kỹ năng', tex: String.raw`L_0 = L_{\text{start}}`, substituted: String.raw`L_0 = \text{${placement.startLevel}}` },

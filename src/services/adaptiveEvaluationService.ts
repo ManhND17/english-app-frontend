@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { AhpResult, ModelEvaluation, RecommendationMetrics, ReviewCalibration } from '../types'
+import type { AhpResult, CatSimulation, ModelEvaluation, RecommendationMetrics, ReviewCalibration } from '../types'
 
 export interface DateRange {
   /** 'YYYY-MM-DD'; empty = all history */
@@ -22,6 +22,9 @@ export const adaptiveEvaluationService = {
   reviewCalibration: (range: DateRange) => api<ReviewCalibration>(`/admin/adaptive/review-calibration${query(range)}`),
   recommendationMetrics: (range: DateRange) =>
     api<RecommendationMetrics>(`/admin/adaptive/recommendation-metrics${query(range)}`),
+  /** Staircase against the Bayesian adaptive test on simulated learners (deterministic for a seed). */
+  catSimulation: (purpose: 'PLACEMENT' | 'FINAL', learners: number, seed: number) =>
+    api<CatSimulation>(`/admin/adaptive/cat-simulation?purpose=${purpose}&learners=${learners}&seed=${seed}`),
   /** One 4 x 4 matrix per teacher, rows and columns NEED, GOAL, ROADMAP, DEADLINE. */
   ahp: (matrices: number[][][]) =>
     api<AhpResult>('/admin/adaptive/ahp', { method: 'POST', body: JSON.stringify({ matrices }) }),

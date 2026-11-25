@@ -2074,6 +2074,15 @@ export interface AlgorithmParameters {
     startLevel: string
     placementQuestions: number
     finalTestQuestions: number
+    /** BAYES_1PL_V1 or STAIRCASE (older servers send neither) */
+    model?: string
+    irtSkills?: string[]
+    priorMean?: number
+    priorSd?: number
+    gridMin?: number
+    gridMax?: number
+    gridStep?: number
+    gridPoints?: number
   }
   learner: {
     placementConfidence: number
@@ -2456,4 +2465,26 @@ export interface TutorUsage {
   topUsers: { userId: number; fullName: string; role: string; questions: number; inputTokens: number; outputTokens: number }[]
   failureRate: number
   documents: Record<string, number>
+}
+
+export interface CatSimulationMetrics {
+  mae: number
+  rmse: number
+  cefrExactPct: number
+  cefrWithinOnePct: number
+  coverage90Pct: number | null
+  averageSd: number | null
+  p95SelectionMs: number
+}
+
+export interface CatSimulation {
+  purpose: 'PLACEMENT' | 'FINAL'
+  itemsPerSkill: number
+  learners: number
+  seed: number
+  priorMean: number
+  priorSd: number
+  bankSizes: Record<string, number>
+  syntheticBanks: string[]
+  scenarios: Array<{ key: string; label: string; guessing: number; difficultyNoise: number; staircase: CatSimulationMetrics; bayes: CatSimulationMetrics }>
 }
