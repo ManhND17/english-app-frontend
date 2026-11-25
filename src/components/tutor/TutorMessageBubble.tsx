@@ -1,5 +1,7 @@
-import { Bot, BookOpen, FileText, RotateCcw, Square } from 'lucide-react'
+import { Bot, BookOpen, Check, Copy, FileText, RotateCcw, Square } from 'lucide-react'
+import { useState } from 'react'
 import Button from '../common/Button'
+import { toast } from '../../lib/toast'
 import TutorMarkdown from './TutorMarkdown'
 import type { TutorAction, TutorCitation, TutorMessage } from '../../types'
 
@@ -29,6 +31,16 @@ export default function TutorMessageBubble({ message, error, onCite, onAction, o
     )
   }
 
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.content)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1500)
+    } catch {
+      toast.error('Không sao chép được')
+    }
+  }
   const streaming = message.status === 'STREAMING'
   const citations = message.citations ?? []
   const actions = message.actions ?? []
@@ -70,6 +82,13 @@ export default function TutorMessageBubble({ message, error, onCite, onAction, o
         {streaming && (
           <div className="tutor-bubble-footer">
             <Button variant="ghost" size="sm" icon={<Square size={13} />} onClick={() => onCancel(message.id)}>Dừng</Button>
+          </div>
+        )}
+        {!streaming && message.content && (
+          <div className="tutor-bubble-footer">
+            <Button variant="ghost" size="sm" icon={copied ? <Check size={13} /> : <Copy size={13} />} onClick={() => void copy()}>
+              {copied ? 'Đã sao chép' : 'Sao chép'}
+            </Button>
           </div>
         )}
         {message.status === 'CANCELLED' && <div className="tutor-status">Đã dừng</div>}

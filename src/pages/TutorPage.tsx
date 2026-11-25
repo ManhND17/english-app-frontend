@@ -7,6 +7,7 @@ import TutorChatHeader from '../components/tutor/TutorChatHeader'
 import TutorComposer from '../components/tutor/TutorComposer'
 import TutorConversationList from '../components/tutor/TutorConversationList'
 import TutorMessageBubble from '../components/tutor/TutorMessageBubble'
+import TutorSuggestions from '../components/tutor/TutorSuggestions'
 import { useTutorMessages } from '../hooks/useTutorMessages'
 import { ApiError } from '../lib/api'
 import { toast } from '../lib/toast'
@@ -17,6 +18,8 @@ import type { TutorAction, TutorCitation, TutorConversation, TutorDocument, Tuto
 const PAGE_SIZE = 30
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
 const MAX_ATTACHMENTS = 3
+
+const role = localStorage.getItem('english-app.role')
 
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback)
 
@@ -250,11 +253,8 @@ export default function TutorPage() {
                 {messagesLoading ? (
                   <div className="tutor-sidebar-note">Đang tải tin nhắn…</div>
                 ) : messages.length === 0 ? (
-                  <div className="tutor-hint">
-                    {conversation.document
-                      ? 'Bấm “Tóm tắt” để xem ý chính của tài liệu, hoặc hỏi về một trang/slide cụ thể.'
-                      : 'Ví dụ: “Giải thích khác nhau giữa present perfect và past simple”, “Gợi ý bài luyện câu điều kiện loại 2”.'}
-                  </div>
+                  <TutorSuggestions disabled={busy || sending} forTeacher={role === 'TEACHER' || role === 'ADMIN'}
+                    hasDocument={Boolean(conversation.document)} onPick={question => void send('ASK', question)} />
                 ) : messages.map(message => (
                   <TutorMessageBubble key={message.id} message={message} error={errors[message.id]}
                     onCite={citation => openSource(citation.sourceType, citation.sourceId, citation.courseId)}

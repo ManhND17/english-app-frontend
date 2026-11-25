@@ -93,11 +93,20 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   font-weight: 600;
   font-size: 0.875rem;
+}
+
+.tutor-conversation-title span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tutor-bubble--ai em {
+  font-style: italic;
 }
 
 .tutor-conversation-title svg {
@@ -294,7 +303,7 @@
 .tutor-cite-group {
   display: inline-flex;
   gap: 2px;
-  margin: 0 2px;
+  margin: 0 1px 0 3px;
   vertical-align: super;
 }
 
@@ -500,4 +509,52 @@
   .tutor-document-title {
     max-width: 140px;
   }
+}
+
+.tutor-suggestions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: auto;
+  max-width: 560px;
+  text-align: center;
+}
+
+.tutor-suggestions-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.tutor-suggestions-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.tutor-suggestion {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.tutor-suggestion:hover:not(:disabled) {
+  border-color: var(--brand);
+  background: var(--brand-50);
+  color: var(--brand-600);
+}
+
+.tutor-suggestion:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

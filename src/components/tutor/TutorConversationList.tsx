@@ -36,7 +36,7 @@ export default function TutorConversationList({ conversations, activeId, loading
             onClick={() => onSelect(conversation.id)}>
             <span className="tutor-conversation-title">
               {conversation.document && <FileText size={13} aria-label="Gắn tài liệu" />}
-              {conversation.title || 'Hội thoại mới'}
+              <span>{conversation.title || 'Hội thoại mới'}</span>
             </span>
             <span className="tutor-conversation-time">{formatDateTime(conversation.updatedAt)}</span>
           </button>
