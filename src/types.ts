@@ -555,6 +555,8 @@ export type TeachingMaterial = {
   isLivePresenting?: boolean
   uploadedAt?: string
   updatedAt?: string
+  /** Whether the AI tutor can answer about this material; null when the tutor is off. */
+  aiStatus?: TutorMaterialAiStatus | null
 }
 
 export type SyllabusItem = {
@@ -2357,4 +2359,101 @@ export interface AhpResult {
   judgeConsistencyRatios: number[]
   priorityWeights: Record<string, number>
   configuration: Record<string, string>
+}
+
+// ===== AI tutor =====
+
+export type TutorDocumentStatus = 'PENDING' | 'PROCESSING' | 'READY' | 'NO_TEXT' | 'FAILED'
+export type TutorMaterialAiStatus = TutorDocumentStatus | 'UNSUPPORTED'
+export type TutorMessageRole = 'USER' | 'ASSISTANT'
+export type TutorMessageMode = 'ASK' | 'SUMMARY'
+export type TutorMessageStatus = 'STREAMING' | 'COMPLETED' | 'CANCELLED' | 'FAILED'
+export type TutorSourceType = 'GRAMMAR_POINT' | 'EXERCISE_ITEM' | 'VOCABULARY' | 'MATERIAL' | 'ATTACHMENT'
+export type TutorActionType = 'OPEN_EXERCISE' | 'OPEN_GRAMMAR' | 'OPEN_VOCABULARY' | 'OPEN_MATERIAL'
+
+export interface TutorDocument {
+  id: number
+  kind: 'MATERIAL' | 'ATTACHMENT'
+  materialId: number | null
+  courseId: number | null
+  conversationId: number | null
+  title: string
+  fileType: 'PDF' | 'DOCX' | 'PPTX' | 'XLSX' | 'TXT'
+  status: TutorDocumentStatus
+  pageCount: number | null
+  truncated: boolean | null
+  hasSummary: boolean | null
+  expiresAt: string | null
+}
+
+export interface TutorConversation {
+  id: number
+  title: string | null
+  document: TutorDocument | null
+  /** Only in the conversation detail; null in the list. */
+  attachments: TutorDocument[] | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TutorCitation {
+  n: number
+  sourceType: TutorSourceType
+  sourceId: number
+  courseId?: number
+  title: string
+  page?: number
+}
+
+export interface TutorAction {
+  type: TutorActionType
+  id: number
+  label: string
+  courseId?: number
+  page?: number
+}
+
+export interface TutorMessage {
+  id: number
+  conversationId: number
+  role: TutorMessageRole
+  mode: TutorMessageMode
+  documentId: number | null
+  content: string
+  citations: TutorCitation[] | null
+  actions: TutorAction[] | null
+  status: TutorMessageStatus
+  createdAt: string
+}
+
+export interface TutorSendMessageRequest {
+  content?: string
+  mode?: TutorMessageMode
+  documentId?: number
+  clientMessageId: string
+}
+
+export interface TutorSendMessageResponse {
+  userMessageId: number
+  assistantMessageId: number | null
+  status: TutorMessageStatus
+}
+
+/** tutor.* realtime events; they may arrive out of order (see docs/ai_tutor design §5.2). */
+export type TutorRealtimeEvent =
+  | { type: 'tutor.delta'; data: { messageId: number; seq: number; text: string } }
+  | { type: 'tutor.citations'; data: { messageId: number; items: TutorCitation[] } }
+  | { type: 'tutor.actions'; data: { messageId: number; items: TutorAction[] } }
+  | { type: 'tutor.done'; data: { messageId: number; status: TutorMessageStatus; content: string; inputTokens: number | null; outputTokens: number | null } }
+  | { type: 'tutor.error'; data: { messageId: number; code: number; message: string } }
+  | { type: 'tutor.document'; data: { documentId: number; status: TutorDocumentStatus; pageCount: number | null; truncated: boolean } }
+
+export interface TutorUsage {
+  from: string
+  to: string
+  days: { date: string; questions: number; summaries: number; inputTokens: number; outputTokens: number; failed: number }[]
+  byRole: { role: string; questions: number; inputTokens: number; outputTokens: number }[]
+  topUsers: { userId: number; fullName: string; role: string; questions: number; inputTokens: number; outputTokens: number }[]
+  failureRate: number
+  documents: Record<string, number>
 }

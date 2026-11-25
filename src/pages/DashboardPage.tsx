@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, History, GraduationCap, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, Bot, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, History, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
@@ -24,6 +24,7 @@ import SubscriptionManagementPage from './SubscriptionManagementPage'
 import SystemSettingsPage from './SystemSettingsPage'
 import TeacherOverviewPage from './TeacherOverviewPage'
 import TopicManagementPage from './TopicManagementPage'
+import TutorPage from './TutorPage'
 import UserManagementPage from './UserManagementPage'
 import VocabularyManagementPage from './VocabularyManagementPage'
 
@@ -81,6 +82,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         { key: 'courses', label: 'Khóa học', icon: <GraduationCap size={15} />, apiPath: '/api/v1/admin/courses' },
         { key: 'enrollment-requests', label: 'Xét duyệt vào khóa học', icon: <ClipboardCheck size={15} />, apiPath: '/api/v1/admin/enrollment-requests' },
         { key: 'chat', label: 'Tin nhắn', icon: <MessageSquare size={15} />, apiPath: '/api/v1/chat' },
+        { key: 'tutor', label: 'Gia sư AI', icon: <Bot size={15} />, apiPath: '/api/v1/tutor' },
         { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} />, apiPath: '/api/v1/admin/leaderboards/global' },
       ],
     },
@@ -120,6 +122,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         // Học viên, lộ trình, tài liệu, bài tập, chấm điểm và nhật ký của một khóa học nằm trong trang chi tiết khóa học.
         { key: 'my_courses', label: 'Khóa học của tôi', icon: <GraduationCap size={15} />, apiPath: '/api/v1/teacher/courses' },
         { key: 'chat', label: 'Tin nhắn', icon: <MessageSquare size={15} />, apiPath: '/api/v1/chat' },
+        { key: 'tutor', label: 'Gia sư AI', icon: <Bot size={15} />, apiPath: '/api/v1/tutor' },
         { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} />, apiPath: '/api/v1/leaderboards/global' },
       ],
     },
@@ -342,7 +345,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
           </div>
         </header>
 
-        <div className={`admin-body ${active === 'chat' && !materialRoute && !studentRoute && !learnerRoute && !courseNewRoute && !courseRoute ? 'admin-body--fixed' : ''}`}>
+        <div className={`admin-body ${(active === 'chat' || active === 'tutor') && !materialRoute && !studentRoute && !learnerRoute && !courseNewRoute && !courseRoute ? 'admin-body--fixed' : ''}`}>
           {materialRoute ? (
             <MaterialDetailPage key={location.pathname} courseId={materialRoute.courseId} materialId={materialRoute.materialId} role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : studentRoute ? (
@@ -371,6 +374,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <CourseManagementPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'chat' ? (
             <ChatPage />
+          ) : active === 'tutor' ? (
+            <TutorPage />
           ) : active === 'enrollment-requests' && role === 'ADMIN' ? (
             <EnrollmentRequestsPage />
           ) : active === 'questions' ? (

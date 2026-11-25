@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import TutorUsagePanel from '../components/tutor/TutorUsagePanel'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, Crown, GraduationCap, Megaphone, UserPlus } from 'lucide-react'
 import AreaTrendChart, { type AreaTrendDatum } from '../components/charts/AreaTrendChart'
@@ -308,6 +309,8 @@ export default function AdminOverviewPage({ onNavigate }: AdminOverviewPageProps
             </ul>
           )}
         </section>
+
+        <TutorUsagePanel onOpen={() => go('tutor')} />
       </div>
     </div>
   )
