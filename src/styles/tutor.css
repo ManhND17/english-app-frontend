@@ -178,6 +178,15 @@
   display: none;
 }
 
+.tutor-document-removed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--danger);
+  font-size: 0.8125rem;
+}
+
 .tutor-documents {
   display: flex;
   flex-wrap: wrap;

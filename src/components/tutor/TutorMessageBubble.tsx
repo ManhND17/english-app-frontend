@@ -4,6 +4,7 @@ import Button from '../common/Button'
 import { toast } from '../../lib/toast'
 import TutorMarkdown from './TutorMarkdown'
 import type { TutorAction, TutorCitation, TutorMessage } from '../../types'
+import { pageWord } from '../../utils/tutorUnits'
 
 interface Props {
   message: TutorMessage
@@ -60,7 +61,7 @@ export default function TutorMessageBubble({ message, error, onCite, onAction, o
               <button key={citation.n} type="button" className="tutor-source" onClick={() => onCite(citation)}>
                 <span className="tutor-source-n">{citation.n}</span>
                 <span className="tutor-source-text">
-                  {SOURCE_LABELS[citation.sourceType]} · {citation.title}{citation.page ? ` · trang ${citation.page}` : ''}
+                  {SOURCE_LABELS[citation.sourceType]} · {citation.title}{citation.page ? ` · ${pageWord(citation.unit)} ${citation.page}` : ''}
                 </span>
               </button>
             ))}
