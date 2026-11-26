@@ -7,17 +7,17 @@ interface Props {
   busy: boolean
   canAttach: boolean
   uploading: boolean
+  maxChars: number
   onSend: (text: string) => Promise<boolean>
   onAttach: (file: File) => void
 }
 
-export const TUTOR_MAX_CHARS = 1000
 const ACCEPTED_FILES = '.pdf,.docx,.pptx,.txt'
 
-export default function TutorComposer({ disabled, busy, canAttach, uploading, onSend, onAttach }: Props) {
+export default function TutorComposer({ disabled, busy, canAttach, uploading, maxChars, onSend, onAttach }: Props) {
   const [text, setText] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
-  const tooLong = text.length > TUTOR_MAX_CHARS
+  const tooLong = text.length > maxChars
   const blocked = disabled || busy || tooLong || !text.trim()
 
   const submit = async () => {
@@ -48,7 +48,7 @@ export default function TutorComposer({ disabled, busy, canAttach, uploading, on
               void submit()
             }
           }} />
-        <span className={`tutor-composer-count ${tooLong ? 'is-over' : ''}`}>{text.length}/{TUTOR_MAX_CHARS}</span>
+        <span className={`tutor-composer-count ${tooLong ? 'is-over' : ''}`}>{text.length}/{maxChars}</span>
       </label>
       <Button size="icon" aria-label="Gửi câu hỏi" title="Gửi" disabled={blocked} onClick={() => void submit()}>
         <SendHorizontal size={17} />

@@ -13,11 +13,11 @@ import { ApiError } from '../lib/api'
 import { toast } from '../lib/toast'
 import { realtimeService } from '../services/realtimeService'
 import { tutorService } from '../services/tutorService'
-import type { TutorAction, TutorCitation, TutorConversation, TutorDocument, TutorMessage, TutorMessageMode } from '../types'
+import type { TutorAction, TutorCitation, TutorConfig, TutorConversation, TutorDocument, TutorMessage, TutorMessageMode } from '../types'
 
 const PAGE_SIZE = 30
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
-const MAX_ATTACHMENTS = 3
+const DEFAULT_LIMITS = { maxMessageChars: 1000, maxAttachments: 3 }
 
 const role = localStorage.getItem('english-app.role')
 
@@ -40,6 +40,7 @@ export default function TutorPage() {
   const [sending, setSending] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [config, setConfig] = useState<TutorConfig | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const openedMaterial = useRef<number | null>(null)
 
@@ -69,6 +70,8 @@ export default function TutorPage() {
   useEffect(() => {
     void realtimeService.connect()
     void loadList()
+    // The defaults apply until it loads, or if it fails: the server checks the limits again anyway.
+    tutorService.config().then(setConfig).catch(() => undefined)
   }, [loadList])
 
   useEffect(() => {
@@ -143,7 +146,7 @@ export default function TutorPage() {
         clientMessageId: crypto.randomUUID(),
       })
       const now = new Date().toISOString()
-      const base = { conversationId: conversation.id, mode, documentId: documentId ?? null, citations: null, actions: null, createdAt: now }
+      const base = { conversationId: conversation.id, mode, documentId: documentId ?? null, citations: [], actions: [], createdAt: now }
       addTurn(
         { ...base, id: response.userMessageId, role: 'USER', content, status: 'COMPLETED' },
         { ...base, id: response.assistantMessageId ?? -response.userMessageId, role: 'ASSISTANT', content: '', status: response.status },
@@ -264,7 +267,8 @@ export default function TutorPage() {
                 <div ref={bottomRef} />
               </div>
               <TutorComposer disabled={messagesLoading} busy={busy || sending} uploading={uploading}
-                canAttach={attachmentCount < MAX_ATTACHMENTS}
+                maxChars={config?.maxMessageChars ?? DEFAULT_LIMITS.maxMessageChars}
+                canAttach={attachmentCount < (config?.attachment.maxPerConversation ?? DEFAULT_LIMITS.maxAttachments)}
                 onSend={text => send('ASK', text)} onAttach={file => void attach(file)} />
             </>
           )}

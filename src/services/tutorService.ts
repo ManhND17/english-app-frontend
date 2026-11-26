@@ -1,6 +1,7 @@
 import { api } from '../lib/api'
 import type {
   PageResponse,
+  TutorConfig,
   TutorConversation,
   TutorDocument,
   TutorMessage,
@@ -10,6 +11,7 @@ import type {
 } from '../types'
 
 export const tutorService = {
+  config: () => api<TutorConfig>('/tutor/config'),
   createConversation: (materialId?: number) =>
     api<TutorConversation>('/tutor/conversations', {
       method: 'POST',
@@ -30,6 +32,7 @@ export const tutorService = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  getMessage: (messageId: number) => api<TutorMessage>(`/tutor/messages/${messageId}`),
   cancelMessage: (messageId: number) => api<void>(`/tutor/messages/${messageId}/cancel`, { method: 'POST' }),
   deleteConversation: (conversationId: number) =>
     api<void>(`/tutor/conversations/${conversationId}`, { method: 'DELETE' }),
