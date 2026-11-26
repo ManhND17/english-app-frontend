@@ -2379,6 +2379,7 @@ export type TutorMessageMode = 'ASK' | 'SUMMARY'
 export type TutorMessageStatus = 'STREAMING' | 'COMPLETED' | 'CANCELLED' | 'FAILED'
 export type TutorSourceType = 'GRAMMAR_POINT' | 'EXERCISE_ITEM' | 'VOCABULARY' | 'MATERIAL' | 'ATTACHMENT'
 export type TutorActionType = 'OPEN_EXERCISE' | 'OPEN_GRAMMAR' | 'OPEN_VOCABULARY' | 'OPEN_MATERIAL'
+export type TutorFileType = 'PDF' | 'DOCX' | 'PPTX' | 'XLSX' | 'TXT'
 
 export interface TutorDocument {
   id: number
@@ -2387,7 +2388,7 @@ export interface TutorDocument {
   courseId: number | null
   conversationId: number | null
   title: string
-  fileType: 'PDF' | 'DOCX' | 'PPTX' | 'XLSX' | 'TXT'
+  fileType: TutorFileType
   status: TutorDocumentStatus
   pageCount: number | null
   truncated: boolean | null
@@ -2429,10 +2430,18 @@ export interface TutorMessage {
   mode: TutorMessageMode
   documentId: number | null
   content: string
-  citations: TutorCitation[] | null
-  actions: TutorAction[] | null
+  citations: TutorCitation[]
+  actions: TutorAction[]
   status: TutorMessageStatus
   createdAt: string
+}
+
+export interface TutorConfig {
+  /** false: every other tutor endpoint answers 503 (9512). */
+  enabled: boolean
+  maxMessageChars: number
+  dailyLimit: number | null
+  attachment: { fileTypes: TutorFileType[]; maxBytes: number; maxPerConversation: number; retentionDays: number }
 }
 
 export interface TutorSendMessageRequest {
@@ -2448,14 +2457,15 @@ export interface TutorSendMessageResponse {
   status: TutorMessageStatus
 }
 
-/** tutor.* realtime events; they may arrive out of order (see docs/ai_tutor design §5.2). */
+/** tutor.* realtime events; they may arrive out of order (backend docs/ai_tutor/realtime-tutor.md). */
 export type TutorRealtimeEvent =
-  | { type: 'tutor.delta'; data: { messageId: number; seq: number; text: string } }
-  | { type: 'tutor.citations'; data: { messageId: number; items: TutorCitation[] } }
-  | { type: 'tutor.actions'; data: { messageId: number; items: TutorAction[] } }
-  | { type: 'tutor.done'; data: { messageId: number; status: TutorMessageStatus; content: string; inputTokens: number | null; outputTokens: number | null } }
-  | { type: 'tutor.error'; data: { messageId: number; code: number; message: string } }
-  | { type: 'tutor.document'; data: { documentId: number; status: TutorDocumentStatus; pageCount: number | null; truncated: boolean } }
+  | { type: 'tutor.delta'; data: { messageId: number; conversationId: number; seq: number; text: string } }
+  | { type: 'tutor.citations'; data: { messageId: number; conversationId: number; items: TutorCitation[] } }
+  | { type: 'tutor.actions'; data: { messageId: number; conversationId: number; items: TutorAction[] } }
+  | { type: 'tutor.done'; data: { messageId: number; conversationId: number; status: TutorMessageStatus; content: string;
+      citations: TutorCitation[]; actions: TutorAction[]; inputTokens: number | null; outputTokens: number | null } }
+  | { type: 'tutor.error'; data: { messageId: number; conversationId: number; status: 'FAILED'; code: number; message: string; content: string } }
+  | { type: 'tutor.document'; data: { documentId: number; conversationId: number | null; status: TutorDocumentStatus; pageCount: number | null; truncated: boolean } }
 
 export interface TutorUsage {
   from: string
