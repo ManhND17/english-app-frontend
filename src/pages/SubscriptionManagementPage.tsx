@@ -713,7 +713,7 @@ function PlanEditModal({ plan, onClose, onSaved }: PlanEditModalProps) {
   const [scenarioLimit, setScenarioLimit] = useState(plan.customScenarioLimit != null ? String(plan.customScenarioLimit) : '')
   const [turnLimit, setTurnLimit] = useState(plan.customSessionTurnLimit != null ? String(plan.customSessionTurnLimit) : '')
   const [tutorLimit, setTutorLimit] = useState(plan.tutorDailyLimit != null ? String(plan.tutorDailyLimit) : '')
-  const [description, setDescription] = useState(plan.description ?? '')
+  const [description, setDescription] = useState(plan.descriptionTemplate ?? plan.description ?? '')
   const [googleProductId, setGoogleProductId] = useState(plan.googleProductId ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -806,7 +806,13 @@ function PlanEditModal({ plan, onClose, onSaved }: PlanEditModalProps) {
             <div className="cf-field cf-span-2">
               <label htmlFor="sb-description">Mô tả</label>
               <textarea id="sb-description" className="cf-input cf-textarea" value={description} disabled={saving}
-                onChange={event => setDescription(event.target.value)} />
+                aria-describedby="sb-description-hint" onChange={event => setDescription(event.target.value)} />
+              <p id="sb-description-hint" className="sb-hint">
+                Viết số giới hạn bằng biến để chữ luôn khớp các ô phía trên: <code>{'{aiPromptLimit:lượt}'}</code>{' '}
+                <code>{'{customScenarioLimit:kịch bản}'}</code> <code>{'{customSessionTurnLimit:lượt nói}'}</code>{' '}
+                <code>{'{tutorDailyLimit:câu}'}</code>. Phần sau dấu hai chấm là đơn vị; ô giới hạn bỏ trống thì hiện
+                «không giới hạn». Mỗi câu kết thúc bằng dấu chấm sẽ thành một gạch đầu dòng.
+              </p>
             </div>
             {error && <div className="cc-modal-error cf-span-2" role="alert">{error}</div>}
           </div>
