@@ -65,6 +65,9 @@ const PLAN_ICONS: Record<PlanName, JSX.Element> = {
   PRO_MAX: <Crown size={15} />,
 }
 
+// coursePlanLabel names the type of a course, which has no Basic and shows it as Premium; here Basic is the free plan.
+const planLabel = (plan: PlanName) => (plan === 'BASIC' ? 'Basic' : coursePlanLabel(plan))
+
 export default function SubscriptionManagementPage() {
   const period = usePeriod('30d')
   const range = period.selection.range
@@ -217,7 +220,7 @@ export default function SubscriptionManagementPage() {
             setGranting(false)
             setLastGranted(granted)
             setTab('subscriptions')
-            toast.success(`Đã cấp gói ${coursePlanLabel(granted.plan)} cho ${granted.user.fullName} đến ${formatDate(granted.endDate)}.`)
+            toast.success(`Đã cấp gói ${planLabel(granted.plan)} cho ${granted.user.fullName} đến ${formatDate(granted.endDate)}.`)
             setReload(value => value + 1)
           }}
         />
@@ -327,7 +330,7 @@ function SubscriptionList({
             onChange={event => { setPlan(event.target.value as PlanName | ''); setPage(0) }}
           >
             <option value="">Mọi gói</option>
-            {PAID_PLANS.map(name => <option key={name} value={name}>{coursePlanLabel(name)}</option>)}
+            {PAID_PLANS.map(name => <option key={name} value={name}>{planLabel(name)}</option>)}
           </select>
           <select
             className="cm-select"
@@ -356,7 +359,7 @@ function SubscriptionList({
         <div className="sb-grant-banner" role="status">
           <Sparkles size={15} aria-hidden="true" />
           <span>
-            Đã cấp <strong>{coursePlanLabel(lastGranted.plan)}</strong> cho <strong>{lastGranted.user.fullName}</strong>.
+            Đã cấp <strong>{planLabel(lastGranted.plan)}</strong> cho <strong>{lastGranted.user.fullName}</strong>.
           </span>
           <div className="sb-grant-banner-actions">
             <Button
@@ -403,7 +406,7 @@ function SubscriptionList({
                   <strong title={item.user.fullName}>{item.user.fullName}</strong>
                   <span title={item.user.email}>{item.user.email}</span>
                 </td>
-                <td><span className="sb-plan">{PLAN_ICONS[item.plan]}{coursePlanLabel(item.plan)}</span></td>
+                <td><span className="sb-plan">{PLAN_ICONS[item.plan]}{planLabel(item.plan)}</span></td>
                 <td>
                   <span className="si-badges">
                     <span className={`sb-state sb-state--${item.state.toLowerCase()}`}>{STATE_LABELS[item.state]}</span>
@@ -544,7 +547,7 @@ function GrantModal({ plans, onClose, onGranted }: GrantModalProps) {
               <label htmlFor="sb-plan">Gói <span className="cf-required">*</span></label>
               <select id="sb-plan" className="cf-input" value={plan} disabled={saving}
                 onChange={event => setPlan(event.target.value as PlanName)}>
-                {PAID_PLANS.map(name => <option key={name} value={name}>{coursePlanLabel(name)}</option>)}
+                {PAID_PLANS.map(name => <option key={name} value={name}>{planLabel(name)}</option>)}
               </select>
             </div>
             <div className="cf-field">
@@ -596,7 +599,7 @@ function CancelModal({ subscription, onClose, onCancelled }: CancelModalProps) {
         </header>
         <div className="cf-modal-body">
           <p>
-            Kết thúc gói <strong>{coursePlanLabel(subscription.plan)}</strong> của <strong>{subscription.user.fullName}</strong>{' '}
+            Kết thúc gói <strong>{planLabel(subscription.plan)}</strong> của <strong>{subscription.user.fullName}</strong>{' '}
             (hạn {formatDate(subscription.endDate)})? Học viên sẽ trở về gói Basic.
           </p>
           {error && <div className="cc-modal-error" role="alert">{error}</div>}
@@ -626,13 +629,13 @@ function PlanList({ plans, onSaved }: PlanListProps) {
             <header className="sb-plan-head">
               <span className="sb-plan">
                 <span className="sb-plan-icon">{PLAN_ICONS[plan.name]}</span>
-                <span>{coursePlanLabel(plan.name)}</span>
+                <span>{planLabel(plan.name)}</span>
               </span>
               <Button
                 variant="ghost"
                 size="icon"
                 title="Sửa gói"
-                aria-label={`Sửa gói ${coursePlanLabel(plan.name)}`}
+                aria-label={`Sửa gói ${planLabel(plan.name)}`}
                 onClick={() => setEditing(plan)}
               >
                 <Pencil size={15} />
@@ -758,7 +761,7 @@ function PlanEditModal({ plan, onClose, onSaved }: PlanEditModalProps) {
     <div className="cc-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !saving) onClose() }}>
       <section className="cc-modal cf-modal sb-modal" role="dialog" aria-modal="true" aria-labelledby="sb-plan-title">
         <header className="cf-modal-header">
-          <h2 id="sb-plan-title">Sửa gói {coursePlanLabel(plan.name)}</h2>
+          <h2 id="sb-plan-title">Sửa gói {planLabel(plan.name)}</h2>
           <button type="button" className="cc-modal-close" aria-label="Đóng" disabled={saving} onClick={onClose}><X size={18} /></button>
         </header>
         <form onSubmit={submit}>
