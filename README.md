@@ -32,4 +32,3 @@ Backend mặc định chạy ở `http://localhost:8080`. Đổi `VITE_API_URL` 
 
 `App.tsx` hiển thị trang đăng nhập; sau khi đăng nhập, `DashboardPage` chọn trang theo URL và role (ADMIN/TEACHER).
 
-
