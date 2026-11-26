@@ -75,12 +75,17 @@ export type SubscriptionPlan = {
   aiPromptLimit?: number | null
   customScenarioLimit?: number | null
   customSessionTurnLimit?: number | null
+  /** AI tutor questions a day for a student on the plan; null = unlimited. */
+  tutorDailyLimit?: number | null
   googleProductId?: string | null
   updatedAt?: string | null
 }
 
 export type SubscriptionPlanUpdate = Pick<SubscriptionPlan, 'name' | 'price' | 'durationDays' | 'description'
-  | 'aiPromptLimit' | 'customScenarioLimit' | 'customSessionTurnLimit' | 'googleProductId'>
+  | 'aiPromptLimit' | 'customScenarioLimit' | 'customSessionTurnLimit' | 'googleProductId'> & {
+  /** Omitted = unchanged; -1 = unlimited. */
+  tutorDailyLimit?: number
+}
 
 /** What a subscription means today; an ACTIVE one past its end date is EXPIRED. */
 export type SubscriptionState = 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'PENDING_PAYMENT'
@@ -2380,6 +2385,7 @@ export type TutorMessageStatus = 'STREAMING' | 'COMPLETED' | 'CANCELLED' | 'FAIL
 export type TutorSourceType = 'GRAMMAR_POINT' | 'EXERCISE_ITEM' | 'VOCABULARY' | 'MATERIAL' | 'ATTACHMENT'
 export type TutorActionType = 'OPEN_EXERCISE' | 'OPEN_GRAMMAR' | 'OPEN_VOCABULARY' | 'OPEN_MATERIAL'
 export type TutorFileType = 'PDF' | 'DOCX' | 'PPTX' | 'XLSX' | 'TXT'
+export type TutorPageUnit = 'PAGE' | 'SLIDE' | 'SHEET' | 'SECTION'
 
 export interface TutorDocument {
   id: number
@@ -2402,6 +2408,8 @@ export interface TutorConversation {
   document: TutorDocument | null
   /** Only in the conversation detail; null in the list. */
   attachments: TutorDocument[] | null
+  /** The course material it was opened on was deleted: history stays, new questions are refused (9505). */
+  documentRemoved?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -2413,6 +2421,7 @@ export interface TutorCitation {
   courseId?: number
   title: string
   page?: number
+  unit?: TutorPageUnit
 }
 
 export interface TutorAction {
@@ -2421,6 +2430,7 @@ export interface TutorAction {
   label: string
   courseId?: number
   page?: number
+  unit?: TutorPageUnit
 }
 
 export interface TutorMessage {

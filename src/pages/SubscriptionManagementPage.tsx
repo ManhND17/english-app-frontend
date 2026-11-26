@@ -656,6 +656,10 @@ function PlanList({ plans, onSaved }: PlanListProps) {
                 <dt>Lượt nói / phiên</dt>
                 <dd>{plan.customSessionTurnLimit ?? 'Mặc định'}</dd>
               </div>
+              <div>
+                <dt>Câu hỏi gia sư AI / ngày</dt>
+                <dd>{plan.tutorDailyLimit ?? 'Không giới hạn'}</dd>
+              </div>
             </dl>
 
             {plan.description && (
@@ -705,6 +709,7 @@ function PlanEditModal({ plan, onClose, onSaved }: PlanEditModalProps) {
   const [aiPromptLimit, setAiPromptLimit] = useState(plan.aiPromptLimit != null ? String(plan.aiPromptLimit) : '')
   const [scenarioLimit, setScenarioLimit] = useState(plan.customScenarioLimit != null ? String(plan.customScenarioLimit) : '')
   const [turnLimit, setTurnLimit] = useState(plan.customSessionTurnLimit != null ? String(plan.customSessionTurnLimit) : '')
+  const [tutorLimit, setTutorLimit] = useState(plan.tutorDailyLimit != null ? String(plan.tutorDailyLimit) : '')
   const [description, setDescription] = useState(plan.description ?? '')
   const [googleProductId, setGoogleProductId] = useState(plan.googleProductId ?? '')
   const [saving, setSaving] = useState(false)
@@ -722,6 +727,11 @@ function PlanEditModal({ plan, onClose, onSaved }: PlanEditModalProps) {
       setError('Giới hạn phải là số nguyên từ 1 trở lên.')
       return
     }
+    const tutorDailyLimit = optionalInt(tutorLimit)
+    if (tutorDailyLimit !== null && (!Number.isInteger(tutorDailyLimit) || tutorDailyLimit < 0)) {
+      setError('Giới hạn câu hỏi gia sư AI phải là số nguyên không âm.')
+      return
+    }
     setSaving(true)
     setError('')
     try {
@@ -731,6 +741,8 @@ function PlanEditModal({ plan, onClose, onSaved }: PlanEditModalProps) {
         aiPromptLimit: limits[0],
         customScenarioLimit: limits[1] ?? undefined,
         customSessionTurnLimit: limits[2] ?? undefined,
+        // An empty field means unlimited, which the API spells -1 (omitted would mean unchanged).
+        tutorDailyLimit: tutorDailyLimit ?? -1,
         description: description.trim() || null,
         googleProductId: googleProductId.trim(),
       })
@@ -777,6 +789,11 @@ function PlanEditModal({ plan, onClose, onSaved }: PlanEditModalProps) {
               <label htmlFor="sb-turns">Lượt nói / phiên</label>
               <input id="sb-turns" className="cf-input" type="number" min={1} value={turnLimit} disabled={saving}
                 placeholder="Mặc định" onChange={event => setTurnLimit(event.target.value)} />
+            </div>
+            <div className="cf-field cf-span-2">
+              <label htmlFor="sb-tutor">Câu hỏi gia sư AI / ngày (học viên)</label>
+              <input id="sb-tutor" className="cf-input" type="number" min={0} value={tutorLimit} disabled={saving}
+                placeholder="Không giới hạn" onChange={event => setTutorLimit(event.target.value)} />
             </div>
             <div className="cf-field cf-span-2">
               <label htmlFor="sb-google">Google Play Product ID</label>

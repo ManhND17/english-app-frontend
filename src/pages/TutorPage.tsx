@@ -266,7 +266,8 @@ export default function TutorPage() {
                 ))}
                 <div ref={bottomRef} />
               </div>
-              <TutorComposer disabled={messagesLoading} busy={busy || sending} uploading={uploading}
+              <TutorComposer disabled={messagesLoading || Boolean(conversation.documentRemoved)} busy={busy || sending}
+                uploading={uploading}
                 maxChars={config?.maxMessageChars ?? DEFAULT_LIMITS.maxMessageChars}
                 canAttach={attachmentCount < (config?.attachment.maxPerConversation ?? DEFAULT_LIMITS.maxAttachments)}
                 onSend={text => send('ASK', text)} onAttach={file => void attach(file)} />

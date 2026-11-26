@@ -1,6 +1,7 @@
-import { ArrowLeft, FileText, Paperclip, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowLeft, FileText, FileX, Paperclip, Sparkles, Trash2 } from 'lucide-react'
 import Button from '../common/Button'
 import type { TutorConversation, TutorDocument, TutorDocumentStatus } from '../../types'
+import { pageWordOfFile } from '../../utils/tutorUnits'
 
 interface Props {
   conversation: TutorConversation
@@ -35,6 +36,12 @@ export default function TutorChatHeader({ conversation, busy, onSummarize, onDel
           <Trash2 size={16} />
         </Button>
       </div>
+      {conversation.documentRemoved && (
+        <div className="tutor-document-removed" role="status">
+          <FileX size={14} aria-hidden="true" />
+          Tài liệu của cuộc trò chuyện này đã bị xóa. Bạn vẫn xem được lịch sử; hãy mở hội thoại mới để hỏi tiếp.
+        </div>
+      )}
       {documents.length > 0 && (
         <div className="tutor-documents">
           {documents.map(document => (
@@ -43,7 +50,7 @@ export default function TutorChatHeader({ conversation, busy, onSummarize, onDel
               <span className="tutor-document-title" title={document.title}>{document.title}</span>
               <span className="tutor-document-status">
                 {STATUS_LABELS[document.status]}
-                {document.status === 'READY' && document.pageCount ? ` · ${document.pageCount} trang` : ''}
+                {document.status === 'READY' && document.pageCount ? ` · ${document.pageCount} ${pageWordOfFile(document.fileType)}` : ''}
                 {document.truncated ? ' · chỉ đọc phần đầu' : ''}
               </span>
               {document.status === 'READY' && (
