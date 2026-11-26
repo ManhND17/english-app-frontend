@@ -70,7 +70,10 @@ export type SubscriptionPlan = {
   name: PlanName
   price: number
   durationDays: number
+  /** What learners read: the template with the plan's limits filled in. */
   description?: string | null
+  /** The description as written, with variables such as {tutorDailyLimit:câu}; this is what the edit form shows. */
+  descriptionTemplate?: string | null
   /** AI requests per day; only BASIC uses it (paid plans are unlimited). Null = default. */
   aiPromptLimit?: number | null
   customScenarioLimit?: number | null

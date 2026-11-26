@@ -369,6 +369,20 @@
   line-height: 1.55;
 }
 
+.sb-modal .cf-modal-body .sb-hint {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.sb-hint code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+}
+
 .sb-results {
   max-height: 220px;
   margin: 6px 0 0;
