@@ -1020,7 +1020,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px;
   border-radius: var(--radius);
   background: #f8fafc;
   border: 1px solid var(--border);
@@ -1028,25 +1027,19 @@
   margin-bottom: 24px;
   flex: 1;
   min-height: 168px;
+  overflow: hidden;
 }
 
+/* Ảnh phủ kín khung xem (align-self vì khung cha căn giữa theo cả hai chiều). */
 .tm-image-frame {
-  width: 120px;
-  height: 120px;
-  min-width: 120px;
-  min-height: 120px;
-  max-width: 120px;
-  max-height: 120px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
+  width: 100%;
+  align-self: stretch;
   background: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  flex-shrink: 0;
 }
 
 .tm-large-img {

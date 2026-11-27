@@ -217,7 +217,7 @@ export default function TopicDetailView({
               <div className="tm-large-image-viewer">
                 <div className="tm-image-frame">
                   {hasIcon ? (
-                    <img className="tm-large-img" src={optimizedImageUrl(form.iconUrl, 'card')} alt="Ảnh chủ đề" decoding="async" />
+                    <img className="tm-large-img" src={optimizedImageUrl(form.iconUrl, 'large')} alt="Ảnh chủ đề" decoding="async" />
                   ) : form.nameEn.trim() ? (
                     <div className="tm-large-fallback">
                       <span className="tm-large-fallback-char">{form.nameEn.trim().charAt(0).toUpperCase()}</span>
