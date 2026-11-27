@@ -6,7 +6,7 @@ interface Props {
   loading: boolean
 }
 
-/** The words the class misses most and its weakest sounds: what to revise in the next lesson. */
+/** The words the course misses most and its weakest sounds: what to revise in the next lesson. */
 export default function CommonMistakesPanel({ mistakes, loading }: Props) {
   if (loading || !mistakes) return <PanelSkeleton rows={4} />
 

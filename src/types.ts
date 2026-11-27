@@ -413,7 +413,7 @@ export interface Course {
   teacher?: Pick<UserSummary, 'id' | 'fullName' | 'email' | 'avatarUrl'>
   description?: string
   cefrTarget?: CefrLevel
-  /** Class type: PREMIUM or PRO_MAX (Basic accounts cannot join classes). */
+  /** Course type: PREMIUM or PRO_MAX (Basic accounts cannot join courses). */
   requiredPlan?: PlanName
   maxStudents?: number
   status?: CourseStatus
@@ -785,7 +785,7 @@ export type LiveAttendanceStatus = 'ON_TIME' | 'LATE' | 'ABSENT' | 'EXCUSED'
 
 export interface CourseWeek {
   id: number
-  classId: number
+  courseId: number
   weekNumber: number
   /** Monday of the week (yyyy-MM-dd) */
   startDate: string
@@ -1686,7 +1686,7 @@ export interface StudentActivity {
       type: string
       title: string
       estimatedMinutes: number
-      /** SRS_DUE, ROADMAP_NEXT, WEAK_PHONEME, WEAK_SKILL, GOAL_FOCUS, ASSIGNMENT_OVERDUE, ASSIGNMENT_DUE, CLASS_SYLLABUS, SKILL_REFRESH, KEEP_STREAK */
+      /** SRS_DUE, ROADMAP_NEXT, WEAK_PHONEME, WEAK_SKILL, GOAL_FOCUS, ASSIGNMENT_OVERDUE, ASSIGNMENT_DUE, COURSE_SYLLABUS, SKILL_REFRESH, KEEP_STREAK */
       reasonCode: string
       /** TODO, IN_PROGRESS, COMPLETED */
       status: string
@@ -2115,7 +2115,7 @@ export interface AlgorithmParameters {
     recentPracticeMinutes: number
     refreshAfterMinutes: number
     maxOverdueAssignments: number
-    classSyllabusWords: number
+    courseSyllabusWords: number
     algorithmVersion: string
     targetCorrect: number
     fitWidth: number

@@ -8,7 +8,7 @@ import MessageComponent from '../components/MessageComponent'
 import MaterialFormModal from '../components/resources/MaterialFormModal'
 import MaterialIcon from '../components/resources/MaterialIcon'
 import { FILE_TYPE_LABELS, formatFileSize, officeViewerUrl, previewKind, saveBlob } from '../components/resources/resourceDisplay'
-import { classroomContentService } from '../services/classroomContentService'
+import { courseContentService } from '../services/courseContentService'
 import { toast } from '../lib/toast'
 import type { TeachingMaterial } from '../types'
 import { formatDateTime } from '../utils/format'
@@ -35,7 +35,7 @@ export default function MaterialDetailPage({ courseId, materialId, role }: { cou
   useEffect(() => {
     if (material) return
     let cancelled = false
-    classroomContentService.listMaterials(courseId)
+    courseContentService.listMaterials(courseId)
       .then(list => {
         if (cancelled) return
         const found = list.find(item => item.id === materialId)
@@ -57,7 +57,7 @@ export default function MaterialDetailPage({ courseId, materialId, role }: { cou
     let url = ''
     setPreviewUrl('')
     setPreviewError('')
-    classroomContentService.fetchMaterialFile(courseId, material.id, 'view')
+    courseContentService.fetchMaterialFile(courseId, material.id, 'view')
       .then(blob => { if (cancelled) return; url = URL.createObjectURL(blob); setPreviewUrl(url) })
       .catch(err => { if (!cancelled) setPreviewError(err instanceof Error ? err.message : 'Không thể tải bản xem trước.') })
     return () => { cancelled = true; if (url) URL.revokeObjectURL(url) }
@@ -67,7 +67,7 @@ export default function MaterialDetailPage({ courseId, materialId, role }: { cou
     if (!material) return
     setDownloading(true)
     try {
-      saveBlob(await classroomContentService.fetchMaterialFile(courseId, material.id, 'download'), material.title)
+      saveBlob(await courseContentService.fetchMaterialFile(courseId, material.id, 'download'), material.title)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không thể tải tài liệu.')
     } finally {
@@ -79,7 +79,7 @@ export default function MaterialDetailPage({ courseId, materialId, role }: { cou
     if (!material) return
     setIsDeleting(true)
     try {
-      await classroomContentService.removeMaterial(courseId, material.id)
+      await courseContentService.removeMaterial(courseId, material.id)
       toast.success(`Đã xóa "${material.title}".`)
       backToList()
     } catch (err) {

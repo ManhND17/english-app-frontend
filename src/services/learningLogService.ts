@@ -45,7 +45,7 @@ export interface LearningLogFilter {
 }
 
 export const learningLogService = {
-  /** GET /teacher/students/learning-log: the classes' study activities, newest first. */
+  /** GET /teacher/students/learning-log: the courses' study activities, newest first. */
   list: (filter: LearningLogFilter = {}) => {
     const query = new URLSearchParams({ page: String(filter.page ?? 0), size: String(filter.size ?? 20) })
     if (filter.courseId) query.set('courseId', String(filter.courseId))

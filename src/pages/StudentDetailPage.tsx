@@ -38,7 +38,7 @@ const TABS: { key: Tab; label: string; icon: JSX.Element }[] = [
 ]
 
 export interface StudentDetailPageProps {
-  /** Without a course (admin, from user management) the page shows only learning data, not the class parts. */
+  /** Without a course (admin, from user management) the page shows only learning data, not the course parts. */
   courseId?: number
   studentId: number
   role: 'ADMIN' | 'TEACHER'

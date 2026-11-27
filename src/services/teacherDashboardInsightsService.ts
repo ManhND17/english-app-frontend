@@ -11,7 +11,7 @@ export interface ActivityDay {
   date: string
   submitted: number
   graded: number
-  /** Students of the teacher's classes who studied that day, and their study minutes. */
+  /** Students of the teacher's courses who studied that day, and their study minutes. */
   activeLearners: number
   studyMinutes: number
 }
@@ -157,7 +157,7 @@ export const teacherDashboardInsights = {
   commonMistakes: (courseId: DashboardCourse = '') => api<CommonMistakes>(scoped('common-mistakes', courseId)),
   agenda: (courseId: DashboardCourse = '') => api<Agenda>(scoped('agenda', courseId)),
   courseHealth: (courseId: DashboardCourse = '') => api<CourseHealth[]>(scoped('course-health', courseId)),
-  /** Graded scores between two days (default the last 30); all the teacher's classes, or one. */
+  /** Graded scores between two days (default the last 30); all the teacher's courses, or one. */
   scoreDistribution: (params: { courseId?: number | ''; from?: string; to?: string } = {}) => {
     const query = new URLSearchParams()
     if (params.courseId) query.set('courseId', String(params.courseId))

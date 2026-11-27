@@ -16,7 +16,7 @@ import {
   ACTIVITY_META, DAY_LABELS, dayDate, defaultWeekStart, shortDate, stripWeekPrefix, toDateInputKey, weekRangeLabel,
 } from './weeklyPlanDisplay'
 import { canChangeItem } from '../../lib/currentUser'
-import { classroomContentService } from '../../services/classroomContentService'
+import { courseContentService } from '../../services/courseContentService'
 import { courseWeekService } from '../../services/courseWeekService'
 import { learningTargetService } from '../../services/learningTargetService'
 import type {
@@ -109,7 +109,7 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
     void Promise.allSettled([
       learningTargetService.listTopics(),
       learningTargetService.listScenarios(),
-      classroomContentService.listMaterials(courseId),
+      courseContentService.listMaterials(courseId),
     ]).then(([t, s, m]) => {
       if (t.status === 'fulfilled') setTopics(t.value)
       if (s.status === 'fulfilled') setScenarios(s.value)

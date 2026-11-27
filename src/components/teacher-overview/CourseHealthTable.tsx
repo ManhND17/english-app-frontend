@@ -9,7 +9,7 @@ interface Props {
   onSelect: (row: CourseHealth) => void
 }
 
-/** One row per class: the figures a teacher compares to see which class is slipping. */
+/** One row per course: the figures a teacher compares to see which course is slipping. */
 export default function CourseHealthTable({ rows, loading, onSelect }: Props) {
   if (loading) return <PanelSkeleton rows={3} />
   if (rows.length === 0) return <PanelEmpty text="Bạn chưa được phân công phụ trách khóa học nào." />

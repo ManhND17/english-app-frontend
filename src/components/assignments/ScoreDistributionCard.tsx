@@ -32,8 +32,8 @@ function detectPreset(range: DateRange, today: string): ScorePreset | 'CUSTOM' {
 
 /**
  * How graded scores spread over five bands between two chosen days (default the last 30), for one course or all the
- * teacher's courses: an average of 70 can be a class of steady 70s or one split between strong and weak students.
- * Given `courses`, the card has its own class filter; otherwise it follows `courseId` from the page.
+ * teacher's courses: an average of 70 can be a course of steady 70s or one split between strong and weak students.
+ * Given `courses`, the card has its own course filter; otherwise it follows `courseId` from the page.
  */
 export default function ScoreDistributionCard({ courses, courseId: pageCourseId = '', courseName: pageCourseName, refreshKey = 0, className = '' }: {
   courses?: Course[]
