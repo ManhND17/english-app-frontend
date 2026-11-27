@@ -13,8 +13,8 @@ export const CEFR_LEVELS: Array<{ value: CefrLevel; label: string }> = [
 ]
 
 /**
- * Class types (benefits follow the class type): Basic accounts cannot join any class. A Premium class takes
- * Premium and Pro Max learners; a Pro Max class only Pro Max learners and adds chat, periodic reviews and live lessons.
+ * Course types (benefits follow the course type): Basic accounts cannot join any course. A Premium course takes
+ * Premium and Pro Max learners; a Pro Max course only Pro Max learners and adds chat, periodic reviews and live lessons.
  */
 export const COURSE_PLANS: Array<{ value: PlanName; label: string; hint: string }> = [
   { value: 'PREMIUM', label: 'Khóa học Premium', hint: 'Học viên Premium và Pro Max · lộ trình, tự chấm, bảng xếp hạng' },

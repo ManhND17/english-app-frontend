@@ -3,7 +3,7 @@ import { RefreshCw, Save, UploadCloud, X } from 'lucide-react'
 import Button from '../common/Button'
 import MaterialIcon from './MaterialIcon'
 import { FILE_TYPE_LABELS, MATERIAL_ACCEPT, MATERIAL_MAX_BYTES, formatBytes, formatFileSize } from './resourceDisplay'
-import { classroomContentService } from '../../services/classroomContentService'
+import { courseContentService } from '../../services/courseContentService'
 import type { TeachingMaterial } from '../../types'
 
 export interface MaterialFormModalProps {
@@ -63,10 +63,10 @@ export default function MaterialFormModal({ courseId, material, onClose, onSaved
     try {
       const trimmed = title.trim()
       const saved = !isEdit
-        ? await classroomContentService.uploadMaterial(courseId, trimmed, file as File)
+        ? await courseContentService.uploadMaterial(courseId, trimmed, file as File)
         : file
-          ? await classroomContentService.replaceMaterialFile(courseId, material.id, file, trimmed)
-          : await classroomContentService.updateMaterial(courseId, material.id, trimmed)
+          ? await courseContentService.replaceMaterialFile(courseId, material.id, file, trimmed)
+          : await courseContentService.updateMaterial(courseId, material.id, trimmed)
       onSaved(saved, !isEdit)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể lưu tài liệu.')

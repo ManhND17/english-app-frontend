@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Check, Save, X } from 'lucide-react'
 import Button from '../common/Button'
-import { classroomContentService } from '../../services/classroomContentService'
+import { courseContentService } from '../../services/courseContentService'
 import type { SyllabusItem, SyllabusItemPayload, TeachingMaterial, Topic } from '../../types'
 import { optimizedImageUrl } from '../../utils/image'
 import DatePicker from '../common/DatePicker'
@@ -66,7 +66,7 @@ export default function SyllabusFormModal({ courseId, item, nextWeek, materials,
       materialId: form.materialId || undefined,
     }
     try {
-      const saved = isEdit ? await classroomContentService.updateSyllabus(courseId, item.id, payload) : await classroomContentService.createSyllabus(courseId, payload)
+      const saved = isEdit ? await courseContentService.updateSyllabus(courseId, item.id, payload) : await courseContentService.createSyllabus(courseId, payload)
       onSaved(saved, !isEdit)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể lưu bài học.')

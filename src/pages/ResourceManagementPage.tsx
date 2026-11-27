@@ -13,7 +13,7 @@ import MaterialIcon from '../components/resources/MaterialIcon'
 import SyllabusDetailModal from '../components/resources/SyllabusDetailModal'
 import SyllabusFormModal from '../components/resources/SyllabusFormModal'
 import { FILE_TYPE_LABELS, formatFileSize, saveBlob } from '../components/resources/resourceDisplay'
-import { classroomContentService } from '../services/classroomContentService'
+import { courseContentService } from '../services/courseContentService'
 import { courseService } from '../services/courseService'
 import { topicService } from '../services/topicService'
 import type { Course, SyllabusItem, SyllabusSummary, TeachingMaterial, Topic } from '../types'
@@ -91,19 +91,19 @@ export default function ResourceManagementPage({ role, fixedCourseId, fixedTab }
 
   const loadMaterials = useCallback(async () => {
     if (!courseId) return
-    setMaterials(await classroomContentService.listMaterials(courseId))
+    setMaterials(await courseContentService.listMaterials(courseId))
   }, [courseId])
 
   const loadSyllabus = useCallback(async () => {
     if (!courseId) return
     const [result, summary] = await Promise.all([
-      classroomContentService.listSyllabus(courseId, {
+      courseContentService.listSyllabus(courseId, {
         page, size,
         keyword: tab === 'syllabus' ? search || undefined : undefined,
         weekNumber: week ? Number(week) : undefined,
       }),
       // The KPI cards are secondary: if their summary fails, the list still shows.
-      classroomContentService.syllabusSummary(courseId).catch(() => null),
+      courseContentService.syllabusSummary(courseId).catch(() => null),
     ])
     setSyllabusSummary(summary)
     setSyllabus(result.content || [])
@@ -140,7 +140,7 @@ export default function ResourceManagementPage({ role, fixedCourseId, fixedTab }
 
   const download = async (material: TeachingMaterial) => {
     if (!courseId) return
-    try { saveBlob(await classroomContentService.fetchMaterialFile(courseId, material.id, 'download'), material.title) }
+    try { saveBlob(await courseContentService.fetchMaterialFile(courseId, material.id, 'download'), material.title) }
     catch (err) { setError(err instanceof Error ? err.message : 'Không thể tải tài liệu.') }
   }
 
@@ -148,8 +148,8 @@ export default function ResourceManagementPage({ role, fixedCourseId, fixedTab }
     if (!deleting || !courseId) return
     setIsDeleting(true)
     try {
-      if (deleting.kind === 'materials') await classroomContentService.removeMaterial(courseId, deleting.id)
-      else await classroomContentService.removeSyllabus(courseId, deleting.id)
+      if (deleting.kind === 'materials') await courseContentService.removeMaterial(courseId, deleting.id)
+      else await courseContentService.removeSyllabus(courseId, deleting.id)
       setNotice(`Đã xóa "${deleting.title}".`)
       if (viewingLesson?.id === deleting.id && deleting.kind === 'syllabus') setViewingLesson(null)
       await loadAll()

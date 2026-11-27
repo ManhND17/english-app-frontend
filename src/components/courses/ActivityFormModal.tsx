@@ -20,7 +20,7 @@ export interface ActivityFormModalProps {
   dayOfWeek: number
   /** null = add a new activity */
   activity: CourseWeekActivity | null
-  /** Live lessons exist only in Pro Max classes. */
+  /** Live lessons exist only in Pro Max courses. */
   allowLive: boolean
   /** The activity already has submissions: only its title and note can change. */
   contentLocked: boolean

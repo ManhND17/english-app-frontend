@@ -437,7 +437,7 @@ export default function AlgorithmsPanel() {
           ['Không gợi ý lại âm vừa luyện trong', `${recommendation.recentPracticeMinutes} phút`],
           ['Bài tập sắp đến hạn trong', `${recommendation.assignmentHorizonDays} ngày`],
           ['Bài tập quá hạn gợi ý mỗi ngày', recommendation.maxOverdueAssignments],
-          ['Từ mới theo giáo trình mỗi khóa học mỗi ngày', recommendation.classSyllabusWords],
+          ['Từ mới theo giáo trình mỗi khóa học mỗi ngày', recommendation.courseSyllabusWords],
           ['Làm mới kế hoạch sau', `${recommendation.refreshAfterMinutes} phút`],
         ]} />
       </AlgorithmCard>)}

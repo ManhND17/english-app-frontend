@@ -41,8 +41,8 @@ const contentOf = (entry: LearningLogEntry) =>
     ? describeMilestone({ type: entry.subtype, payload: (entry.payload ?? {}) as Record<string, unknown> }).label
     : entry.title
 
-/** "Nhật ký học tập": what the students of the teacher's classes studied, filtered by class, student, kind and days. */
-/** `fixedCourseId`: inside a course page, the log is that class's only and the class filter is hidden. */
+/** "Nhật ký học tập": what the students of the teacher's courses studied, filtered by course, student, kind and days. */
+/** `fixedCourseId`: inside a course page, the log is that course's only and the course filter is hidden. */
 export default function LearningLogPage({ fixedCourseId }: { fixedCourseId?: number } = {}) {
   const navigate = useNavigate()
   const today = isoDate(new Date())
@@ -64,7 +64,7 @@ export default function LearningLogPage({ fixedCourseId }: { fixedCourseId?: num
       .catch(() => setCourses([]))
   }, [])
 
-  // The student filter lists the chosen class only; across all classes it stays off.
+  // The student filter lists the chosen course only; across all courses it stays off.
   useEffect(() => {
     setStudentId('')
     if (!courseId) { setStudents([]); return }

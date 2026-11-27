@@ -1,7 +1,7 @@
 import { api, apiBlob } from '../lib/api'
 import type { PageResponse, SyllabusItem, SyllabusItemPayload, SyllabusSummary, TeachingMaterial } from '../types'
 
-export const classroomContentService = {
+export const courseContentService = {
   listMaterials: (courseId: number) => api<TeachingMaterial[]>(`/courses/${courseId}/materials`),
   uploadMaterial: (courseId: number, title: string, file: File) => {
     const data = new FormData()

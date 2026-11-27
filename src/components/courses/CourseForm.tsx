@@ -74,7 +74,7 @@ export default function CourseForm({ course, teachers, mode = 'inline', onCancel
     return () => { cancelled = true }
   }, [])
   const weeks = courseDurationWeeks(form.startDate, form.endDate)
-  /** Raising the tier of an existing class locks its students without the plan out (and removes them at night). */
+  /** Raising the tier of an existing course locks its students without the plan out (and removes them at night). */
   const planRaised = isEdit && planRank(form.requiredPlan) > planRank(course.requiredPlan)
 
 
