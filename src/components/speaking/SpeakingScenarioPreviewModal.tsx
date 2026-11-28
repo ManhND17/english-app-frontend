@@ -20,6 +20,8 @@ export interface SpeakingScenarioPreviewModalProps {
   scenario: SpeakingScenario | null
   topicName?: string
   canManage?: boolean
+  /** Whether the user may edit this scenario; defaults to canManage. */
+  canEdit?: boolean
   onClose: () => void
   onEdit?: (scenario: SpeakingScenario) => void
   onAssign?: (scenario: SpeakingScenario) => void
@@ -39,6 +41,7 @@ export const SpeakingScenarioPreviewModal: React.FC<SpeakingScenarioPreviewModal
   scenario,
   topicName,
   canManage = true,
+  canEdit = canManage,
   onClose,
   onEdit,
   onAssign,
@@ -225,7 +228,7 @@ export const SpeakingScenarioPreviewModal: React.FC<SpeakingScenarioPreviewModal
             <Button variant="secondary" onClick={onClose}>
               Đóng
             </Button>
-            {canManage && onEdit && (
+            {canEdit && onEdit && (
               <Button
                 variant="primary"
                 icon={<Pencil size={15} />}

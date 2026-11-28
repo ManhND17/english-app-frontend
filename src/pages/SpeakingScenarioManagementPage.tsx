@@ -34,11 +34,14 @@ import type {
   SpeakingScenarioStats as StatsType,
   Topic,
 } from '../types'
+import { currentUserId } from '../lib/currentUser'
 
 export interface SpeakingScenarioManagementPageProps {
   canManage?: boolean
   /** Admins only; a scenario already used by sessions or assignments is refused (409) and should be deactivated. */
   canDelete?: boolean
+  /** Admins change any scenario; a teacher only the system scenarios they created. */
+  isAdmin?: boolean
   onNavigate?: (key: string) => void
 }
 
@@ -49,6 +52,7 @@ const CEFR_LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 export default function SpeakingScenarioManagementPage({
   canManage = true,
   canDelete = false,
+  isAdmin = true,
 }: SpeakingScenarioManagementPageProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>('system')
   const [notice, setNotice] = useState('')
@@ -198,8 +202,13 @@ export default function SpeakingScenarioManagementPage({
     }
   }, [activeTab, fetchScenarios, fetchReports])
 
+  const me = currentUserId()
+  /** Mirrors the backend rule; the backend still checks every change. */
+  const canChange = (sc: SpeakingScenario) => canManage
+    && (isAdmin || (me !== null && sc.ownerId == null && sc.createdById === me))
+
   const handleToggleActive = async (sc: SpeakingScenario) => {
-    if (!canManage) return
+    if (!canChange(sc)) return
     const nextActive = !sc.isActive
     try {
       setTogglingId(sc.id)
@@ -583,6 +592,7 @@ export default function SpeakingScenarioManagementPage({
             topics={topics}
             togglingId={togglingId}
             canManage={canManage}
+            canChange={canChange}
             isCustomTab={activeTab === 'custom'}
             onPageChange={setPage}
             onSizeChange={(newSize) => {
@@ -614,6 +624,7 @@ export default function SpeakingScenarioManagementPage({
             : undefined
         }
         canManage={canManage}
+        canEdit={previewScenario ? canChange(previewScenario) : false}
         onClose={() => setPreviewScenario(null)}
         onEdit={(sc) => setFormModalState({ isOpen: true, scenario: sc })}
         onAssign={(sc) => setAssignScenario(sc)}

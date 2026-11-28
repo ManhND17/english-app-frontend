@@ -22,6 +22,8 @@ interface SpeakingScenarioTableProps {
   topics: Topic[]
   togglingId: number | null
   canManage?: boolean
+  /** Whether the user may edit or toggle this scenario; defaults to canManage. */
+  canChange?: (scenario: SpeakingScenario) => boolean
   isCustomTab?: boolean
   onPageChange: (newPage: number) => void
   onSizeChange: (newSize: number) => void
@@ -59,6 +61,7 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
   topics,
   togglingId,
   canManage = true,
+  canChange = () => canManage,
   isCustomTab = false,
   onPageChange,
   onSizeChange,
@@ -181,11 +184,11 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
                           background: 'transparent',
                           border: 'none',
                           padding: 0,
-                          cursor: canManage ? 'pointer' : 'default',
+                          cursor: canChange(sc) ? 'pointer' : 'default',
                         }}
-                        onClick={() => canManage && !isToggling && onToggleActive(sc)}
+                        onClick={() => canChange(sc) && !isToggling && onToggleActive(sc)}
                         title={
-                          canManage
+                          canChange(sc)
                             ? sc.isActive
                               ? 'Bấm để tạm ngưng kịch bản'
                               : 'Bấm để mở lại kịch bản'
@@ -226,16 +229,18 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
                                 <CheckCircle size={14} />
                               </Button>
                             )}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="sm-scenario-action-btn"
-                              title="Chỉnh sửa"
-                              aria-label="Chỉnh sửa"
-                              onClick={() => onEdit(sc)}
-                            >
-                              <Pencil size={14} />
-                            </Button>
+                            {canChange(sc) && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="sm-scenario-action-btn"
+                                title="Chỉnh sửa"
+                                aria-label="Chỉnh sửa"
+                                onClick={() => onEdit(sc)}
+                              >
+                                <Pencil size={14} />
+                              </Button>
+                            )}
                             {onDelete && (
                               <Button
                                 variant="ghost"

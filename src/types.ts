@@ -622,6 +622,7 @@ export type Vocabulary = {
   collocations?: unknown[]
   dialogue?: unknown[]
   status?: VocabularyStatus | string
+  createdBy?: { id: number; fullName?: string | null } | null
   createdAt?: string
   /** Whether the mini-game can play the word; missingForGames lists what it lacks. */
   playable?: boolean
@@ -1302,6 +1303,8 @@ export interface SpeakingScenario {
   isActive?: boolean
   contentScope?: ContentScope
   ownerId?: number | null
+  /** Teacher or admin who created a system scenario; null for older ones (admin-owned). */
+  createdById?: number | null
   deletedAt?: string | null
   createdAt?: string
   updatedAt?: string
@@ -1934,6 +1937,8 @@ export interface AdminLeaderboardEntry {
   email: string
   avatarUrl?: string | null
   score: number
+  /** Set when a teacher views the ranking and the student is in one of their courses. */
+  myStudent?: boolean
 }
 
 export interface AdminLeaderboardPage {

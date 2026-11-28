@@ -1,4 +1,4 @@
-import { ChangeEvent, FormEvent, memo, useCallback, useEffect, useRef, useState } from 'react'
+import { ChangeEvent, FormEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, BookMarked, CheckCircle2, Eye, FileEdit, Image as ImageIcon, ImageUp, Languages, Link2, MessagesSquare, NotebookPen, Pencil, Plus, Quote, RefreshCw, Search, Sparkles, Trash2, Volume2, Wand2, X } from 'lucide-react'
 import SelectMenu from '../components/common/SelectMenu'
 import Button from '../components/common/Button'
@@ -16,9 +16,12 @@ import ScrollArea from '../components/common/ScrollArea'
 import VocabularyDetailView, { missingForGamesText } from '../components/vocabulary/VocabularyDetailView'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import { usePagination } from '../hooks/usePagination'
+import { currentUserId } from '../lib/currentUser'
 
 export interface VocabularyManagementPageProps {
   canManage?: boolean
+  /** Admins change any word; a teacher only their own words that are not published yet. */
+  isAdmin?: boolean
 }
 
 const mockVocabularies: Vocabulary[] = [
@@ -164,7 +167,12 @@ const AI_CEFR_LEVELS: { value: CefrLevel; hint: string }[] = [
   { value: 'B2', hint: 'Trung cao cấp' }, { value: 'C1', hint: 'Cao cấp' }, { value: 'C2', hint: 'Thành thạo' },
 ]
 
-function VocabularyManagementPage({ canManage = true }: VocabularyManagementPageProps) {
+function VocabularyManagementPage({ canManage = true, isAdmin = true }: VocabularyManagementPageProps) {
+  const me = useMemo(() => currentUserId(), [])
+  /** Mirrors the backend rule; the backend still checks every change. */
+  const canChange = (v: Vocabulary) => canManage && (isAdmin
+    || (me !== null && v.createdBy?.id === me && v.status !== 'PUBLISHED' && v.status !== 'ACTIVE'))
+  const statusChoices = isAdmin ? STATUS_CHOICES : STATUS_CHOICES.filter(choice => choice.value !== 'PUBLISHED')
   const [vocabularies, setVocabularies] = useState<Vocabulary[]>([])
   const [topics, setTopics] = useState<Topic[]>([])
   const [loading, setLoading] = useState(true)
@@ -356,7 +364,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
       imageUrl: '',
       audioUsUrl: '',
       audioUkUrl: '',
-      status: 'PUBLISHED',
+      status: isAdmin ? 'PUBLISHED' : 'DRAFT',
       exampleSentencesJson: '[]',
       collocationJson: '[]',
       dialogueJson: '[]',
@@ -602,7 +610,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
                     <td>
                       <div className="sm-actions-wrap">
                         <Button variant="ghost" size="icon" className="app-btn--sm" title="Xem chi tiết" aria-label="Xem chi tiết" onClick={() => void openDetail(v)}><Eye size={16} /></Button>
-                        {canManage && (
+                        {canChange(v) && (
                           <>
                             <Button variant="ghost" size="icon" className="app-btn--sm" title="Chỉnh sửa từ vựng" aria-label="Chỉnh sửa từ vựng" onClick={() => openEditModal(v)}><Pencil size={15} /></Button>
                             <Button variant="ghost" size="icon" className="app-btn--sm cc-danger-button" title="Xóa từ vựng" aria-label="Xóa từ vựng" onClick={() => setDeletingVocab(v)}><Trash2 size={15} /></Button>
@@ -641,7 +649,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
             </div>
             <div className="modal-actions">
               <Button type="button" variant="secondary" onClick={() => setViewingVocab(null)}>Đóng</Button>
-              {canManage && (
+              {canChange(viewingVocab) && (
                 <Button type="button" variant="primary" icon={<Pencil size={15} />}
                   onClick={() => { const current = viewingVocab; setViewingVocab(null); openEditModal(current) }}>
                   Chỉnh sửa
@@ -924,7 +932,7 @@ function VocabularyManagementPage({ canManage = true }: VocabularyManagementPage
               <div className="modal-actions vf-actions">
                 <div className="vf-status" role="radiogroup" aria-label="Trạng thái">
                   <span>Trạng thái</span>
-                  {STATUS_CHOICES.map(choice => (
+                  {statusChoices.map(choice => (
                     <button key={choice.value} type="button" role="radio" aria-checked={form.status === choice.value}
                       className={`vf-status-btn vf-status-btn--${choice.value.toLowerCase()}${form.status === choice.value ? ' vf-status-btn--active' : ''}`}
                       onClick={() => setForm(prev => ({ ...prev, status: choice.value }))}>

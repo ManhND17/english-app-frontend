@@ -117,34 +117,30 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       ],
     },
     {
-      title: 'KHÓA HỌC CỦA TÔI',
+      title: 'GIẢNG DẠY',
       items: [
         // Học viên, lộ trình, tài liệu, bài tập, chấm điểm và nhật ký của một khóa học nằm trong trang chi tiết khóa học.
         { key: 'my_courses', label: 'Khóa học của tôi', icon: <GraduationCap size={15} />, apiPath: '/api/v1/teacher/courses' },
-        { key: 'chat', label: 'Tin nhắn', icon: <MessageSquare size={15} />, apiPath: '/api/v1/chat' },
-        { key: 'tutor', label: 'Gia sư AI', icon: <Bot size={15} />, apiPath: '/api/v1/tutor' },
+        { key: 'announcements', label: 'Thông báo & nhắc nhở', icon: <Megaphone size={15} />, apiPath: '/api/v1/notifications/announcements' },
         { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} />, apiPath: '/api/v1/leaderboards/global' },
       ],
     },
     {
-      title: 'HỌC LIỆU & THÔNG BÁO',
+      title: 'TRAO ĐỔI',
       items: [
-        { key: 'skill-exercises', label: 'Bài luyện kỹ năng', icon: <BookOpen size={15} />, apiPath: '/api/v1/admin/skill-exercises' },
-        { key: 'announcements', label: 'Thông báo & nhắc nhở', icon: <Megaphone size={15} />, apiPath: '/api/v1/notifications/announcements' },
+        { key: 'chat', label: 'Tin nhắn', icon: <MessageSquare size={15} />, apiPath: '/api/v1/chat' },
+        { key: 'tutor', label: 'Gia sư AI', icon: <Bot size={15} />, apiPath: '/api/v1/tutor' },
       ],
     },
     {
-      title: 'LUYỆN NÓI AI',
+      // Cùng tên và thứ tự mục với menu admin; giáo viên chỉ sửa được học liệu do mình tạo.
+      title: 'HỌC LIỆU & AI',
       items: [
-        { key: 'speaking', label: 'Kịch bản luyện nói AI', icon: <MessageSquare size={15} />, apiPath: '/api/v1/speaking-scenarios' },
-      ],
-    },
-    {
-      title: 'KHO HỌC LIỆU HỆ THỐNG',
-      items: [
-        { key: 'topics', label: 'Kho chủ đề từ vựng', icon: <Tags size={15} />, apiPath: '/api/v1/topic' },
+        { key: 'topics', label: 'Chủ đề từ vựng', icon: <Tags size={15} />, apiPath: '/api/v1/topic' },
         { key: 'vocabularies', label: 'Kho từ vựng', icon: <BookMarked size={15} />, apiPath: '/api/v1/vocabulary' },
-        { key: 'ipa', label: 'Chuẩn âm IPA', icon: <Volume2 size={15} />, apiPath: '/api/v1/ipa/phonemes' },
+        { key: 'skill-exercises', label: 'Bài luyện kỹ năng', icon: <BookOpen size={15} />, apiPath: '/api/v1/admin/skill-exercises' },
+        { key: 'ipa', label: 'Bảng âm phát âm IPA', icon: <Volume2 size={15} />, apiPath: '/api/v1/ipa/phonemes' },
+        { key: 'speaking', label: 'Kịch bản luyện nói AI', icon: <MessageSquare size={15} />, apiPath: '/api/v1/speaking-scenarios' },
       ],
     },
   ]
@@ -361,7 +357,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
           ) : active === 'topics' ? (
             <TopicManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'vocabularies' ? (
-            <VocabularyManagementPage canManage={role === 'ADMIN' || role === 'TEACHER'} />
+            <VocabularyManagementPage canManage={role === 'ADMIN' || role === 'TEACHER'} isAdmin={role === 'ADMIN'} />
           ) : active === 'users' ? (
             <UserManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'notifications' ? (
@@ -393,7 +389,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
           ) : active === 'skill-exercises' ? (
             <SkillExerciseManagementPage isAdmin={role === 'ADMIN'} />
           ) : active === 'speaking' ? (
-            <SpeakingScenarioManagementPage canManage={role === 'ADMIN' || role === 'TEACHER'} canDelete={role === 'ADMIN'} onNavigate={setActive} />
+            <SpeakingScenarioManagementPage canManage={role === 'ADMIN' || role === 'TEACHER'} canDelete={role === 'ADMIN'} isAdmin={role === 'ADMIN'} onNavigate={setActive} />
           ) : (
             <div className="admin-empty">
               <div className="admin-empty-icon">{currentItem.icon}</div>
