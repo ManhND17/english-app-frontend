@@ -1818,7 +1818,8 @@ export interface TestDetail {
 
 /** Announcements and assignment reminders sent by a teacher or an admin (/announcements). */
 export type AnnouncementKind = 'ANNOUNCEMENT' | 'ASSIGNMENT_REMINDER'
-export type AnnouncementAudience = 'ALL_STUDENTS' | 'ALL_TEACHERS' | 'ALL_USERS' | 'COURSE' | 'SELECTED_STUDENTS'
+export type AnnouncementAudience =
+  | 'ALL_STUDENTS' | 'ALL_TEACHERS' | 'ALL_USERS' | 'COURSE' | 'SELECTED_STUDENTS' | 'SELECTED_USERS'
 
 export interface Announcement {
   id: number
@@ -1839,6 +1840,8 @@ export interface Announcement {
 export interface AnnouncementPayload {
   audience: AnnouncementAudience
   courseId?: number
+  /** SELECTED_USERS only (admins): the people picked by hand. */
+  userIds?: number[]
   title: string
   body: string
 }

@@ -7,6 +7,7 @@ import MessageComponent from '../components/MessageComponent'
 import Pagination from '../components/common/Pagination'
 import ScrollArea from '../components/common/ScrollArea'
 import SelectMenu, { type SelectMenuOption } from '../components/common/SelectMenu'
+import UserRecipientPicker, { MAX_RECIPIENTS } from '../components/announcements/UserRecipientPicker'
 import { toast } from '../lib/toast'
 import { announcementService, reminderResultText } from '../services/notificationService'
 import { courseService } from '../services/courseService'
@@ -18,6 +19,7 @@ import type {
   Course,
   PendingStudent,
   ReminderAssignment,
+  UserProfile,
 } from '../types'
 import { moduleTypeLabels } from '../utils/assignment'
 import { formatDateTime } from '../utils/format'
@@ -33,6 +35,7 @@ const AUDIENCE_LABELS: Record<AnnouncementAudience, string> = {
   ALL_USERS: 'Mọi người dùng',
   COURSE: 'Cả khóa học',
   SELECTED_STUDENTS: 'Một số học viên',
+  SELECTED_USERS: 'Người được chọn',
 }
 
 /** Who received it, in words: the audience, plus the course (and the assignment for a reminder). */
@@ -206,6 +209,7 @@ const ADMIN_AUDIENCES: { value: AnnouncementAudience; label: string }[] = [
   { value: 'ALL_TEACHERS', label: 'Tất cả giáo viên' },
   { value: 'ALL_USERS', label: 'Mọi người dùng' },
   { value: 'COURSE', label: 'Học viên của một khóa học' },
+  { value: 'SELECTED_USERS', label: 'Chọn người cụ thể' },
 ]
 
 interface ComposeProps {
@@ -219,6 +223,7 @@ interface ComposeProps {
 function AnnouncementComposeModal({ isAdmin, courses, onClose, onSent }: ComposeProps) {
   const [audience, setAudience] = useState<AnnouncementAudience>(isAdmin ? 'ALL_STUDENTS' : 'COURSE')
   const [courseId, setCourseId] = useState<number | ''>(courses[0]?.id ?? '')
+  const [recipients, setRecipients] = useState<UserProfile[]>([])
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
@@ -227,6 +232,7 @@ function AnnouncementComposeModal({ isAdmin, courses, onClose, onSent }: Compose
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (audience === 'COURSE' && !courseId) { setError('Hãy chọn khóa học.'); return }
+    if (audience === 'SELECTED_USERS' && recipients.length === 0) { setError('Hãy chọn ít nhất một người nhận.'); return }
     if (!title.trim() || !body.trim()) { setError('Hãy nhập tiêu đề và nội dung.'); return }
     setSending(true)
     setError('')
@@ -234,6 +240,7 @@ function AnnouncementComposeModal({ isAdmin, courses, onClose, onSent }: Compose
       onSent(await announcementService.send({
         audience,
         courseId: audience === 'COURSE' ? Number(courseId) : undefined,
+        userIds: audience === 'SELECTED_USERS' ? recipients.map(user => user.id) : undefined,
         title: title.trim(),
         body: body.trim(),
       }))
@@ -273,6 +280,18 @@ function AnnouncementComposeModal({ isAdmin, courses, onClose, onSent }: Compose
                 <CourseSelect courses={courses} value={courseId} disabled={sending} onChange={setCourseId}
                   placeholder={courses.length ? 'Chọn khóa học' : 'Chưa có khóa học'} />
                 <span className="cf-hint">Gửi tới các học viên đang học của khóa.</span>
+              </div>
+            )}
+            {audience === 'SELECTED_USERS' && (
+              <div className="cf-field cf-span-2">
+                <span className="cf-label">
+                  Người nhận <span className="cf-required">*</span>
+                  {recipients.length > 0 && <span className="an-picker-count"> · đã chọn {recipients.length}</span>}
+                </span>
+                <UserRecipientPicker selected={recipients} onChange={setRecipients} disabled={sending} />
+                <span className="cf-hint">
+                  Chọn một người hoặc một nhóm (tối đa {MAX_RECIPIENTS}); tài khoản đã khóa sẽ không nhận được.
+                </span>
               </div>
             )}
             <div className="cf-field cf-span-2">

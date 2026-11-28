@@ -131,3 +131,18 @@
 
 /* Grading page: remind one student from the "not submitted" list. */
 .as-remind-button { color: var(--brand-600); }
+
+/* Admin picks one person or a group as recipients of an announcement. */
+.an-picker { display: flex; flex-direction: column; gap: 8px; }
+.an-picker-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 96px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.an-picker-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px;
+  background: var(--brand-50); color: var(--brand-600); font-size: 12.5px; font-weight: 600;
+}
+.an-picker-chip button {
+  display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: inherit; cursor: pointer;
+}
+.an-picker-chip button:hover:not(:disabled) { background: #fed7aa; }
+.an-picker-list { max-height: 240px; }
+.an-picker-count { color: var(--muted); font-weight: 600; }
