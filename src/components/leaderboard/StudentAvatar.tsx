@@ -8,7 +8,7 @@ export default function StudentAvatar({ name, src }: Readonly<{ name: string; sr
   if (src && !failed) {
     return (
       <img className="sm-avatar lb-avatar-img" src={optimizedImageUrl(src, 'thumb')} alt="" loading="lazy"
-        decoding="async" onError={() => setFailed(true)} />
+        decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
     )
   }
   return <span className="sm-avatar" aria-hidden="true">{studentInitials(name)}</span>

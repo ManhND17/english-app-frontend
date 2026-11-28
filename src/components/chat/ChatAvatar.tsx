@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { User, Users } from 'lucide-react'
 
 interface ChatAvatarProps {
@@ -9,9 +10,14 @@ interface ChatAvatarProps {
 }
 
 export default function ChatAvatar({ src, group = false, size = 42, title, className = '' }: ChatAvatarProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const style = { width: size, height: size }
-  if (src) {
-    return <img src={src} alt="" title={title} className={`chat-avatar-img ${className}`} style={style} />
+  if (src && src !== failedSrc) {
+    // Google profile pictures often refuse requests that carry a referrer; a dead link falls back to the icon.
+    return (
+      <img src={src} alt="" title={title} className={`chat-avatar-img ${className}`} style={style}
+        referrerPolicy="no-referrer" onError={() => setFailedSrc(src)} />
+    )
   }
   const iconSize = Math.max(12, Math.round(size * 0.42))
   return (
