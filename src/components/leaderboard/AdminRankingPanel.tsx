@@ -13,13 +13,17 @@ import type { DateRange } from '../../utils/dateRange'
 import ExcludeStudentModal from './ExcludeStudentModal'
 import LeaderboardFilters from './LeaderboardFilters'
 import RankBadge from './RankBadge'
-import { formatScore, METRIC_LABELS, studentInitials } from './leaderboardLabels'
+import StudentAvatar from './StudentAvatar'
+import { formatScore, METRIC_LABELS } from './leaderboardLabels'
 import { usePagination } from '../../hooks/usePagination'
 
 const SEARCH_DEBOUNCE_MS = 350
 
-/** Admin view of the system-wide ranking: every student, searchable, exportable, with the power to exclude. */
-export default function AdminRankingPanel() {
+/**
+ * System-wide ranking: every student, searchable and exportable. Teachers see the same table (their own students
+ * marked); only admins can exclude a student.
+ */
+export default function AdminRankingPanel({ canExclude = true }: Readonly<{ canExclude?: boolean }>) {
   const [metric, setMetric] = useState<LeaderboardMetric>('XP')
   const [period, setPeriod] = useState<LeaderboardPeriod>('WEEKLY')
   const [customRange, setCustomRange] = useState<DateRange | null>(null)
@@ -141,13 +145,13 @@ export default function AdminRankingPanel() {
                 <th scope="col" className="lb-col-rank">Hạng</th>
                 <th scope="col">Học viên</th>
                 <th scope="col" className="lb-th-score">{METRIC_LABELS[metric]}</th>
-                <th scope="col" className="lb-actions">Thao tác</th>
+                {canExclude && <th scope="col" className="lb-actions">Thao tác</th>}
               </tr>
             </thead>
             <tbody>
               {loading && entries.length === 0 ? (
                 <tr>
-                  <td colSpan={4}>
+                  <td colSpan={canExclude ? 4 : 3}>
                     <div className="sm-empty">
                       <span>Đang tải bảng xếp hạng…</span>
                     </div>
@@ -155,7 +159,7 @@ export default function AdminRankingPanel() {
                 </tr>
               ) : entries.length === 0 ? (
                 <tr>
-                  <td colSpan={4}>
+                  <td colSpan={canExclude ? 4 : 3}>
                     <div className="sm-empty">
                       <EmptyIllustration />
                       <strong>{search ? 'Không tìm thấy học viên phù hợp' : 'Chưa có dữ liệu xếp hạng'}</strong>
@@ -169,13 +173,16 @@ export default function AdminRankingPanel() {
                 </tr>
               ) : (
                 entries.map(entry => (
-                  <tr key={entry.userId} className="sm-row">
+                  <tr key={entry.userId} className={`sm-row${entry.myStudent ? ' lb-row--mine' : ''}`}>
                     <td><RankBadge rank={entry.rank} /></td>
                     <td>
                       <div className="lb-student-cell">
-                        <span className="sm-avatar" aria-hidden="true">{studentInitials(entry.fullName)}</span>
+                        <StudentAvatar name={entry.fullName} src={entry.avatarUrl} />
                         <span className="sm-student-meta">
-                          <strong>{entry.fullName}</strong>
+                          <span className="lb-student-name-row">
+                            <strong>{entry.fullName}</strong>
+                            {entry.myStudent && <span className="lb-pill">Học viên của tôi</span>}
+                          </span>
                           <span>{entry.email}</span>
                         </span>
                       </div>
@@ -183,6 +190,7 @@ export default function AdminRankingPanel() {
                     <td className={`lb-score${entry.rank <= 3 ? ' lb-score--top' : ''}`}>
                       {formatScore(metric, entry.score)}
                     </td>
+                    {canExclude && (
                     <td className="lb-actions">
                       <Button
                         variant="ghost"
@@ -195,6 +203,7 @@ export default function AdminRankingPanel() {
                         Loại
                       </Button>
                     </td>
+                    )}
                   </tr>
                 ))
               )}

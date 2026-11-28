@@ -3,7 +3,6 @@ import { Award, SlidersHorizontal, Trophy } from 'lucide-react'
 import AdminRankingPanel from '../components/leaderboard/AdminRankingPanel'
 import LeagueAdminPanel from '../components/leaderboard/LeagueAdminPanel'
 import LeaderboardOperationsPanel from '../components/leaderboard/LeaderboardOperationsPanel'
-import TeacherRankingPanel from '../components/leaderboard/TeacherRankingPanel'
 
 type Tab = 'ranking' | 'leagues' | 'operations'
 
@@ -52,7 +51,7 @@ export default function LeaderboardPage({ role }: LeaderboardPageProps) {
         aria-labelledby={isAdmin ? `lb-tab-${tab}` : undefined}
       >
         {!isAdmin
-          ? <TeacherRankingPanel />
+          ? <AdminRankingPanel canExclude={false} />
           : tab === 'ranking'
             ? <AdminRankingPanel />
             : tab === 'leagues'

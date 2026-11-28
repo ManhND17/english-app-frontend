@@ -158,21 +158,21 @@
 }
 
 .lb-rank-medal--1 {
-  background: #fef3c7;
-  color: #b45309;
-  border: 1px solid #fcd34d;
+  background: linear-gradient(145deg, #fcd34d, #f59e0b);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(245, 158, 11, .35);
 }
 
 .lb-rank-medal--2 {
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  background: linear-gradient(145deg, #cbd5e1, #94a3b8);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(100, 116, 139, .3);
 }
 
 .lb-rank-medal--3 {
-  background: #ffedd5;
-  color: #c2410c;
-  border: 1px solid #fdba74;
+  background: linear-gradient(145deg, #fdba74, #ea7a3c);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(234, 122, 60, .3);
 }
 
 .lb-student-cell {
@@ -180,6 +180,11 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
+}
+
+.lb-student-cell .sm-avatar {
+  background: #f1f5f9;
+  color: #475569;
 }
 
 .lb-student-name-row {
@@ -204,7 +209,7 @@
 }
 
 .lb-score--top {
-  color: var(--brand-600);
+  font-weight: 800;
 }
 
 .sm-table th.lb-actions,
@@ -214,12 +219,20 @@
   white-space: nowrap;
 }
 
-.lb-row--mine {
-  background: var(--brand-50);
+/* Own students: accent bar and brand-coloured avatar instead of tinting the whole row. */
+.lb-row--mine > td:first-child {
+  box-shadow: inset 3px 0 0 var(--brand);
 }
 
-.lb-row--mine:hover {
-  background: #ffedd5;
+.lb-row--mine .lb-student-cell .sm-avatar {
+  background: var(--brand-50);
+  color: var(--brand-600);
+  outline: 2px solid #fed7aa;
+  outline-offset: 1px;
+}
+
+.lb-avatar-img {
+  object-fit: cover;
 }
 
 .lb-pill {
@@ -228,10 +241,9 @@
   padding: 2px 8px;
   border-radius: 999px;
   color: var(--brand-600);
-  background: var(--brand-50);
-  border: 1px solid #fed7aa;
+  background: #fff1e8;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ── League tier pills ───────────────────────────────── */
