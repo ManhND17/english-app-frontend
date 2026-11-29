@@ -5,6 +5,7 @@ import {
   MessageSquare,
   Pencil,
   Trash2,
+  XCircle,
 } from 'lucide-react'
 import Button from '../common/Button'
 import Pagination from '../common/Pagination'
@@ -30,10 +31,19 @@ interface SpeakingScenarioTableProps {
   onToggleActive: (scenario: SpeakingScenario) => void
   onPreview: (scenario: SpeakingScenario) => void
   onEdit: (scenario: SpeakingScenario) => void
-  /** Omitted for teachers: only admins delete scenarios (and only unused ones). */
-  onDelete?: (scenario: SpeakingScenario) => void
+  /** Whether the user may delete this scenario; the backend still refuses one already in use (409). */
+  canDelete?: (scenario: SpeakingScenario) => boolean
+  onDelete: (scenario: SpeakingScenario) => void
+  /** Admins only: promote a learner-created scenario to a system one. */
   onApproveCustom?: (scenario: SpeakingScenario) => void
+  /** Admins only: approve or reject a scenario a teacher submitted. */
+  onReview?: (scenario: SpeakingScenario, decision: 'approve' | 'reject') => void
 }
+
+const REVIEW_LABELS = {
+  PENDING: { label: 'Chờ duyệt', className: 'sm-status--pending' },
+  REJECTED: { label: 'Bị từ chối', className: 'sm-status--rejected' },
+} as const
 
 function scenarioInitials(scenario: SpeakingScenario): string {
   const text = (scenario.titleVi || scenario.titleEn || '?').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim()
@@ -62,6 +72,7 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
   togglingId,
   canManage = true,
   canChange = () => canManage,
+  canDelete = () => false,
   isCustomTab = false,
   onPageChange,
   onSizeChange,
@@ -70,6 +81,7 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
   onEdit,
   onDelete,
   onApproveCustom,
+  onReview,
 }) => {
   // Map topic id to topic name
   const topicMap = new Map<number, string>()
@@ -84,8 +96,8 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
             <col style={{ width: '17%' }} />
             <col style={{ width: '16%' }} />
             <col style={{ width: '24%' }} />
-            <col style={{ width: '92px' }} />
-            <col style={{ width: '96px' }} />
+            <col style={{ width: '104px' }} />
+            <col style={{ width: onReview ? '160px' : '104px' }} />
           </colgroup>
           <thead>
             <tr>
@@ -131,6 +143,9 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
               scenarios.map((sc) => {
                 const topicName = sc.topicId ? topicMap.get(sc.topicId) : null
                 const isToggling = togglingId === sc.id
+                const review = !isCustomTab && sc.reviewStatus && sc.reviewStatus !== 'APPROVED'
+                  ? REVIEW_LABELS[sc.reviewStatus]
+                  : null
 
                 return (
                   <tr key={sc.id} className={`sm-row${sc.isActive ? '' : ' sm-row--inactive'}`}>
@@ -144,6 +159,9 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
                           <span title={sc.titleEn || sc.contextDescription}>
                             #SCN-{sc.id} · {sc.titleEn || sc.contextDescription}
                           </span>
+                          {sc.createdByName && !isCustomTab && (
+                            <span className="sm-scenario-author">Người tạo: {sc.createdByName}</span>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -200,6 +218,15 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
                           {sc.isActive ? 'Đang mở' : 'Tạm ngưng'}
                         </span>
                       </button>
+                      {review && (
+                        <span
+                          className={`sm-status sm-review-status ${review.className}`}
+                          title={sc.reviewStatus === 'REJECTED' && sc.reviewNote ? `Lý do: ${sc.reviewNote}` : undefined}
+                        >
+                          <i aria-hidden="true" />
+                          {review.label}
+                        </span>
+                      )}
                     </td>
 
                     <td className="sm-col-actions">
@@ -216,6 +243,31 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
                         </Button>
                         {canManage && (
                           <>
+                            {!isCustomTab && onReview && sc.reviewStatus === 'PENDING' && (
+                              <>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="sm-scenario-action-btn"
+                                  style={{ color: '#16a34a' }}
+                                  title="Duyệt và công bố kịch bản"
+                                  aria-label="Duyệt và công bố kịch bản"
+                                  onClick={() => onReview(sc, 'approve')}
+                                >
+                                  <CheckCircle size={14} />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="sm-scenario-action-btn sm-btn-danger"
+                                  title="Từ chối kịch bản"
+                                  aria-label="Từ chối kịch bản"
+                                  onClick={() => onReview(sc, 'reject')}
+                                >
+                                  <XCircle size={14} />
+                                </Button>
+                              </>
+                            )}
                             {isCustomTab && onApproveCustom && (
                               <Button
                                 variant="ghost"
@@ -241,7 +293,7 @@ export const SpeakingScenarioTable: React.FC<SpeakingScenarioTableProps> = ({
                                 <Pencil size={14} />
                               </Button>
                             )}
-                            {onDelete && (
+                            {canDelete(sc) && (
                               <Button
                                 variant="ghost"
                                 size="icon"

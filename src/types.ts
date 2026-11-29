@@ -1305,6 +1305,10 @@ export interface SpeakingScenario {
   ownerId?: number | null
   /** Teacher or admin who created a system scenario; null for older ones (admin-owned). */
   createdById?: number | null
+  createdByName?: string | null
+  /** Teacher scenarios reach learners only once an admin approves them; a teacher's edit sends them back to PENDING. */
+  reviewStatus?: ScenarioReviewStatus
+  reviewNote?: string | null
   deletedAt?: string | null
   createdAt?: string
   updatedAt?: string
@@ -1325,8 +1329,11 @@ export interface SpeakingScenarioRequest {
   contentScope?: ContentScope
 }
 
+export type ScenarioReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+
 export interface SpeakingScenarioFilterParams {
   custom?: boolean
+  reviewStatus?: ScenarioReviewStatus | ''
   id?: number
   title?: string
   topicId?: number | ''

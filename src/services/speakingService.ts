@@ -126,6 +126,7 @@ export const speakingService = {
   getScenarios: async (params: SpeakingScenarioFilterParams = {}): Promise<PageResponse<SpeakingScenario>> => {
     const query = new URLSearchParams()
     if (params.custom !== undefined) query.set('custom', String(params.custom))
+    if (params.reviewStatus) query.set('reviewStatus', params.reviewStatus)
     if (params.id !== undefined) query.set('id', String(params.id))
     if (params.title && params.title.trim()) query.set('title', params.title.trim())
     if (params.topicId !== undefined && params.topicId !== '') query.set('topicId', String(params.topicId))
@@ -186,6 +187,15 @@ export const speakingService = {
       method: 'DELETE',
     })
   },
+
+  approveScenario: async (id: number): Promise<SpeakingScenario> =>
+    api<SpeakingScenario>(`/speaking-scenarios/${id}/approve`, { method: 'PATCH' }),
+
+  rejectScenario: async (id: number, note: string): Promise<SpeakingScenario> =>
+    api<SpeakingScenario>(`/speaking-scenarios/${id}/reject`, {
+      method: 'PATCH',
+      body: JSON.stringify({ note }),
+    }),
 
   // Kích hoạt kịch bản
   activateScenario: async (id: number): Promise<void> => {

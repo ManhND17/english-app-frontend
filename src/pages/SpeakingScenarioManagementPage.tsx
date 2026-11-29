@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   CheckCircle,
+  Clock,
   Download,
   Lock,
   MessageSquare,
@@ -8,8 +9,8 @@ import {
   RefreshCw,
   Search,
   Unlock,
-  Users,
   X,
+  XCircle,
 } from 'lucide-react'
 import Button from '../components/common/Button'
 import ConfirmDeleteModal from '../components/common/ConfirmDeleteModal'
@@ -27,6 +28,7 @@ import { topicService } from '../services/topicService'
 import { usePagination } from '../hooks/usePagination'
 import type {
   CefrLevel,
+  ScenarioReviewStatus,
   SpeakingReportSummary,
   SpeakingScenario,
   SpeakingScenarioFilterParams,
@@ -38,9 +40,10 @@ import { currentUserId } from '../lib/currentUser'
 
 export interface SpeakingScenarioManagementPageProps {
   canManage?: boolean
-  /** Admins only; a scenario already used by sessions or assignments is refused (409) and should be deactivated. */
-  canDelete?: boolean
-  /** Admins change any scenario; a teacher only the system scenarios they created. */
+  /**
+   * Admins change any scenario and review teacher submissions; a teacher sees published scenarios plus their own and
+   * changes only their own, which wait for admin review.
+   */
   isAdmin?: boolean
   onNavigate?: (key: string) => void
 }
@@ -51,7 +54,6 @@ const CEFR_LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 
 export default function SpeakingScenarioManagementPage({
   canManage = true,
-  canDelete = false,
   isAdmin = true,
 }: SpeakingScenarioManagementPageProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>('system')
@@ -71,6 +73,7 @@ export default function SpeakingScenarioManagementPage({
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel | ''>('')
   const [selectedTopicId, setSelectedTopicId] = useState<number | ''>('')
   const [selectedStatus, setSelectedStatus] = useState<'' | 'true' | 'false'>('')
+  const [selectedReview, setSelectedReview] = useState<ScenarioReviewStatus | ''>('')
   const [keyword, setKeyword] = useState('')
   const [debouncedKeyword, setDebouncedKeyword] = useState('')
   const { page, size, setPage, setSize } = usePagination({ defaultSize: 10 })
@@ -85,6 +88,7 @@ export default function SpeakingScenarioManagementPage({
     customCount: 0,
     byLevel: { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 },
   })
+  const [pendingCount, setPendingCount] = useState(0)
 
   const [formModalState, setFormModalState] = useState<{
     isOpen: boolean
@@ -102,6 +106,9 @@ export default function SpeakingScenarioManagementPage({
   const [simulatorScenario, setSimulatorScenario] = useState<SpeakingScenario | null>(null)
   const [approvingScenario, setApprovingScenario] = useState<SpeakingScenario | null>(null)
   const [isApproving, setIsApproving] = useState(false)
+  const [rejectingScenario, setRejectingScenario] = useState<SpeakingScenario | null>(null)
+  const [rejectNote, setRejectNote] = useState('')
+  const [isRejecting, setIsRejecting] = useState(false)
   const [exportingCsv, setExportingCsv] = useState(false)
 
   useEffect(() => {
@@ -121,29 +128,27 @@ export default function SpeakingScenarioManagementPage({
 
   const fetchStats = useCallback(async () => {
     try {
-      const [sysRes, customRes] = await Promise.allSettled([
-        speakingService.getScenarios({ custom: false, size: 1 }),
-        speakingService.getScenarios({ custom: true, size: 1 }),
+      const total = (params: SpeakingScenarioFilterParams) =>
+        speakingService.getScenarios({ ...params, size: 1 }).then((res) => res.totalElements || 0).catch(() => 0)
+      const [sysTotal, activeTotal, pendingTotal, customTotal] = await Promise.all([
+        total({ custom: false }),
+        total({ custom: false, isActive: true }),
+        total({ custom: false, reviewStatus: 'PENDING' }),
+        isAdmin ? total({ custom: true }) : Promise.resolve(0),
       ])
 
-      const sysTotal = sysRes.status === 'fulfilled' ? sysRes.value.totalElements || 0 : 0
-      const customTotal = customRes.status === 'fulfilled' ? customRes.value.totalElements || 0 : 0
-      const grandTotal = sysTotal + customTotal
-
-      const activeRes = await speakingService.getScenarios({ isActive: true, size: 1 }).catch(() => null)
-      const activeTotal = activeRes?.totalElements || 0
-
       setStats({
-        total: grandTotal,
+        total: sysTotal,
         activeCount: activeTotal,
-        inactiveCount: Math.max(0, grandTotal - activeTotal),
+        inactiveCount: Math.max(0, sysTotal - activeTotal),
         customCount: customTotal,
         byLevel: { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 },
       })
+      setPendingCount(pendingTotal)
     } catch (err: any) {
       console.warn('Could not load speaking scenario stats:', err?.message)
     }
-  }, [])
+  }, [isAdmin])
 
   useEffect(() => {
     fetchStats()
@@ -156,7 +161,8 @@ export default function SpeakingScenarioManagementPage({
       const params: SpeakingScenarioFilterParams = {
         page,
         size,
-        custom: activeTab === 'custom' ? true : false,
+        custom: activeTab === 'custom',
+        reviewStatus: activeTab === 'custom' ? undefined : selectedReview || undefined,
         cefrLevel: selectedLevel || undefined,
         topicId: selectedTopicId !== '' ? selectedTopicId : undefined,
         isActive: selectedStatus === '' ? undefined : selectedStatus === 'true',
@@ -173,7 +179,7 @@ export default function SpeakingScenarioManagementPage({
     } finally {
       setLoading(false)
     }
-  }, [page, size, activeTab, selectedLevel, selectedTopicId, selectedStatus, debouncedKeyword])
+  }, [page, size, activeTab, selectedLevel, selectedTopicId, selectedStatus, selectedReview, debouncedKeyword])
 
   const fetchReports = useCallback(async () => {
     try {
@@ -206,6 +212,7 @@ export default function SpeakingScenarioManagementPage({
   /** Mirrors the backend rule; the backend still checks every change. */
   const canChange = (sc: SpeakingScenario) => canManage
     && (isAdmin || (me !== null && sc.ownerId == null && sc.createdById === me))
+  const canDeleteScenario = (sc: SpeakingScenario) => activeTab === 'system' && canChange(sc)
 
   const handleToggleActive = async (sc: SpeakingScenario) => {
     if (!canChange(sc)) return
@@ -262,13 +269,44 @@ export default function SpeakingScenarioManagementPage({
   }
 
   const handleSaved = (saved: SpeakingScenario, isCreate: boolean) => {
-    setNotice(
-      isCreate
-        ? `Đã tạo kịch bản "${saved.titleVi}" thành công.`
-        : `Đã cập nhật kịch bản "${saved.titleVi}".`
-    )
+    const action = isCreate ? `Đã tạo kịch bản "${saved.titleVi}"` : `Đã cập nhật kịch bản "${saved.titleVi}"`
+    setNotice(saved.reviewStatus === 'PENDING' ? `${action}, đang chờ quản trị viên duyệt.` : `${action}.`)
     fetchScenarios()
     fetchStats()
+  }
+
+  const handleReview = async (sc: SpeakingScenario, decision: 'approve' | 'reject') => {
+    if (decision === 'reject') {
+      setRejectNote('')
+      setRejectingScenario(sc)
+      return
+    }
+    try {
+      setError('')
+      await speakingService.approveScenario(sc.id)
+      setNotice(`Đã duyệt và công bố kịch bản "${sc.titleVi}".`)
+      fetchScenarios()
+      fetchStats()
+    } catch (err: any) {
+      setError(err?.message || 'Không thể duyệt kịch bản.')
+    }
+  }
+
+  const handleConfirmReject = async () => {
+    if (!rejectingScenario || !rejectNote.trim()) return
+    try {
+      setIsRejecting(true)
+      setError('')
+      await speakingService.rejectScenario(rejectingScenario.id, rejectNote.trim())
+      setNotice(`Đã từ chối kịch bản "${rejectingScenario.titleVi}".`)
+      setRejectingScenario(null)
+      fetchScenarios()
+      fetchStats()
+    } catch (err: any) {
+      setError(err?.message || 'Không thể từ chối kịch bản.')
+    } finally {
+      setIsRejecting(false)
+    }
   }
 
   const handleConfirmApprove = async () => {
@@ -386,7 +424,7 @@ export default function SpeakingScenarioManagementPage({
           icon={<MessageSquare size={18} />}
           label="Tổng kịch bản"
           value={String(stats.total)}
-          sub="Toàn hệ thống"
+          sub={isAdmin ? 'Kịch bản hệ thống' : 'Đã công bố và của bạn'}
         />
         <KpiCard
           icon={<Unlock size={18} />}
@@ -401,10 +439,10 @@ export default function SpeakingScenarioManagementPage({
           sub="Trong danh sách đang hiển thị"
         />
         <KpiCard
-          icon={<Users size={18} />}
-          label="Kịch bản học viên"
-          value={String(stats.customCount)}
-          sub="Do người học tự tạo"
+          icon={<Clock size={18} />}
+          label="Chờ duyệt"
+          value={String(pendingCount)}
+          sub={isAdmin ? 'Giáo viên gửi lên' : 'Kịch bản bạn đã gửi'}
         />
       </div>
 
@@ -422,22 +460,24 @@ export default function SpeakingScenarioManagementPage({
               }}
             >
               <span>Kịch bản hệ thống</span>
-              <span className="sm-subnav-badge">{stats.total - stats.customCount}</span>
+              <span className="sm-subnav-badge">{stats.total}</span>
             </button>
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'custom'}
-              className={`sm-subnav-tab ${activeTab === 'custom' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('custom')
-                setPage(0)
-              }}
-            >
-              <span>Kịch bản học viên</span>
-              <span className="sm-subnav-badge">{stats.customCount}</span>
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'custom'}
+                className={`sm-subnav-tab ${activeTab === 'custom' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('custom')
+                  setPage(0)
+                }}
+              >
+                <span>Kịch bản học viên</span>
+                <span className="sm-subnav-badge">{stats.customCount}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -481,6 +521,23 @@ export default function SpeakingScenarioManagementPage({
                   <option value="true">Đang mở</option>
                   <option value="false">Tạm ngưng</option>
                 </select>
+
+                {activeTab === 'system' && (
+                  <select
+                    className="cm-select"
+                    value={selectedReview}
+                    aria-label="Lọc theo trạng thái duyệt"
+                    onChange={(e) => {
+                      setSelectedReview(e.target.value as ScenarioReviewStatus | '')
+                      setPage(0)
+                    }}
+                  >
+                    <option value="">Tất cả trạng thái duyệt</option>
+                    <option value="PENDING">Chờ duyệt</option>
+                    <option value="APPROVED">Đã công bố</option>
+                    <option value="REJECTED">Bị từ chối</option>
+                  </select>
+                )}
 
                 <select
                   className="cm-select"
@@ -593,6 +650,7 @@ export default function SpeakingScenarioManagementPage({
             togglingId={togglingId}
             canManage={canManage}
             canChange={canChange}
+            canDelete={canDeleteScenario}
             isCustomTab={activeTab === 'custom'}
             onPageChange={setPage}
             onSizeChange={(newSize) => {
@@ -602,8 +660,9 @@ export default function SpeakingScenarioManagementPage({
             onToggleActive={handleToggleActive}
             onPreview={handlePreview}
             onEdit={handleEdit}
-            onDelete={canDelete ? setDeletingScenario : undefined}
-            onApproveCustom={(sc) => setApprovingScenario(sc)}
+            onDelete={setDeletingScenario}
+            onApproveCustom={isAdmin ? setApprovingScenario : undefined}
+            onReview={isAdmin ? handleReview : undefined}
           />
         )}
       </section>
@@ -614,6 +673,7 @@ export default function SpeakingScenarioManagementPage({
         topics={topics}
         onClose={() => setFormModalState({ isOpen: false, scenario: null })}
         onSaved={handleSaved}
+        requiresReview={!isAdmin}
       />
 
       <SpeakingScenarioPreviewModal
@@ -627,7 +687,7 @@ export default function SpeakingScenarioManagementPage({
         canEdit={previewScenario ? canChange(previewScenario) : false}
         onClose={() => setPreviewScenario(null)}
         onEdit={(sc) => setFormModalState({ isOpen: true, scenario: sc })}
-        onAssign={(sc) => setAssignScenario(sc)}
+        onAssign={previewScenario?.reviewStatus === 'APPROVED' ? setAssignScenario : undefined}
         onSimulate={(sc) => setSimulatorScenario(sc)}
       />
 
@@ -705,6 +765,79 @@ export default function SpeakingScenarioManagementPage({
                 onClick={handleConfirmApprove}
               >
                 Phê duyệt kịch bản
+              </Button>
+            </footer>
+          </section>
+        </div>
+      )}
+
+      {rejectingScenario && (
+        <div
+          className="cc-modal-backdrop"
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !isRejecting) setRejectingScenario(null)
+          }}
+        >
+          <section
+            className="cc-modal cf-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sm-reject-title"
+            style={{ maxWidth: '520px', width: '100%' }}
+          >
+            <header className="cf-modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <XCircle size={18} style={{ color: '#dc2626' }} />
+                <h2 id="sm-reject-title" style={{ fontSize: '17px', fontWeight: 700 }}>
+                  Từ chối kịch bản
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="cc-modal-close"
+                aria-label="Đóng"
+                disabled={isRejecting}
+                onClick={() => setRejectingScenario(null)}
+              >
+                <X size={18} />
+              </button>
+            </header>
+
+            <div className="cf-modal-body" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <p style={{ margin: 0, fontSize: '14px', color: '#334155', lineHeight: 1.5 }}>
+                Kịch bản <strong>"{rejectingScenario.titleVi}"</strong>
+                {rejectingScenario.createdByName ? ` của ${rejectingScenario.createdByName}` : ''} sẽ không được công bố.
+                Giáo viên thấy lý do và có thể sửa rồi gửi lại.
+              </p>
+              <label htmlFor="sm-reject-note" style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+                Lý do từ chối
+              </label>
+              <textarea
+                id="sm-reject-note"
+                className="cm-textarea"
+                rows={4}
+                maxLength={500}
+                value={rejectNote}
+                disabled={isRejecting}
+                onChange={(e) => setRejectNote(e.target.value)}
+                placeholder="Ví dụ: Mục tiêu đàm thoại chưa rõ, gợi ý câu chưa phù hợp trình độ..."
+              />
+            </div>
+
+            <footer className="cc-modal-footer">
+              <Button variant="secondary" disabled={isRejecting} onClick={() => setRejectingScenario(null)}>
+                Hủy
+              </Button>
+              <Button
+                variant="danger"
+                icon={<XCircle size={15} />}
+                loading={isRejecting}
+                loadingText="Đang từ chối..."
+                disabled={!rejectNote.trim()}
+                onClick={handleConfirmReject}
+              >
+                Từ chối
               </Button>
             </footer>
           </section>

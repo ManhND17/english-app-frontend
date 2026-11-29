@@ -24,6 +24,8 @@ export interface SpeakingScenarioFormModalProps {
   isOpen: boolean
   onClose: () => void
   onSaved: (saved: SpeakingScenario, isCreate: boolean) => void
+  /** Teachers: saving sends the scenario to an admin for review before learners see it. */
+  requiresReview?: boolean
 }
 
 const CEFR_LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
@@ -74,6 +76,7 @@ export const SpeakingScenarioFormModal: React.FC<SpeakingScenarioFormModalProps>
   isOpen,
   onClose,
   onSaved,
+  requiresReview = false,
 }) => {
   const isEdit = scenario !== null
   const [form, setForm] = useState<FormState>(() => toForm(scenario))
@@ -546,6 +549,13 @@ export const SpeakingScenarioFormModal: React.FC<SpeakingScenarioFormModalProps>
                 <strong>{form.isActive ? 'Đang mở (Học viên có thể nhìn thấy và luyện nói)' : 'Tạm ngưng (Ẩn khỏi ứng dụng học viên)'}</strong>
               </span>
             </label>
+
+            {requiresReview && (
+              <p className="sm-review-hint cf-span-2">
+                Sau khi lưu, kịch bản chuyển sang trạng thái <strong>Chờ duyệt</strong>; học viên chỉ thấy kịch bản khi
+                quản trị viên đã duyệt.
+              </p>
+            )}
 
             {globalError && (
               <div className="cc-modal-error cf-span-2" role="alert">
