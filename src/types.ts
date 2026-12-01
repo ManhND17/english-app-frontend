@@ -1992,6 +1992,8 @@ export interface LeaderboardJobRun {
 export type LeagueTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'SAPPHIRE' | 'DIAMOND'
 
 export interface LeagueOverview {
+  /** Server switch `league.enabled`; while false students get an error on the league screen and the nightly job does nothing. */
+  enabled: boolean
   weekStart: string
   weekEnd: string
   totalMembers: number

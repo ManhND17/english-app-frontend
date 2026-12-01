@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Award, Calendar, Play, RefreshCw, Users } from 'lucide-react'
+import { AlertTriangle, Award, Calendar, Play, RefreshCw, Users } from 'lucide-react'
 import Button from '../common/Button'
 import KpiCard from '../common/KpiCard'
 import ScrollArea from '../common/ScrollArea'
@@ -64,10 +64,21 @@ export default function LeagueAdminPanel() {
   }
 
   const totalCohorts = overview ? overview.tiers.reduce((sum, row) => sum + row.cohorts, 0) : 0
+  const leagueOff = overview?.enabled === false
 
   return (
     <div className="lb-panel">
       <MessageComponent type="error" message={error} onClose={() => setError('')} />
+
+      {leagueOff && (
+        <div className="lb-off-notice" role="status">
+          <AlertTriangle size={18} aria-hidden="true" />
+          <p>
+            <strong>Giải đấu đang tắt.</strong> Học viên mở mục Giải đấu trên app sẽ gặp lỗi và job hằng đêm không chạy.
+            Bật bằng biến môi trường <code>LEAGUE_ENABLED=true</code> trên server rồi khởi động lại backend.
+          </p>
+        </div>
+      )}
 
       <div className="sm-kpi-grid">
         <KpiCard
@@ -127,7 +138,7 @@ export default function LeagueAdminPanel() {
                 <tr>
                   <td colSpan={3}>
                     <div className="sm-empty">
-                      <strong>Chưa có nhóm nào trong tuần này</strong>
+                      <strong>{leagueOff ? 'Giải đấu đang tắt nên chưa có nhóm nào' : 'Chưa có nhóm nào trong tuần này'}</strong>
                     </div>
                   </td>
                 </tr>
@@ -158,7 +169,15 @@ export default function LeagueAdminPanel() {
             </p>
           </div>
           <div className="sm-list-actions">
-            <Button variant="primary" size="sm" icon={<Play size={14} />} loading={starting} onClick={() => void rerun()}>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Play size={14} />}
+              loading={starting}
+              disabled={leagueOff}
+              title={leagueOff ? 'Cần bật giải đấu trước khi chạy job' : undefined}
+              onClick={() => void rerun()}
+            >
               Chạy lại
             </Button>
           </div>

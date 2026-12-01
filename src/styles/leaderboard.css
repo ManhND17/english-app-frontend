@@ -352,6 +352,35 @@
   font-size: 12px;
 }
 
+.lb-off-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  color: var(--warning);
+  background: var(--warning-50);
+  border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+  border-radius: var(--radius-lg);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.lb-off-notice svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.lb-off-notice p {
+  margin: 0;
+}
+
+.lb-off-notice code {
+  padding: 1px 5px;
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+
 .lb-reason {
   max-width: 320px;
   overflow-wrap: anywhere;
