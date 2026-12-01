@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Check, LogOut, Pencil, Search, ShieldCheck, Trash2, UserMinus, UserPlus, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { Camera, Check, LogOut, Pencil, Search, ShieldCheck, Trash2, UserMinus, UserPlus, X } from 'lucide-react'
 import Button from '../common/Button'
 import { toast } from '../../lib/toast'
 import { chatService } from '../../services/chatService'
+import { uploadService } from '../../services/uploadService'
 import type { ChatContact, ChatConversation, ChatMember } from '../../types'
 import ChatAvatar from './ChatAvatar'
 import ChatConfirmDialog from './ChatConfirmDialog'
@@ -24,6 +25,9 @@ interface ChatInfoPanelProps {
 }
 
 type PendingConfirm = { kind: 'remove'; member: ChatMember } | { kind: 'leave' } | null
+
+/** Same limit as `POST /upload-image`. */
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 
 export default function ChatInfoPanel({
   conversation,
@@ -47,6 +51,8 @@ export default function ChatInfoPanel({
   const [toAdd, setToAdd] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState<PendingConfirm>(null)
+  const [savingAvatar, setSavingAvatar] = useState(false)
+  const avatarInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     setEditingName(false)
@@ -71,6 +77,44 @@ export default function ChatInfoPanel({
       toast.error(err instanceof Error ? err.message : 'Không thể đổi tên nhóm')
     } finally {
       setBusy(false)
+    }
+  }
+
+  const saveAvatar = async (avatarUrl: string | null) => {
+    onChanged(await chatService.updateGroupAvatar(conversation.id, avatarUrl))
+    toast.success(avatarUrl ? 'Đã đổi ảnh nhóm' : 'Đã xóa ảnh nhóm')
+  }
+
+  const handleAvatarPicked = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      toast.error('Vui lòng chọn file ảnh (JPG, PNG, WebP).')
+      return
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      toast.error('Ảnh nhóm tối đa 5 MB.')
+      return
+    }
+    setSavingAvatar(true)
+    try {
+      await saveAvatar((await uploadService.image(file)).url)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể đổi ảnh nhóm')
+    } finally {
+      setSavingAvatar(false)
+    }
+  }
+
+  const removeAvatar = async () => {
+    setSavingAvatar(true)
+    try {
+      await saveAvatar(null)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể xóa ảnh nhóm')
+    } finally {
+      setSavingAvatar(false)
     }
   }
 
@@ -122,7 +166,41 @@ export default function ChatInfoPanel({
 
       <div className="chat-side-panel-body">
         <div className="chat-info-hero">
-          <ChatAvatar src={conversationAvatar(conversation)} group={isGroup} size={72} />
+          {isGroupAdmin ? (
+            <>
+              <button
+                type="button"
+                className="chat-info-avatar-btn"
+                onClick={() => avatarInput.current?.click()}
+                disabled={savingAvatar}
+                aria-label="Đổi ảnh nhóm"
+                title="Đổi ảnh nhóm"
+              >
+                <ChatAvatar src={conversationAvatar(conversation)} group size={72} />
+                <span className="chat-info-avatar-badge" aria-hidden="true">
+                  <Camera size={14} />
+                </span>
+              </button>
+              <input
+                ref={avatarInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                onChange={event => void handleAvatarPicked(event)}
+              />
+              {savingAvatar ? (
+                <span className="chat-info-sub">Đang lưu ảnh nhóm…</span>
+              ) : (
+                conversation.avatarUrl && (
+                  <button type="button" className="chat-link-btn" onClick={() => void removeAvatar()}>
+                    Xóa ảnh nhóm
+                  </button>
+                )
+              )}
+            </>
+          ) : (
+            <ChatAvatar src={conversationAvatar(conversation)} group={isGroup} size={72} />
+          )}
 
           {isGroup && editingName ? (
             <div className="chat-info-rename">

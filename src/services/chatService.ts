@@ -107,6 +107,14 @@ export const chatService = {
     })
   },
 
+  /** `avatarUrl` comes from `uploadService.image`; null removes the group's avatar. Group admins only. */
+  updateGroupAvatar: (conversationId: number, avatarUrl: string | null): Promise<ChatConversation> => {
+    return api<ChatConversation>(`/chat/groups/${conversationId}/avatar`, {
+      method: 'PATCH',
+      body: JSON.stringify({ avatarUrl }),
+    })
+  },
+
   addGroupMembers: (conversationId: number, memberIds: number[]): Promise<ChatConversation> => {
     return api<ChatConversation>(`/chat/groups/${conversationId}/members`, {
       method: 'POST',
