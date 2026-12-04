@@ -1,231 +1,103 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, Award, Calendar, Play, RefreshCw, Users } from 'lucide-react'
-import Button from '../common/Button'
-import KpiCard from '../common/KpiCard'
-import ScrollArea from '../common/ScrollArea'
-import MessageComponent from '../MessageComponent'
-import { toast } from '../../lib/toast'
+import { useSearchParams } from 'react-router-dom'
 import { leagueService } from '../../services/leaderboardService'
-import type { LeaderboardJobRun, LeagueOverview } from '../../types'
-import { formatDate, formatDateTime, formatNumber } from '../../utils/format'
-import { JOB_STATUS_LABELS, TIER_LABELS } from './leaderboardLabels'
+import type { LeagueCohortDetail, LeagueStudentDetail, LeagueTier, LeagueWeek } from '../../types'
+import LeagueBreadcrumb, { type LeagueBreadcrumbItem } from './LeagueBreadcrumb'
+import LeagueCohortList from './LeagueCohortList'
+import LeagueCohortView from './LeagueCohortView'
+import LeagueOverviewView from './LeagueOverviewView'
+import LeagueStudentPanel from './LeagueStudentPanel'
+import LeagueStudentSearch from './LeagueStudentSearch'
+import LeagueWeekSelect from './LeagueWeekSelect'
+import { TIER_LABELS } from './leaderboardLabels'
 
-const POLL_MS = 4000
-/** After asking for a run the row may take a moment to appear, so keep refreshing for this long. */
-const POLL_WINDOW_MS = 60_000
+const TIERS = Object.keys(TIER_LABELS) as LeagueTier[]
 
-/** Admin view of the weekly leagues: this week's cohorts per tier and the nightly settle-and-place job. */
+function positiveId(value: string | null): number | null {
+  const id = Number(value)
+  return Number.isInteger(id) && id > 0 ? id : null
+}
+
+/**
+ * Admin view of the weekly leagues. The place being looked at (week, tier, cohort, student) lives in the URL, so the
+ * browser's Back button steps out of a cohort and a link opens straight on it.
+ */
 export default function LeagueAdminPanel() {
-  const [overview, setOverview] = useState<LeagueOverview | null>(null)
-  const [runs, setRuns] = useState<LeaderboardJobRun[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [starting, setStarting] = useState(false)
-  const [pollUntil, setPollUntil] = useState(0)
+  const [params, setParams] = useSearchParams()
+  const [weeks, setWeeks] = useState<LeagueWeek[]>([])
+  const [cohortMeta, setCohortMeta] = useState<Pick<LeagueCohortDetail, 'tier' | 'number'> | null>(null)
+  const [studentName, setStudentName] = useState('')
 
-  const load = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true)
-    try {
-      const [summary, history] = await Promise.all([leagueService.overview(), leagueService.jobRuns()])
-      setOverview(summary)
-      setRuns(history)
-      setError('')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu giải đấu.')
-    } finally {
-      if (!quiet) setLoading(false)
-    }
+  const week = params.get('week') ?? undefined
+  const tierParam = params.get('tier')
+  const tier = TIERS.find(item => item === tierParam) ?? null
+  const cohortId = positiveId(params.get('cohort'))
+  const studentId = positiveId(params.get('student'))
+
+  useEffect(() => {
+    let cancelled = false
+    leagueService.weeks().then(result => { if (!cancelled) setWeeks(result) }).catch(() => { if (!cancelled) setWeeks([]) })
+    return () => { cancelled = true }
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  const go = useCallback((change: (next: URLSearchParams) => void) => {
+    setParams(current => {
+      const next = new URLSearchParams(current)
+      change(next)
+      return next
+    })
+  }, [setParams])
 
-  const anyRunning = runs.some(run => run.status === 'RUNNING')
-  useEffect(() => {
-    if (!anyRunning && Date.now() >= pollUntil) return
-    const timer = window.setInterval(() => {
-      void load(true)
-      if (Date.now() >= pollUntil) setPollUntil(0)
-    }, POLL_MS)
-    return () => window.clearInterval(timer)
-  }, [anyRunning, pollUntil, load])
+  const currentWeek = weeks.find(item => item.current)?.weekStart
+  const selectedWeek = week ?? currentWeek ?? weeks[0]?.weekStart ?? ''
 
-  const rerun = async () => {
-    setStarting(true)
-    try {
-      await leagueService.rerun()
-      toast.success('Đã yêu cầu chạy lại job giải đấu.')
-      setPollUntil(Date.now() + POLL_WINDOW_MS)
-      await load(true)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể chạy lại job giải đấu.')
-    } finally {
-      setStarting(false)
-    }
+  const setWeek = (value: string) => go(next => {
+    next.set('week', value)
+    next.delete('cohort')
+    next.delete('student')
+  })
+  const home = () => go(next => { next.delete('tier'); next.delete('cohort'); next.delete('student') })
+  const openTier = (value: LeagueTier) => go(next => { next.set('tier', value); next.delete('cohort'); next.delete('student') })
+  const openCohort = (id: number, weekStart?: string) => go(next => {
+    next.set('cohort', String(id))
+    next.delete('student')
+    if (weekStart) next.set('week', weekStart)
+  })
+  const openStudent = (id: number) => go(next => next.set('student', String(id)))
+
+  const crumbs: LeagueBreadcrumbItem[] = [{ label: 'Giải đấu', onClick: home }]
+  if (studentId) {
+    crumbs.push({ label: studentName || 'Học viên' })
+  } else if (cohortId) {
+    const cohortTier = cohortMeta?.tier ?? tier
+    if (cohortTier) crumbs.push({ label: TIER_LABELS[cohortTier], onClick: () => go(next => { next.set('tier', cohortTier); next.delete('cohort') }) })
+    crumbs.push({ label: cohortMeta ? `Nhóm ${cohortMeta.number}` : 'Nhóm' })
+  } else if (tier) {
+    crumbs.push({ label: TIER_LABELS[tier] })
   }
 
-  const totalCohorts = overview ? overview.tiers.reduce((sum, row) => sum + row.cohorts, 0) : 0
-  const leagueOff = overview?.enabled === false
+  const handleCohortLoaded = useCallback((detail: LeagueCohortDetail) => setCohortMeta({ tier: detail.tier, number: detail.number }), [])
+  const handleStudentLoaded = useCallback((detail: LeagueStudentDetail) => setStudentName(detail.fullName), [])
 
   return (
     <div className="lb-panel">
-      <MessageComponent type="error" message={error} onClose={() => setError('')} />
-
-      {leagueOff && (
-        <div className="lb-off-notice" role="status">
-          <AlertTriangle size={18} aria-hidden="true" />
-          <p>
-            <strong>Giải đấu đang tắt.</strong> Học viên mở mục Giải đấu trên app sẽ gặp lỗi và job hằng đêm không chạy.
-            Bật bằng biến môi trường <code>LEAGUE_ENABLED=true</code> trên server rồi khởi động lại backend.
-          </p>
+      <div className="lb-league-bar">
+        <LeagueBreadcrumb items={crumbs} />
+        <div className="lb-league-tools">
+          <LeagueStudentSearch onSelect={openStudent} />
+          <LeagueWeekSelect weeks={weeks} value={selectedWeek} onChange={setWeek} />
         </div>
-      )}
-
-      <div className="sm-kpi-grid">
-        <KpiCard
-          icon={<Users size={18} />}
-          label="Học viên tham gia"
-          value={overview ? formatNumber(overview.totalMembers) : '—'}
-          sub="Giải đấu tuần này"
-        />
-        <KpiCard
-          icon={<Award size={18} />}
-          label="Tổng số nhóm"
-          value={overview ? formatNumber(totalCohorts) : '—'}
-          sub={overview ? `${overview.tiers.length} hạng đấu` : 'Đang tải…'}
-        />
-        <KpiCard
-          icon={<Calendar size={18} />}
-          label="Tuần giải đấu"
-          value={overview ? `${formatDate(overview.weekStart)} – ${formatDate(overview.weekEnd)}` : '—'}
-          sub="Chốt tự động 00:05 thứ Hai"
-        />
       </div>
 
-      <section className="sm-card sm-list-card" aria-labelledby="lg-overview-title">
-        <div className="sm-list-toolbar">
-          <div>
-            <h2 id="lg-overview-title" className="lb-section-title">Giải đấu tuần này</h2>
-            <p className="lb-section-desc">
-              Học viên vào nhóm khi có XP đầu tiên trong tuần; cuối tuần top nhóm lên hạng, cuối nhóm xuống hạng.
-            </p>
-          </div>
-          <div className="sm-list-actions">
-            <Button
-              variant="outline"
-              size="icon"
-              title="Làm mới"
-              aria-label="Làm mới dữ liệu giải đấu"
-              disabled={loading}
-              onClick={() => void load()}
-            >
-              <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
-            </Button>
-          </div>
-        </div>
-
-        <ScrollArea className="sm-table-wrap">
-          <table className="sm-table sm-student-table">
-            <caption className="lb-sr-only">Số nhóm và số học viên theo hạng</caption>
-            <thead>
-              <tr>
-                <th scope="col">Hạng đấu</th>
-                <th scope="col" className="lb-th-score">Số nhóm</th>
-                <th scope="col" className="lb-th-score">Học viên</th>
-              </tr>
-            </thead>
-            <tbody>
-              {overview && overview.tiers.length === 0 ? (
-                <tr>
-                  <td colSpan={3}>
-                    <div className="sm-empty">
-                      <strong>{leagueOff ? 'Giải đấu đang tắt nên chưa có nhóm nào' : 'Chưa có nhóm nào trong tuần này'}</strong>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                (overview?.tiers ?? []).map(row => (
-                  <tr key={row.tier} className="sm-row">
-                    <td>
-                      <span className={`lb-tier lb-tier--${row.tier.toLowerCase()}`}>
-                        {TIER_LABELS[row.tier]}
-                      </span>
-                    </td>
-                    <td className="lb-score">{formatNumber(row.cohorts)}</td>
-                    <td className="lb-score">{formatNumber(row.members)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </ScrollArea>
-      </section>
-
-      <section className="sm-card sm-list-card" aria-labelledby="lg-jobs-title">
-        <div className="sm-list-toolbar">
-          <div>
-            <h2 id="lg-jobs-title" className="lb-section-title">Job giải đấu hằng đêm</h2>
-            <p className="lb-section-desc">
-              Chạy lúc 00:05: chốt các nhóm đã hết tuần, xếp học viên vào nhóm mới và gửi kết quả vào thứ Hai. Chạy lại an toàn.
-            </p>
-          </div>
-          <div className="sm-list-actions">
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<Play size={14} />}
-              loading={starting}
-              disabled={leagueOff}
-              title={leagueOff ? 'Cần bật giải đấu trước khi chạy job' : undefined}
-              onClick={() => void rerun()}
-            >
-              Chạy lại
-            </Button>
-          </div>
-        </div>
-
-        <ScrollArea className="sm-table-wrap">
-          <table className="sm-table sm-student-table">
-            <caption className="lb-sr-only">Lịch sử chạy job giải đấu</caption>
-            <thead>
-              <tr>
-                <th scope="col">Ngày</th>
-                <th scope="col">Trạng thái</th>
-                <th scope="col" className="lb-th-score">Nhóm đã chốt</th>
-                <th scope="col" className="lb-th-score">Đã xếp nhóm</th>
-                <th scope="col" className="lb-th-score">Thông báo</th>
-                <th scope="col">Bắt đầu</th>
-                <th scope="col">Kết thúc</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.length === 0 ? (
-                <tr>
-                  <td colSpan={7}>
-                    <div className="sm-empty">
-                      <span>{loading ? 'Đang tải…' : 'Job chưa chạy lần nào.'}</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                runs.map(run => (
-                  <tr key={run.id} className="sm-row">
-                    <td>{formatDate(run.runDate)}</td>
-                    <td>
-                      <span className={`lb-status lb-status--${run.status.toLowerCase()}`}>{JOB_STATUS_LABELS[run.status]}</span>
-                      {run.error && <div className="lb-error-text">{run.error}</div>}
-                    </td>
-                    <td className="lb-score">{formatNumber(run.courseCount)}</td>
-                    <td className="lb-score">{formatNumber(run.courseNotifications)}</td>
-                    <td className="lb-score">{formatNumber(run.globalNotifications)}</td>
-                    <td>{formatDateTime(run.startedAt)}</td>
-                    <td>{formatDateTime(run.finishedAt)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </ScrollArea>
-      </section>
+      {studentId ? (
+        <LeagueStudentPanel key={studentId} userId={studentId} onOpenCohort={openCohort} onLoaded={handleStudentLoaded} />
+      ) : cohortId ? (
+        <LeagueCohortView key={cohortId} cohortId={cohortId} onOpenStudent={openStudent} onLoaded={handleCohortLoaded} />
+      ) : tier ? (
+        <LeagueCohortList key={`${tier}-${selectedWeek}`} tier={tier} weekStart={selectedWeek} onOpen={openCohort} />
+      ) : (
+        <LeagueOverviewView weekStart={week} onOpenTier={openTier} />
+      )}
     </div>
   )
 }
