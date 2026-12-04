@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, Bot, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, History, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, Bot, CalendarDays, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, History, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
@@ -23,6 +23,7 @@ import StudentDetailPage from './StudentDetailPage'
 import SubscriptionManagementPage from './SubscriptionManagementPage'
 import SystemSettingsPage from './SystemSettingsPage'
 import TeacherOverviewPage from './TeacherOverviewPage'
+import TeachingSchedulePage from './TeachingSchedulePage'
 import TopicManagementPage from './TopicManagementPage'
 import TutorPage from './TutorPage'
 import UserManagementPage from './UserManagementPage'
@@ -121,6 +122,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       items: [
         // Học viên, lộ trình, tài liệu, bài tập, chấm điểm và nhật ký của một khóa học nằm trong trang chi tiết khóa học.
         { key: 'my_courses', label: 'Khóa học của tôi', icon: <GraduationCap size={15} />, apiPath: '/api/v1/teacher/courses' },
+        { key: 'schedule', label: 'Lịch giảng dạy', icon: <CalendarDays size={15} />, apiPath: '/api/v1/teacher/dashboard/schedule' },
         { key: 'announcements', label: 'Thông báo & nhắc nhở', icon: <Megaphone size={15} />, apiPath: '/api/v1/notifications/announcements' },
         { key: 'leaderboard', label: 'Bảng xếp hạng', icon: <Trophy size={15} />, apiPath: '/api/v1/leaderboards/global' },
       ],
@@ -354,6 +356,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <CourseDetailPage key={courseRoute.id} courseId={courseRoute.id} tab={courseRoute.tab} role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'dashboard' ? (
             role === 'TEACHER' ? <TeacherOverviewPage /> : <AdminOverviewPage onNavigate={setActive} />
+          ) : active === 'schedule' && role === 'TEACHER' ? (
+            <TeachingSchedulePage />
           ) : active === 'topics' ? (
             <TopicManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'vocabularies' ? (
