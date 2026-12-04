@@ -22,6 +22,11 @@ const heatLevel = (minutes: number) => {
   return 4
 }
 
+const dayMonth = (key: string) => {
+  const date = fromKey(key)
+  return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`
+}
+
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(-2).map(part => part[0]).join('').toUpperCase()
 
 export default function TeacherLoadTable({ rows, selectedId, emptyText, onSelect }: Readonly<Props>) {
@@ -47,7 +52,7 @@ export default function TeacherLoadTable({ rows, selectedId, emptyText, onSelect
             {days.map((day, index) => (
               <th key={day.date} scope="col" className={`ats-day-head${day.date === today ? ' is-today' : ''}`}>
                 <span>{DAY_SHORT[index]}</span>
-                <small>{String(fromKey(day.date).getDate()).padStart(2, '0')}</small>
+                <small>{dayMonth(day.date)}</small>
               </th>
             ))}
             <th scope="col" className="ats-num">Tổng tuần</th>

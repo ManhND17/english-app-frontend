@@ -110,7 +110,7 @@ export default function WeekCalendar({ from, items, tones, selectedKey, now, onS
           {days.map((day, index) => (
             <div key={day} role="columnheader" className={dayClass(day, today)}>
               <small>{DAY_LABELS[index]}</small>
-              <b>{fromKey(day).getDate()}</b>
+              <b>{String(fromKey(day).getDate()).padStart(2, '0')}/{String(fromKey(day).getMonth() + 1).padStart(2, '0')}</b>
             </div>
           ))}
         </div>
