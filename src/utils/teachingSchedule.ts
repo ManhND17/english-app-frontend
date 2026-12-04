@@ -70,3 +70,6 @@ export function freeStarts(busy: BusySlot[], durationHours: number, limit = 4, g
   pool.forEach(start => { if (picked.length === 0 || start - picked[picked.length - 1] >= 1) picked.push(start) })
   return picked.slice(0, limit)
 }
+
+export const hoursText = (minutes: number) =>
+  `${(minutes / 60).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}h`
