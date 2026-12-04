@@ -1,0 +1,896 @@
+/* ==========================================================================
+   Teaching Schedule Page – ts-* prefix
+   Unified with sm-page / sm-card / SelectMenu / Button design system
+   ========================================================================== */
+
+.ts-page {
+  --ts-hour: 56px;
+  gap: 14px;
+}
+
+.ts-tone--brand { --ts-tone: var(--brand); --ts-tone-bg: var(--brand-50); }
+.ts-tone--info { --ts-tone: var(--info); --ts-tone-bg: var(--info-50); }
+.ts-tone--violet { --ts-tone: var(--violet); --ts-tone-bg: var(--violet-50); }
+.ts-tone--ok { --ts-tone: var(--ok); --ts-tone-bg: var(--ok-50); }
+.ts-tone--warning { --ts-tone: var(--warning); --ts-tone-bg: var(--warning-50); }
+
+.ts-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ts-tone);
+}
+
+/* ── Top Toolbar ─────────────────────────────────────── */
+.ts-toolbar-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.ts-toolbar-left,
+.ts-toolbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ts-week-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ts-week-label {
+  min-width: 176px;
+  padding: 0 6px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-course-filter {
+  width: 224px;
+  max-width: 100%;
+}
+
+.ts-summary-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-right: 4px;
+}
+
+.ts-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-summary-pill b {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.ts-summary-pill--due {
+  background: var(--warning-50);
+  color: var(--warning);
+}
+
+.ts-summary-pill--due b {
+  color: var(--warning);
+}
+
+.ts-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--control-height);
+  padding: 3px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: #f1f5f9;
+}
+
+.ts-view-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 13px var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ts-view-switch button:hover {
+  color: var(--text);
+}
+
+.ts-view-switch button.is-active {
+  background: var(--surface);
+  color: var(--brand);
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ── Interactive course filter chips ─────────────────── */
+.ts-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ts-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: #475569;
+  font: 600 12.5px var(--font-sans);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.ts-legend-chip:hover {
+  border-color: #cbd5e1;
+  color: var(--text);
+}
+
+.ts-legend-chip.is-active {
+  border-color: var(--brand);
+  background: var(--brand-50);
+  color: var(--brand-600);
+}
+
+/* ── Main Board Layout ───────────────────────────────── */
+.ts-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 16px;
+  align-items: start;
+}
+
+.ts-board-main {
+  padding: 0;
+  overflow: hidden;
+}
+
+.ts-view--week .ts-list {
+  display: none;
+}
+
+.ts-view--list .ts-cal {
+  display: none;
+}
+
+/* ── Week Calendar Grid ──────────────────────────────── */
+.ts-cal {
+  --ts-span: 17;
+  --scroll-max-height: 820px;
+}
+
+.ts-cal-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--surface);
+}
+
+.ts-cal-row {
+  display: grid;
+  grid-template-columns: 56px repeat(7, minmax(0, 1fr));
+}
+
+.ts-cal-head {
+  border-bottom: 1px solid var(--border);
+  background: #fafbfc;
+}
+
+.ts-cal-head > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 4px;
+  border-left: 1px solid #eef2f6;
+}
+
+.ts-cal-head small {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ts-cal-head b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-cal-head .is-today small {
+  color: var(--brand-600);
+  font-weight: 700;
+}
+
+.ts-cal-head .is-today b {
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 3px 10px -2px rgba(224, 62, 0, 0.45);
+}
+
+.ts-cal-allday {
+  border-bottom: 1px solid var(--border);
+  background: #f8fafc;
+}
+
+.ts-cal-allday > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px;
+  border-left: 1px solid #eef2f6;
+}
+
+.ts-cal-allday > div.is-today {
+  background: rgba(255, 244, 237, 0.6);
+}
+
+.ts-cal-axis-label {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.ts-due {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 4px 7px;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid var(--ts-tone);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ts-tone);
+  font: 600 11.5px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ts-due span {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-due:hover,
+.ts-due.is-selected {
+  border-color: var(--ts-tone);
+  box-shadow: var(--shadow-sm);
+}
+
+.ts-cal-body {
+  position: relative;
+  height: calc(var(--ts-hour) * var(--ts-span) + 12px);
+  padding-top: 12px;
+}
+
+.ts-cal-empty {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 28px);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 320px;
+  padding: 20px 24px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.ts-cal-empty b {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.ts-cal-hours {
+  position: relative;
+}
+
+.ts-cal-hours span {
+  display: block;
+  height: var(--ts-hour);
+  padding-right: 8px;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  transform: translateY(-7px);
+}
+
+.ts-cal-col {
+  position: relative;
+  height: calc(var(--ts-hour) * var(--ts-span));
+  border-left: 1px solid var(--border);
+  background-image: linear-gradient(var(--border) 1px, transparent 1px);
+  background-size: 100% var(--ts-hour);
+}
+
+.ts-cal-col.is-today {
+  background-color: color-mix(in srgb, var(--brand-50) 70%, transparent);
+}
+
+.ts-cal-col.is-past {
+  background-color: color-mix(in srgb, var(--surface-subtle) 80%, transparent);
+}
+
+.ts-cal-head .is-past small,
+.ts-cal-head .is-past b {
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+.ts-event {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 32px;
+  padding: 4px 7px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ts-tone) 28%, transparent);
+  border-left: 4px solid var(--ts-tone);
+  border-radius: 8px;
+  background: var(--ts-tone-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.ts-event-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--ts-tone);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ts-event-course {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-event-time,
+.ts-event b {
+  flex: none;
+}
+
+.ts-event.is-compact b {
+  -webkit-line-clamp: 1;
+}
+
+.ts-event.is-compact .ts-event-course {
+  display: none;
+}
+
+.ts-event b {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ts-event-course {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.ts-event:hover {
+  transform: translateY(-1px);
+}
+
+.ts-event:hover,
+.ts-event.is-selected {
+  z-index: 2;
+  box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.22);
+}
+
+.ts-event.is-selected {
+  outline: 2px solid var(--ts-tone);
+  outline-offset: 1px;
+}
+
+.ts-event.is-over {
+  border-left-color: color-mix(in srgb, var(--ts-tone) 45%, var(--surface));
+  background: var(--surface-subtle);
+}
+
+.ts-event.is-over .ts-event-time {
+  color: var(--muted);
+}
+
+.ts-event.is-now {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+
+.ts-event.is-cancelled {
+  opacity: 0.58;
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    rgba(100, 116, 139, 0.12) 6px 12px
+  );
+}
+
+.ts-event.is-cancelled b {
+  text-decoration: line-through;
+}
+
+.ts-event-tag {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.ts-event.is-now .ts-event-tag {
+  background: var(--danger);
+  color: #fff;
+}
+
+.ts-now-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  height: 2px;
+  background: var(--danger);
+  pointer-events: none;
+}
+
+.ts-now-line::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+/* ── List View ───────────────────────────────────────── */
+.ts-list--empty {
+  padding: 24px 16px;
+}
+
+.ts-list-day {
+  padding: 14px 18px;
+  border-top: 1px solid #eef2f6;
+}
+
+.ts-list-day:first-child {
+  border-top: 0;
+}
+
+.ts-list-day-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ts-list-day-head h3 {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ts-list-day.is-today .ts-list-day-head h3 {
+  color: var(--brand-600);
+}
+
+.ts-today-chip {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand-600);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ts-list-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ts-list-row {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #eef2f6;
+  border-left: 3.5px solid var(--ts-tone);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ts-list-row:hover {
+  background: #fafbfc;
+  border-color: #cbd5e1;
+  border-left-color: var(--ts-tone);
+}
+
+.ts-list-row.is-selected {
+  background: var(--brand-50);
+  border-color: #fed7aa;
+  border-left-color: var(--ts-tone);
+}
+
+.ts-list-time {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ts-list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ts-list-main b {
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-list-main small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* ── Status Badges ───────────────────────────────────── */
+.ts-badge {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ts-badge--up { background: var(--info-50); color: var(--info); }
+.ts-badge--now { background: var(--danger); color: #fff; }
+.ts-badge--done { background: var(--ok-50); color: var(--ok); }
+.ts-badge--muted { background: #f1f5f9; color: var(--muted); }
+.ts-badge--due { background: var(--warning-50); color: var(--warning); }
+
+/* ── Right Detail Panel ──────────────────────────────── */
+.ts-detail {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ts-detail--accent {
+  border-top: 4px solid var(--ts-tone);
+}
+
+.ts-detail-countdown {
+  align-self: flex-start;
+  margin: -6px 0 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ts-tone-bg);
+  color: var(--ts-tone);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.ts-detail--empty {
+  align-items: center;
+  text-align: center;
+  padding: 28px 20px;
+}
+
+.ts-detail-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--brand-50);
+  color: var(--brand);
+}
+
+.ts-detail-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ts-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ts-detail-course {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ts-detail-course span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-detail-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.ts-detail-facts {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #eef2f6;
+  border-radius: 10px;
+  background: #fafbfc;
+  font-size: 13px;
+}
+
+.ts-detail-facts dt {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+}
+
+.ts-detail-facts dd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.ts-detail-facts small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ts-detail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--brand-600);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ts-detail-link:hover {
+  text-decoration: underline;
+}
+
+.ts-progress {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.ts-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ok);
+}
+
+.ts-detail-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.ts-detail-actions > button,
+.ts-join-link {
+  width: 100%;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.ts-detail-next {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid #eef2f6;
+}
+
+.ts-detail-next h3 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.ts-detail-next button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ts-detail-next button:hover {
+  background: #f8fafc;
+}
+
+.ts-detail-next button span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.ts-detail-next button span:last-child {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-detail-next button:hover span:first-child {
+  color: var(--brand-600);
+}
+
+@media (max-width: 1180px) {
+  .ts-board {
+    grid-template-columns: 1fr;
+  }
+
+  .ts-detail {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .ts-view-switch {
+    display: none;
+  }
+
+  .ts-view--week .ts-cal {
+    display: none;
+  }
+
+  .ts-view--week .ts-list {
+    display: block;
+  }
+
+  .ts-course-filter {
+    width: 100%;
+  }
+
+  .ts-list-row {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+
+  .ts-list-row .ts-badge {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

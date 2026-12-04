@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Calendar, Clock, Video, X, CheckCircle, AlertTriangle } from 'lucide-react'
+import TimeSelect from '../common/TimeSelect'
 import { Button } from '../common/Button'
 import { applyRecurringLiveSchedule } from '../../services/liveSessionService'
 import type { ApplyLiveScheduleResponse, CourseWeek } from '../../types'
@@ -144,15 +145,7 @@ export function ApplyRecurringLiveModal({ courseId, weeks, onSuccess, onClose }:
 
               <div className="cf-field">
                 <label htmlFor="rec-time">Giờ bắt đầu</label>
-                <input
-                  id="rec-time"
-                  type="time"
-                  className="cf-input"
-                  value={liveStartsAt}
-                  disabled={saving}
-                  required
-                  onChange={e => setLiveStartsAt(e.target.value)}
-                />
+                <TimeSelect id="rec-time" value={liveStartsAt} disabled={saving} onChange={setLiveStartsAt} />
               </div>
 
               <div className="cf-field">

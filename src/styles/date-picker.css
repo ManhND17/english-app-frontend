@@ -300,3 +300,11 @@
 .date-picker-day--range-end.date-picker-day--today::after {
   background: #fff;
 }
+
+.cf-input.time-select { display: flex; align-items: center; gap: 4px; padding: 0 8px 0 12px; color: var(--muted); }
+.time-select select { height: 100%; padding: 0 4px; color: var(--text); background: transparent; border: 0; font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; outline: none; cursor: pointer; appearance: none; }
+.time-select select:first-of-type { margin-left: 4px; }
+.time-select b { color: var(--muted); font-weight: 600; }
+.time-select:focus-within { border-color: var(--brand); box-shadow: var(--focus-ring); }
+.time-select--disabled { background: var(--bg); cursor: not-allowed; }
+.time-select--disabled select { color: var(--muted); cursor: not-allowed; }

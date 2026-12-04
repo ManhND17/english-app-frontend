@@ -1,13 +1,16 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { BookOpenCheck, FileText, Save, Video, X } from 'lucide-react'
+import { BookOpenCheck, FileText, Lock, Save, Video, X } from 'lucide-react'
 import Button from '../common/Button'
+import DatePicker from '../common/DatePicker'
+import TimeSelect from '../common/TimeSelect'
+import TeacherBusyPlanner from './TeacherBusyPlanner'
 import AssignmentTargetPicker from '../assignments/AssignmentTargetPicker'
 import { courseWeekService } from '../../services/courseWeekService'
 import type {
   CourseActivityType, CourseWeek, CourseWeekActivity, CourseWeekActivityPayload, ModuleType, SpeakingScenario, TeachingMaterial,
   Topic,
 } from '../../types'
-import { DAY_LABELS, stripWeekPrefix } from './weeklyPlanDisplay'
+import { DAY_LABELS, dayDate, shortDate, stripWeekPrefix } from './weeklyPlanDisplay'
 
 type Kind = 'LESSON' | 'MATERIAL' | 'LIVE_SESSION'
 
@@ -128,14 +131,20 @@ export default function ActivityFormModal({
   }
 
   const kinds: Array<{ value: Kind; label: string; hint: string; icon: JSX.Element; disabled?: boolean }> = [
-    { value: 'LESSON', label: 'Bài học', hint: 'Tự tạo bài tập khi xuất bản tuần', icon: <BookOpenCheck size={16} /> },
-    { value: 'MATERIAL', label: 'Tài liệu', hint: 'Học viên xem, không có bài nộp', icon: <FileText size={16} /> },
-    { value: 'LIVE_SESSION', label: 'Học trực tuyến', hint: allowLive ? 'Giờ học và link họp' : 'Chỉ khóa học Pro Max', icon: <Video size={16} />, disabled: !allowLive },
+    { value: 'LESSON', label: 'Bài học', hint: 'Học viên làm bài; hệ thống tự tạo bài tập khi xuất bản tuần.', icon: <BookOpenCheck size={16} /> },
+    { value: 'MATERIAL', label: 'Tài liệu', hint: 'Học viên chỉ xem tài liệu, không có bài nộp.', icon: <FileText size={16} /> },
+    { value: 'LIVE_SESSION', label: 'Học trực tuyến', hint: 'Buổi học có giờ bắt đầu và link họp.', icon: <Video size={16} />, disabled: !allowLive },
   ]
+  const selectedKind = kinds.find(item => item.value === kind)
+  const showWeek = isEdit && weeks !== undefined && weeks.length > 1
+  const showDeadline = kind === 'LESSON'
+  const weekStart = weeks?.find(item => item.id === targetWeekId)?.startDate
+  const dayLabel = (index: number) =>
+    weekStart ? `${DAY_LABELS[index]} · ${shortDate(dayDate(weekStart, index + 1))}` : DAY_LABELS[index]
 
   return (
     <div className="cc-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !saving) onClose() }}>
-      <section className="cc-modal cf-modal" role="dialog" aria-modal="true" aria-labelledby="cw-activity-title">
+      <section className="cc-modal cf-modal cw-activity-modal" role="dialog" aria-modal="true" aria-labelledby="cw-activity-title">
         <header className="cf-modal-header">
           <h2 id="cw-activity-title">{isEdit ? 'Sửa hoạt động' : 'Thêm hoạt động'}</h2>
           <button type="button" className="cc-modal-close" aria-label="Đóng" disabled={saving} onClick={onClose}><X size={18} /></button>
@@ -143,7 +152,31 @@ export default function ActivityFormModal({
 
         <form onSubmit={submit} noValidate>
           <div className="cf-modal-body cf-form scroll-area scroll-area--vertical">
-            {isEdit && weeks && weeks.length > 1 && (
+            <div className="cf-field cf-span-2">
+              <span className="cf-label" id="cw-kind-label">Loại hoạt động</span>
+              <div className="cw-segmented" role="radiogroup" aria-labelledby="cw-kind-label">
+                {kinds.map(item => {
+                  const selected = kind === item.value
+                  const blocked = saving || item.disabled || (contentLocked && !selected)
+                  return (
+                    <label key={item.value}
+                      className={`cw-segment${selected ? ' cw-segment--selected' : ''}${blocked ? ' cw-segment--disabled' : ''}`}
+                      title={item.disabled ? 'Chỉ khóa học Pro Max mới có học trực tuyến' : undefined}>
+                      <input type="radio" name="kind" checked={selected} disabled={blocked}
+                        onChange={() => { setKind(item.value); setRefId('') }} />
+                      {item.icon}
+                      <span>{item.label}</span>
+                      {item.disabled && <span className="cw-segment-badge"><Lock size={10} strokeWidth={2.5} />Pro Max</span>}
+                    </label>
+                  )
+                })}
+              </div>
+              {selectedKind && <span className="cf-field-hint">{selectedKind.hint}</span>}
+            </div>
+
+            <h3 className="cw-section-title cf-span-2">Thời gian</h3>
+
+            {showWeek && (
               <div className="cf-field">
                 <label htmlFor="cw-week">Tuần học</label>
                 <select id="cw-week" className="cf-input" value={targetWeekId} disabled={saving}
@@ -160,46 +193,49 @@ export default function ActivityFormModal({
               </div>
             )}
 
-            <div className={isEdit && weeks && weeks.length > 1 ? 'cf-field' : 'cf-field cf-span-2'}>
+            <div className={showWeek || showDeadline ? 'cf-field' : 'cf-field cf-span-2'}>
               <label htmlFor="cw-day">Ngày</label>
               <select id="cw-day" className="cf-input" value={day} disabled={saving} onChange={event => setDay(Number(event.target.value))}>
-                {DAY_LABELS.map((label, index) => <option key={label} value={index + 1}>{label}</option>)}
+                {DAY_LABELS.map((label, index) => <option key={label} value={index + 1}>{dayLabel(index)}</option>)}
               </select>
             </div>
 
-            <div className="cf-field cf-span-2">
-              <span className="cf-label">Loại hoạt động</span>
-              <div className="cf-plans cw-kinds" role="radiogroup">
-                {kinds.map(item => (
-                  <label key={item.value} className={`cf-plan${kind === item.value ? ' cf-plan--selected' : ''}${item.disabled ? ' cw-kind--disabled' : ''}`}>
-                    <input type="radio" name="kind" checked={kind === item.value} disabled={saving || item.disabled || (contentLocked && kind !== item.value)}
-                      onChange={() => { setKind(item.value); setRefId('') }} />
-                    <span className="cf-plan-icon" aria-hidden="true">{item.icon}</span>
-                    <span className="cf-plan-text"><strong>{item.label}</strong><small>{item.hint}</small></span>
-                  </label>
-                ))}
+            {showDeadline && (
+              <div className={showWeek ? 'cf-field cf-span-2' : 'cf-field'}>
+                <label htmlFor="cw-custom-deadline">Hạn nộp riêng <span className="cw-optional">(tùy chọn)</span></label>
+                <DatePicker id="cw-custom-deadline" withTime value={customDeadlineAt} disabled={saving || contentLocked}
+                  placeholder="Theo hạn mặc định" aria-label="Hạn nộp riêng" onChange={setCustomDeadlineAt} />
               </div>
-            </div>
+            )}
+            {showDeadline && (
+              <span className="cf-field-hint cf-span-2 cw-deadline-hint">
+                Để trống: hạn là Chủ nhật 23:59 cùng tuần, hoặc Chủ nhật tuần sau nếu hoạt động rơi vào Thứ 6 – Chủ nhật.
+              </span>
+            )}
+
+            {kind === 'LIVE_SESSION' && (
+              <>
+                <div className="cf-field">
+                  <label htmlFor="cw-live-time">Giờ bắt đầu</label>
+                  <TimeSelect id="cw-live-time" value={liveStartsAt} invalid={Boolean(errors.liveStartsAt)} disabled={saving} onChange={setLiveStartsAt} />
+                </div>
+                <div className="cf-field">
+                  <label htmlFor="cw-live-duration">Thời lượng (phút)</label>
+                  <input id="cw-live-duration" type="number" min={1} max={300} className={`cf-input${errors.liveDuration ? ' cf-input--error' : ''}`} value={liveDuration} disabled={saving}
+                    onChange={event => setLiveDuration(event.target.value ? Number(event.target.value) : '')} />
+                </div>
+                <TeacherBusyPlanner courseId={courseId} weekStart={weekStart} day={day} startTime={liveStartsAt} durationMinutes={liveDuration}
+                  editingActivityId={activity?.id} disabled={saving} onPickDay={setDay} onPickStart={setLiveStartsAt} />
+              </>
+            )}
+
+            <h3 className="cw-section-title cf-span-2">Nội dung</h3>
 
             {kind === 'LESSON' && (
-              <>
-                <AssignmentTargetPicker moduleType={moduleType} refId={refId} topics={topics} scenarios={scenarios}
-                  disabled={saving} locked={contentLocked} invalid={Boolean(errors.refId)}
-                  onModuleTypeChange={value => { setModuleType(value); setRefId('') }}
-                  onRefIdChange={value => { setRefId(value); setErrors(current => ({ ...current, refId: '' })) }} />
-                <div className="cf-field cf-span-2">
-                  <label htmlFor="cw-custom-deadline">Hạn nộp riêng (tùy chọn)</label>
-                  <input
-                    id="cw-custom-deadline"
-                    type="datetime-local"
-                    className="cf-input"
-                    value={customDeadlineAt}
-                    disabled={saving || contentLocked}
-                    onChange={event => setCustomDeadlineAt(event.target.value)}
-                  />
-                  <span className="cf-field-hint">Để trống sẽ dùng hạn mặc định: Chủ nhật 23:59 (hoặc Chủ nhật tuần sau nếu hoạt động rơi vào Thứ 6 - Chủ nhật).</span>
-                </div>
-              </>
+              <AssignmentTargetPicker moduleType={moduleType} refId={refId} topics={topics} scenarios={scenarios}
+                disabled={saving} locked={contentLocked} invalid={Boolean(errors.refId)}
+                onModuleTypeChange={value => { setModuleType(value); setRefId('') }}
+                onRefIdChange={value => { setRefId(value); setErrors(current => ({ ...current, refId: '' })) }} />
             )}
 
             {kind === 'MATERIAL' && (
@@ -215,22 +251,13 @@ export default function ActivityFormModal({
 
             {kind === 'LIVE_SESSION' && (
               <>
-                <div className="cf-field">
-                  <label htmlFor="cw-live-time">Giờ bắt đầu</label>
-                  <input id="cw-live-time" type="time" className={`cf-input${errors.liveStartsAt ? ' cf-input--error' : ''}`} value={liveStartsAt} disabled={saving} onChange={event => setLiveStartsAt(event.target.value)} />
-                </div>
-                <div className="cf-field">
-                  <label htmlFor="cw-live-duration">Thời lượng (phút)</label>
-                  <input id="cw-live-duration" type="number" min={1} max={300} className={`cf-input${errors.liveDuration ? ' cf-input--error' : ''}`} value={liveDuration} disabled={saving}
-                    onChange={event => setLiveDuration(event.target.value ? Number(event.target.value) : '')} />
-                </div>
                 <div className="cf-field cf-span-2">
                   <label htmlFor="cw-live-url">Link học (Google Meet, Zoom, Teams)</label>
                   <input id="cw-live-url" className={`cf-input${errors.liveMeetingUrl ? ' cf-input--error' : ''}`} value={liveMeetingUrl} disabled={saving} placeholder="https://meet.google.com/…" onChange={event => setLiveMeetingUrl(event.target.value)} />
                   {errors.liveMeetingUrl && <span className="cf-error">{errors.liveMeetingUrl}</span>}
                 </div>
                 <div className="cf-field cf-span-2">
-                  <label htmlFor="cw-live-recording">Link ghi hình (sau buổi học, tùy chọn)</label>
+                  <label htmlFor="cw-live-recording">Link ghi hình <span className="cw-optional">(sau buổi học, tùy chọn)</span></label>
                   <input id="cw-live-recording" className="cf-input" value={liveRecordingUrl} disabled={saving} onChange={event => setLiveRecordingUrl(event.target.value)} />
                 </div>
                 {isEdit && (
@@ -251,18 +278,24 @@ export default function ActivityFormModal({
 
             {kind !== 'MATERIAL' && materials.length > 0 && (
               <div className="cf-field cf-span-2">
-                <span className="cf-label">Tài liệu đính kèm (tùy chọn)</span>
+                <span className="cf-label">Tài liệu đính kèm <span className="cw-optional">(tùy chọn)</span></span>
                 <div className="cw-attachments">
-                  {materials.map(item => (
-                    <label key={item.id} className="cw-attachment">
-                      <input type="checkbox" checked={materialIds.includes(item.id)} disabled={saving}
-                        onChange={event => setMaterialIds(current => event.target.checked ? [...current, item.id] : current.filter(id => id !== item.id))} />
-                      {item.title}
-                    </label>
-                  ))}
+                  {materials.map(item => {
+                    const checked = materialIds.includes(item.id)
+                    return (
+                      <label key={item.id} className={`cw-attachment${checked ? ' cw-attachment--checked' : ''}`}>
+                        <input type="checkbox" checked={checked} disabled={saving}
+                          onChange={event => setMaterialIds(current => event.target.checked ? [...current, item.id] : current.filter(id => id !== item.id))} />
+                        <FileText size={14} aria-hidden="true" />
+                        <span>{item.title}</span>
+                      </label>
+                    )
+                  })}
                 </div>
               </div>
             )}
+
+            <h3 className="cw-section-title cf-span-2">Hiển thị cho học viên</h3>
 
             <div className="cf-field cf-span-2">
               <label htmlFor="cw-title">Tên hoạt động <span className="cf-required">*</span></label>
@@ -272,8 +305,9 @@ export default function ActivityFormModal({
             </div>
 
             <div className="cf-field cf-span-2">
-              <label htmlFor="cw-note">Lời dặn cho học viên</label>
-              <textarea id="cw-note" className="cf-input cf-textarea" value={note} disabled={saving} onChange={event => setNote(event.target.value)} />
+              <label htmlFor="cw-note">Lời dặn <span className="cw-optional">(tùy chọn)</span></label>
+              <textarea id="cw-note" className="cf-input cf-textarea" value={note} disabled={saving}
+                placeholder="Ví dụ: Làm xong trước buổi học thứ Tư" onChange={event => setNote(event.target.value)} />
             </div>
 
             {contentLocked && <p className="cf-inline-note cf-span-2">Đã có học viên nộp bài: chỉ sửa được tên và lời dặn. Muốn đổi nội dung, hãy thêm hoạt động mới.</p>}

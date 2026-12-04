@@ -67,6 +67,13 @@ export interface AgendaItem {
   total: number | null
 }
 
+/** Live sessions of published weeks (cancelled ones too) and deadlines, from `from` to `to` ('YYYY-MM-DD'), by time. */
+export interface WeekScheduleData {
+  from: string
+  to: string
+  items: AgendaItem[]
+}
+
 export interface Agenda {
   /** Ungraded submissions, of which pendingLate came after the deadline. */
   pendingGrading: number
@@ -156,6 +163,8 @@ export const teacherDashboardInsights = {
   finalAssessments: (limit = 5, courseId: DashboardCourse = '') => api<FinalResult[]>(scoped('final-assessments', courseId, { limit })),
   commonMistakes: (courseId: DashboardCourse = '') => api<CommonMistakes>(scoped('common-mistakes', courseId)),
   agenda: (courseId: DashboardCourse = '') => api<Agenda>(scoped('agenda', courseId)),
+  /** 7 days from `from` ('YYYY-MM-DD', default this Monday). */
+  schedule: (from: string, courseId: DashboardCourse = '') => api<WeekScheduleData>(scoped('schedule', courseId, { from })),
   courseHealth: (courseId: DashboardCourse = '') => api<CourseHealth[]>(scoped('course-health', courseId)),
   /** Graded scores between two days (default the last 30); all the teacher's courses, or one. */
   scoreDistribution: (params: { courseId?: number | ''; from?: string; to?: string } = {}) => {

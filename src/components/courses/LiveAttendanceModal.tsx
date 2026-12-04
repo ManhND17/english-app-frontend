@@ -89,21 +89,23 @@ export function LiveAttendanceModal({ courseId, activityId, activityTitle, onClo
   }
 
   return (
-    <div className="cc-modal-backdrop" role="dialog" aria-modal="true">
-      <section className="cc-modal-dialog cf-modal--wide">
+    <div className="cc-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="cc-modal cf-modal live-att-modal" role="dialog" aria-modal="true" aria-labelledby="live-att-title">
         <header className="cf-modal-header">
-          <div>
-            <h3 className="cf-modal-title">Điểm danh học trực tuyến</h3>
-            <p className="cf-modal-sub">{activityTitle}</p>
+          <div className="live-att-heading">
+            <h2 id="live-att-title">Điểm danh học trực tuyến</h2>
+            {activityTitle && <p>{activityTitle}</p>}
           </div>
-          <button type="button" className="cf-icon-btn" onClick={onClose} aria-label="Đóng">
+          <button type="button" className="cc-modal-close" onClick={onClose} aria-label="Đóng">
             <X size={18} />
           </button>
         </header>
 
+        <div className="cf-modal-body scroll-area scroll-area--vertical">
+
         {loading ? (
-          <div className="cc-loading-state">
-            <Clock className="cc-spin" size={24} />
+          <div className="live-att-loading">
+            <Clock className="live-att-spin" size={24} />
             <p>Đang tải dữ liệu điểm danh…</p>
           </div>
         ) : error ? (
@@ -168,7 +170,7 @@ export function LiveAttendanceModal({ courseId, activityId, activityTitle, onClo
                         <td>
                           {isEditing ? (
                             <select
-                              className="cf-input cf-input--compact"
+                              className="cf-input live-att-input"
                               value={editStatus}
                               disabled={savingStudentId === student.studentId}
                               onChange={e => setEditStatus(e.target.value as LiveAttendanceStatus)}
@@ -188,7 +190,7 @@ export function LiveAttendanceModal({ courseId, activityId, activityTitle, onClo
                           {isEditing ? (
                             <input
                               type="text"
-                              className="cf-input cf-input--compact"
+                              className="cf-input live-att-input"
                               value={editNote}
                               placeholder="Lý do hoặc ghi chú…"
                               disabled={savingStudentId === student.studentId}
@@ -222,8 +224,9 @@ export function LiveAttendanceModal({ courseId, activityId, activityTitle, onClo
                           ) : (
                             <button
                               type="button"
-                              className="cf-icon-btn"
+                              className="live-att-edit-btn"
                               title="Chỉnh sửa điểm danh"
+                              aria-label={`Chỉnh sửa điểm danh của ${student.studentName}`}
                               onClick={() => startEdit(student)}
                             >
                               <Edit2 size={14} />
@@ -238,6 +241,7 @@ export function LiveAttendanceModal({ courseId, activityId, activityTitle, onClo
             </div>
           </div>
         ) : null}
+        </div>
 
         <footer className="cc-modal-footer">
           <Button variant="secondary" onClick={onClose}>

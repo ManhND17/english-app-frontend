@@ -1,4 +1,5 @@
 import { api } from '../lib/api'
+import type { WeekScheduleData } from './teacherDashboardInsightsService'
 import type {
   ApplyLiveSchedulePayload,
   ApplyLiveScheduleResponse,
@@ -19,6 +20,10 @@ export const liveSessionService = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  /** The course teacher's live sessions in all their courses for 7 days from `from`, to avoid clashes when planning. */
+  getTeacherSchedule: (courseId: number, from: string) =>
+    api<WeekScheduleData>(`/teacher/courses/${courseId}/live-sessions/teacher-schedule?from=${encodeURIComponent(from)}`),
 
   getLiveAttendances: (courseId: number, activityId: number) =>
     api<LiveAttendanceResponse>(`/teacher/courses/${courseId}/activities/${activityId}/attendances`),
