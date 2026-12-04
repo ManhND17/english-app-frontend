@@ -327,6 +327,7 @@ export type AdminAuditTarget =
   | 'IPA'
   | 'SPEAKING_SCENARIO'
   | 'ANNOUNCEMENT'
+  | 'LEADERBOARD'
 
 export type AdminAuditAction =
   | 'ADMIN_LOGIN'
@@ -379,6 +380,8 @@ export type AdminAuditAction =
   | 'SPEAKING_SCENARIO_UPDATED'
   | 'SPEAKING_SCENARIO_DELETED'
   | 'ANNOUNCEMENT_SENT'
+  | 'LEADERBOARD_EXCLUDED'
+  | 'LEADERBOARD_INCLUDED'
 
 /** actorId null: the system or an account deleted since. A user target's label is its current name (null once deleted). */
 export interface AdminAuditLog {
@@ -1991,15 +1994,121 @@ export interface LeaderboardJobRun {
 
 export type LeagueTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'SAPPHIRE' | 'DIAMOND'
 
+export type LeagueZone = 'PROMOTION' | 'SAFE' | 'DEMOTION'
+export type LeagueOutcome = 'PROMOTED' | 'DEMOTED' | 'STAY'
+export type LeagueIneligibleReason = 'EXCLUDED' | 'HIDDEN' | 'INACTIVE'
+
+export interface LeagueWeek {
+  weekStart: string
+  weekEnd: string
+  current: boolean
+  settled: boolean
+  members: number
+}
+
 export interface LeagueOverview {
   /** Server switch `league.enabled`; while false students get an error on the league screen and the nightly job does nothing. */
   enabled: boolean
   weekStart: string
   weekEnd: string
+  settled: boolean
   totalMembers: number
-  tiers: Array<{ tier: LeagueTier; cohorts: number; members: number }>
+  /** promoted, demoted and kept stay 0 until the week is settled. */
+  tiers: Array<{ tier: LeagueTier; cohorts: number; members: number; promoted: number; demoted: number; kept: number }>
   /** Rules this week runs under; null until the week's rules are fixed (league off, or the daily job has not run). */
   activeRules: LeagueRules | null
+}
+
+export interface LeagueCohortSummary {
+  id: number
+  number: number
+  tier: LeagueTier
+  settled: boolean
+  members: number
+  totalXp: number
+  topXp: number
+  promoted: number
+  demoted: number
+}
+
+export interface LeagueCohortPage {
+  weekStart: string
+  tier: LeagueTier
+  page: number
+  size: number
+  total: number
+  cohorts: LeagueCohortSummary[]
+}
+
+/** rank, zone and outcome are null for members who are not ranked (see ineligibleReason). */
+export interface LeagueCohortMember {
+  rank: number | null
+  userId: number
+  fullName: string
+  email: string
+  avatarUrl?: string | null
+  xp: number
+  zone: LeagueZone | null
+  outcome: LeagueOutcome | null
+  ineligibleReason: LeagueIneligibleReason | null
+}
+
+/** For a week in progress zone is a projection; once settled it is what happened. */
+export interface LeagueCohortDetail {
+  cohortId: number
+  number: number
+  weekStart: string
+  weekEnd: string
+  tier: LeagueTier
+  settled: boolean
+  rankedCount: number
+  promoteSlots: number
+  demoteSlots: number
+  minXpToPromote: number
+  members: LeagueCohortMember[]
+}
+
+export interface LeagueStudentHit {
+  userId: number
+  fullName: string
+  email: string
+  avatarUrl?: string | null
+  tier: LeagueTier
+  cohortId: number | null
+  cohortNumber: number | null
+}
+
+export interface LeagueStudentWeek {
+  weekStart: string
+  cohortId: number
+  cohortNumber: number
+  tier: LeagueTier
+  size: number
+  rank: number | null
+  xp: number
+  zone: LeagueZone | null
+}
+
+export interface LeagueStudentHistoryEntry {
+  weekStart: string
+  tier: LeagueTier
+  cohortId: number
+  cohortNumber: number
+  rank: number
+  xp: number
+  outcome: LeagueOutcome
+}
+
+export interface LeagueStudentDetail {
+  userId: number
+  fullName: string
+  email: string
+  avatarUrl?: string | null
+  tier: LeagueTier
+  ineligibleReason: LeagueIneligibleReason | null
+  /** Null until the student has XP this week. */
+  currentWeek: LeagueStudentWeek | null
+  history: LeagueStudentHistoryEntry[]
 }
 
 export type SettingGroup = 'MINIGAME_XP' | 'REVIEW_XP' | 'PRONUNCIATION_XP' | 'SPEAKING_XP' | 'DAILY_GOAL' | 'LEAGUE'

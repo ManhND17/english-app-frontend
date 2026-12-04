@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Award, SlidersHorizontal, Trophy } from 'lucide-react'
 import AdminRankingPanel from '../components/leaderboard/AdminRankingPanel'
 import LeagueAdminPanel from '../components/leaderboard/LeagueAdminPanel'
@@ -18,7 +18,10 @@ const ADMIN_TABS: Array<{ key: Tab; label: string; icon: JSX.Element }> = [
 
 /** System-wide leaderboard. Admins also get the leagues and operations tabs; teachers only read. */
 export default function LeaderboardPage({ role }: LeaderboardPageProps) {
-  const [tab, setTab] = useState<Tab>('ranking')
+  const [params, setParams] = useSearchParams()
+  const tabParam = params.get('tab')
+  const tab: Tab = ADMIN_TABS.find(item => item.key === tabParam)?.key ?? 'ranking'
+  const setTab = (next: Tab) => setParams(next === 'ranking' ? {} : { tab: next })
   const isAdmin = role === 'ADMIN'
 
   return (

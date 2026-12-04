@@ -1,4 +1,13 @@
-import type { LeaderboardJobStatus, LeaderboardMetric, LeaderboardPeriod, LeagueTier } from '../../types'
+import type {
+  LeaderboardJobStatus,
+  LeaderboardMetric,
+  LeaderboardPeriod,
+  LeagueIneligibleReason,
+  LeagueOutcome,
+  LeagueTier,
+  LeagueWeek,
+  LeagueZone,
+} from '../../types'
 import { formatDate, formatNumber } from '../../utils/format'
 
 export const METRIC_LABELS: Record<LeaderboardMetric, string> = {
@@ -99,4 +108,28 @@ export function studentInitials(name: string): string {
   if (parts.length === 0) return 'HV'
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
+export const ZONE_LABELS: Record<LeagueZone, string> = {
+  PROMOTION: 'Lên hạng',
+  SAFE: 'An toàn',
+  DEMOTION: 'Xuống hạng',
+}
+
+export const OUTCOME_LABELS: Record<LeagueOutcome, string> = {
+  PROMOTED: 'Đã lên hạng',
+  DEMOTED: 'Đã xuống hạng',
+  STAY: 'Giữ hạng',
+}
+
+export const INELIGIBLE_LABELS: Record<LeagueIneligibleReason, string> = {
+  EXCLUDED: 'Đã bị loại khỏi BXH',
+  HIDDEN: 'Tự ẩn khỏi BXH',
+  INACTIVE: 'Tài khoản đã khóa',
+}
+
+export function leagueWeekLabel(week: Pick<LeagueWeek, 'weekStart' | 'weekEnd' | 'current' | 'settled'>): string {
+  const range = formatDateSpan(week.weekStart, week.weekEnd)
+  if (week.current) return `${range} (đang diễn ra)`
+  return week.settled ? `${range} (đã chốt)` : range
 }

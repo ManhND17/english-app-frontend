@@ -18,6 +18,7 @@ export const TARGET_ORDER: AdminAuditTarget[] = [
   'IPA',
   'SPEAKING_SCENARIO',
   'ANNOUNCEMENT',
+  'LEADERBOARD',
 ]
 
 export const TARGET_LABEL: Record<AdminAuditTarget, string> = {
@@ -34,6 +35,7 @@ export const TARGET_LABEL: Record<AdminAuditTarget, string> = {
   IPA: 'Phát âm IPA',
   SPEAKING_SCENARIO: 'Kịch bản luyện nói',
   ANNOUNCEMENT: 'Thông báo',
+  LEADERBOARD: 'Bảng xếp hạng',
 }
 
 export const TARGET_SHORT_LABEL: Record<AdminAuditTarget, string> = {
@@ -50,6 +52,7 @@ export const TARGET_SHORT_LABEL: Record<AdminAuditTarget, string> = {
   IPA: 'IPA',
   SPEAKING_SCENARIO: 'Luyện nói AI',
   ANNOUNCEMENT: 'Thông báo',
+  LEADERBOARD: 'Bảng xếp hạng',
 }
 
 export const TARGET_COLOR: Record<AdminAuditTarget, AuditTargetColor> = {
@@ -66,6 +69,7 @@ export const TARGET_COLOR: Record<AdminAuditTarget, AuditTargetColor> = {
   IPA: 'violet',
   SPEAKING_SCENARIO: 'brand',
   ANNOUNCEMENT: 'amber',
+  LEADERBOARD: 'info',
 }
 
 export const ACTION_LABEL: Record<AdminAuditAction, string> = {
@@ -119,6 +123,8 @@ export const ACTION_LABEL: Record<AdminAuditAction, string> = {
   SPEAKING_SCENARIO_UPDATED: 'Sửa kịch bản luyện nói',
   SPEAKING_SCENARIO_DELETED: 'Xóa kịch bản luyện nói',
   ANNOUNCEMENT_SENT: 'Gửi thông báo',
+  LEADERBOARD_EXCLUDED: 'Loại học viên khỏi BXH',
+  LEADERBOARD_INCLUDED: 'Đưa học viên trở lại BXH',
 }
 
 export const ACTIONS_BY_TARGET: Record<AdminAuditTarget, AdminAuditAction[]> = {
@@ -152,6 +158,7 @@ export const ACTIONS_BY_TARGET: Record<AdminAuditTarget, AdminAuditAction[]> = {
   ],
   SPEAKING_SCENARIO: ['SPEAKING_SCENARIO_CREATED', 'SPEAKING_SCENARIO_UPDATED', 'SPEAKING_SCENARIO_DELETED'],
   ANNOUNCEMENT: ['ANNOUNCEMENT_SENT'],
+  LEADERBOARD: ['LEADERBOARD_EXCLUDED', 'LEADERBOARD_INCLUDED'],
 }
 
 export const ACTION_TONE: Record<AdminAuditAction, AuditActionTone> = {
@@ -205,6 +212,8 @@ export const ACTION_TONE: Record<AdminAuditAction, AuditActionTone> = {
   SPEAKING_SCENARIO_UPDATED: 'info',
   SPEAKING_SCENARIO_DELETED: 'negative',
   ANNOUNCEMENT_SENT: 'positive',
+  LEADERBOARD_EXCLUDED: 'negative',
+  LEADERBOARD_INCLUDED: 'positive',
 }
 
 export const DATE_PRESET_OPTIONS: Array<{ key: Exclude<AuditDatePreset, 'custom'>; label: string }> = [
@@ -258,6 +267,7 @@ export function getTargetRoute(log: AdminAuditLog): string | null {
   if (log.targetType === 'IPA') return '/ipa'
   if (log.targetType === 'SPEAKING_SCENARIO') return '/speaking'
   if (log.targetType === 'ANNOUNCEMENT') return '/announcements'
+  if (log.targetType === 'LEADERBOARD') return '/leaderboard'
   return null
 }
 

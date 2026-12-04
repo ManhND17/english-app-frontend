@@ -3,10 +3,11 @@ import { UserX } from 'lucide-react'
 import Button from '../common/Button'
 import type { AdminLeaderboardEntry } from '../../types'
 
+
 const MAX_REASON = 500
 
 export interface ExcludeStudentModalProps {
-  student: AdminLeaderboardEntry | null
+  student: Pick<AdminLeaderboardEntry, 'userId' | 'fullName'> | null
   busy: boolean
   onConfirm: (reason: string) => void
   onCancel: () => void

@@ -4,7 +4,13 @@ import type {
   GlobalLeaderboardResponse,
   LeaderboardExclusion,
   LeaderboardJobRun,
+  LeagueCohortDetail,
+  LeagueCohortPage,
   LeagueOverview,
+  LeagueStudentDetail,
+  LeagueStudentHit,
+  LeagueTier,
+  LeagueWeek,
   LeaderboardMetric,
   LeaderboardPeriod,
 } from '../types'
@@ -56,7 +62,19 @@ export const leaderboardService = {
 }
 
 export const leagueService = {
-  overview: () => api<LeagueOverview>('/admin/leagues/overview'),
+  weeks: (limit = 20) => api<LeagueWeek[]>(`/admin/leagues/weeks${query({ limit })}`),
+
+  overview: (weekStart?: string) => api<LeagueOverview>(`/admin/leagues/overview${query({ weekStart })}`),
+
+  cohorts: (tier: LeagueTier, weekStart: string | undefined, page: number, size: number) =>
+    api<LeagueCohortPage>(`/admin/leagues/cohorts${query({ tier, weekStart, page, size })}`),
+
+  cohort: (cohortId: number) => api<LeagueCohortDetail>(`/admin/leagues/cohorts/${cohortId}`),
+
+  searchStudents: (search: string) =>
+    api<LeagueStudentHit[]>(`/admin/leagues/students${query({ q: search.trim() })}`),
+
+  student: (userId: number) => api<LeagueStudentDetail>(`/admin/leagues/students/${userId}`),
 
   /** Same row shape as the notification job: globalNotifications = notifications, courseCount = cohorts settled, courseNotifications = students placed. */
   jobRuns: (limit = 30) => api<LeaderboardJobRun[]>(`/admin/leagues/job-runs${query({ limit })}`),
