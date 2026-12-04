@@ -4,6 +4,7 @@ import { Bell, BookMarked, BookOpen, Bot, CalendarDays, ChevronDown, CircleHelp,
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
+import AdminTeachingSchedulePage from './AdminTeachingSchedulePage'
 import AnnouncementManagementPage from './AnnouncementManagementPage'
 import AuditLogPage from './AuditLogPage'
 import ChatPage from './ChatPage'
@@ -81,6 +82,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       items: [
         // Học viên, lộ trình và tài liệu của một khóa học nằm trong trang chi tiết khóa học.
         { key: 'courses', label: 'Khóa học', icon: <GraduationCap size={15} />, apiPath: '/api/v1/admin/courses' },
+        { key: 'schedule', label: 'Lịch giảng dạy', icon: <CalendarDays size={15} />, apiPath: '/api/v1/admin/teaching-schedule' },
         { key: 'enrollment-requests', label: 'Xét duyệt vào khóa học', icon: <ClipboardCheck size={15} />, apiPath: '/api/v1/admin/enrollment-requests' },
         { key: 'chat', label: 'Tin nhắn', icon: <MessageSquare size={15} />, apiPath: '/api/v1/chat' },
         { key: 'tutor', label: 'Gia sư AI', icon: <Bot size={15} />, apiPath: '/api/v1/tutor' },
@@ -356,8 +358,8 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <CourseDetailPage key={courseRoute.id} courseId={courseRoute.id} tab={courseRoute.tab} role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'dashboard' ? (
             role === 'TEACHER' ? <TeacherOverviewPage /> : <AdminOverviewPage onNavigate={setActive} />
-          ) : active === 'schedule' && role === 'TEACHER' ? (
-            <TeachingSchedulePage />
+          ) : active === 'schedule' ? (
+            role === 'TEACHER' ? <TeachingSchedulePage /> : <AdminTeachingSchedulePage />
           ) : active === 'topics' ? (
             <TopicManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'vocabularies' ? (

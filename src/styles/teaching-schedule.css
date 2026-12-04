@@ -894,3 +894,234 @@
     justify-self: start;
   }
 }
+
+/* ── Admin: teaching load of every teacher ───────────── */
+.ats-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ats-section-head h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ats-section-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ats-page .sm-list-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ats-table th,
+.ats-table td {
+  vertical-align: middle;
+}
+
+.ats-table tbody tr {
+  cursor: pointer;
+}
+
+.ats-table tbody tr.is-selected td {
+  background: var(--brand-50);
+}
+
+.ats-table tbody tr.is-selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+
+.ats-num {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ats-num b {
+  display: block;
+  font-size: 13px;
+}
+
+.ats-sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ats-teacher {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 200px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ats-teacher:focus-visible {
+  border-radius: 8px;
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.ats-avatar {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--brand-50);
+  color: var(--brand-600);
+  font-size: 12px;
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.ats-teacher-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ats-teacher-text b {
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.ats-teacher-text small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ats-day-head {
+  min-width: 62px;
+  text-align: center;
+}
+
+.ats-day-head span,
+.ats-day-head small {
+  display: block;
+}
+
+.ats-day-head small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.ats-day-head.is-today span,
+.ats-day-head.is-today small {
+  color: var(--brand);
+}
+
+.ats-day-cell {
+  padding: 6px 4px;
+  text-align: center;
+}
+
+.ats-heat {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 40px;
+  border-radius: 8px;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.ats-heat b {
+  font-size: 14px;
+}
+
+.ats-heat small {
+  color: inherit;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.ats-heat--0 {
+  background: #f8fafc;
+  color: #cbd5e1;
+}
+
+.ats-heat--1 {
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+}
+
+.ats-heat--2 {
+  background: color-mix(in srgb, var(--brand) 22%, transparent);
+}
+
+.ats-heat--3 {
+  background: color-mix(in srgb, var(--brand) 40%, transparent);
+}
+
+.ats-heat--4 {
+  background: var(--brand);
+  color: #fff;
+}
+
+.ats-clash {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--danger-50);
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ats-ok {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.ats-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ats-empty p {
+  margin: 0;
+}
+
+.ats-teacher-week {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ats-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--danger-50);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.ats-sort {
+  min-width: 210px;
+}

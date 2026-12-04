@@ -2637,3 +2637,30 @@ export interface CatSimulation {
   syntheticBanks: string[]
   scenarios: Array<{ key: string; label: string; guessing: number; difficultyNoise: number; staircase: CatSimulationMetrics; bayes: CatSimulationMetrics }>
 }
+
+export interface AdminTeachingDayLoad {
+  date: string
+  sessions: number
+  minutes: number
+}
+
+export interface AdminTeacherLoad {
+  teacherId: number
+  fullName: string | null
+  email: string
+  avatarUrl: string | null
+  /** Courses enrolling or in progress. */
+  runningCourses: number
+  sessions: number
+  minutes: number
+  /** Pairs of the teacher's live sessions that overlap; cancelled sessions are not counted. */
+  clashes: number
+  /** Monday first, seven entries. */
+  days: AdminTeachingDayLoad[]
+}
+
+export interface AdminTeachingWeek {
+  from: string
+  to: string
+  teachers: AdminTeacherLoad[]
+}
