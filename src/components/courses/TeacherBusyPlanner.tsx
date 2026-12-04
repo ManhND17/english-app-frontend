@@ -23,6 +23,7 @@ interface Props {
 
 const TIMELINE_FROM = 7
 const TIMELINE_TO = 23
+const AXIS_HOURS = [7, 9, 11, 13, 15, 17, 19, 21, 23]
 
 const toHour = (time: string) => {
   const [hours, minutes] = time.split(':').map(Number)
@@ -100,12 +101,18 @@ export default function TeacherBusyPlanner({
         ))}
         {startTime && (
           <span className={`cw-busy-new${clash ? ' is-clash' : ''}`}
-            style={{ left: position(proposed.start), width: `calc(${position(proposed.end)} - ${position(proposed.start)})` }}>
-            Buổi này
-          </span>
+            style={{ left: position(proposed.start), width: `calc(${position(proposed.end)} - ${position(proposed.start)})` }}
+            title={`Buổi này · ${hhmm(proposed.start)}–${hhmm(proposed.end)}`} />
         )}
       </div>
-      <div className="cw-busy-axis" aria-hidden="true"><span>07:00</span><span>11:00</span><span>15:00</span><span>19:00</span><span>23:00</span></div>
+      <div className="cw-busy-axis" aria-hidden="true">
+        {AXIS_HOURS.map(hour => <span key={hour} style={{ left: position(hour) }}>{hhmm(hour)}</span>)}
+      </div>
+      <div className="cw-busy-legend" aria-hidden="true">
+        <span><i className="cw-busy-key is-new" />Buổi đang xếp</span>
+        <span><i className="cw-busy-key" />Khóa này</span>
+        <span><i className="cw-busy-key is-other" />Khóa khác</span>
+      </div>
 
       {clash ? (
         <p className="cw-busy-status is-clash"><CircleAlert size={15} aria-hidden="true" />
