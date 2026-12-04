@@ -148,12 +148,6 @@ export default function AdminTeachingSchedulePage() {
       </div>
 
       <section className="sm-card sm-list-card">
-        <div className="ats-section-head">
-          <div>
-            <h2>Tải giảng dạy theo giáo viên</h2>
-            <p>Số buổi và số giờ dạy từng ngày; bấm vào một giáo viên để xem chi tiết lịch bên dưới.</p>
-          </div>
-        </div>
         <div className="sm-list-toolbar">
           <div className="sm-toolbar-filters">
             <label className="sm-search-wrap">
