@@ -11,7 +11,7 @@ import { Breakdown, PLAN_LABEL, PeriodKpi, money } from './PeriodWidgets'
 type Metric = 'grossRevenue' | 'orders' | 'activeLearners' | 'signups'
 const METRICS: Array<{ key: Metric; label: string; unit: string; tone: 'brand' | 'violet' | 'emerald' | 'blue' }> = [
   { key: 'grossRevenue', label: 'Doanh thu gộp', unit: 'đ', tone: 'brand' },
-  { key: 'orders', label: 'Đơn Google Play', unit: 'đơn', tone: 'violet' },
+  { key: 'orders', label: 'Đơn qua cửa hàng', unit: 'đơn', tone: 'violet' },
   { key: 'activeLearners', label: 'Học viên có học', unit: 'học viên', tone: 'emerald' },
   { key: 'signups', label: 'Người dùng mới', unit: 'tài khoản', tone: 'blue' },
 ]
@@ -45,7 +45,7 @@ export default function PeriodStatsPanel() {
     details: [
       formatRange({ from: bucket.from, to: bucket.to }),
       `Doanh thu gộp: ${money(bucket.grossRevenue)}${bucket.refunded > 0 ? ` · hoàn ${money(bucket.refunded)}` : ''}`,
-      `Đơn Google Play: ${formatNumber(bucket.orders)}`,
+      `Đơn qua cửa hàng: ${formatNumber(bucket.orders)}`,
       `Học viên có học: ${formatNumber(bucket.activeLearners)}`,
       `Người dùng mới: ${formatNumber(bucket.signups)} (${formatNumber(bucket.newStudents)} học viên)`,
     ],
@@ -89,7 +89,7 @@ export default function PeriodStatsPanel() {
           <div className="ps-kpis">
             {kpi('Doanh thu ròng', t => t.netRevenue,
               `Gộp ${money(current.grossRevenue)} · hoàn ${money(current.refunded)} · sau phí store ${stats.storeFeePercent}%`, true)}
-            {kpi('Đơn Google Play', t => t.orders, `${formatNumber(current.refunds)} lượt hoàn tiền`)}
+            {kpi('Đơn qua cửa hàng', t => t.orders, `${formatNumber(current.refunds)} lượt hoàn tiền`)}
             {kpi('Học viên có học', t => t.activeLearners, 'Học ít nhất một buổi trong khoảng')}
             {kpi('Người dùng mới', t => t.signups, 'Tài khoản tạo trong khoảng')}
             {kpi('Học viên mới', t => t.newStudents, 'Tài khoản học viên tạo trong khoảng')}

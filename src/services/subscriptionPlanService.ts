@@ -16,7 +16,7 @@ export const subscriptionPlanService = {
   list: async (): Promise<SubscriptionPlan[]> =>
     (await api<PageResponse<SubscriptionPlan>>('/subscription-plans?size=20')).content || [],
 
-  /** Price, duration, limits, description, Google Play product; the tier itself never changes. */
+  /** Price, duration, limits, description, store product ids; the tier itself never changes. */
   update: (id: number, payload: SubscriptionPlanUpdate) =>
     api<SubscriptionPlan>(`/subscription-plans/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
 }
@@ -48,7 +48,7 @@ export const adminSubscriptionService = {
     return api<PageResponse<AdminSubscription>>(`/admin/subscriptions?${query}`)
   },
 
-  /** Google Play statistics for the days [from, to], compared with the same number of days before. */
+  /** Store statistics for the days [from, to], compared with the same number of days before. */
   insights: (range: { from: string; to: string }, includeSandbox: boolean) => {
     const query = new URLSearchParams({ from: range.from, to: range.to, includeSandbox: String(includeSandbox) })
     return api<SubscriptionInsights>(`/admin/subscriptions/insights?${query}`)
@@ -60,6 +60,6 @@ export const adminSubscriptionService = {
   grant: (payload: { userId: number; plan: PlanName; durationDays?: number }) =>
     api<AdminSubscription>('/admin/subscriptions', { method: 'POST', body: JSON.stringify(payload) }),
 
-  /** Ends a running plan now; refused (409) for a Google Play purchase. */
+  /** Ends a running plan now; refused (409) for a store purchase. */
   cancel: (id: number) => api<AdminSubscription>(`/admin/subscriptions/${id}/cancel`, { method: 'POST' }),
 }
