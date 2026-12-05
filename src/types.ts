@@ -81,18 +81,20 @@ export type SubscriptionPlan = {
   /** AI tutor questions a day for a student on the plan; null = unlimited. */
   tutorDailyLimit?: number | null
   googleProductId?: string | null
+  appleProductId?: string | null
   updatedAt?: string | null
 }
 
 export type SubscriptionPlanUpdate = Pick<SubscriptionPlan, 'name' | 'price' | 'durationDays' | 'description'
-  | 'aiPromptLimit' | 'customScenarioLimit' | 'customSessionTurnLimit' | 'googleProductId'> & {
+  | 'aiPromptLimit' | 'customScenarioLimit' | 'customSessionTurnLimit' | 'googleProductId'
+  | 'appleProductId'> & {
   /** Omitted = unchanged; -1 = unlimited. */
   tutorDailyLimit?: number
 }
 
 /** What a subscription means today; an ACTIVE one past its end date is EXPIRED. */
 export type SubscriptionState = 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'PENDING_PAYMENT'
-export type SubscriptionSource = 'GOOGLE_PLAY' | 'VNPAY' | 'ADMIN'
+export type SubscriptionSource = 'GOOGLE_PLAY' | 'APPLE' | 'VNPAY' | 'ADMIN'
 
 export interface AdminSubscription {
   id: number
@@ -104,9 +106,9 @@ export interface AdminSubscription {
   startDate: string
   endDate: string
   createdAt?: string | null
-  /** Google Play only: whether the store will renew it; null for other sources. */
+  /** Store purchases only: whether the store will renew it; null for other sources. */
   autoRenewing?: boolean | null
-  /** Google Play only: the store's state, e.g. IN_GRACE_PERIOD when a renewal payment failed. */
+  /** Store purchases only: the store's state, e.g. IN_GRACE_PERIOD when a renewal payment failed. */
   storeState?: StoreSubscriptionState | null
   /** A license-tester purchase that was not charged. */
   sandbox?: boolean
@@ -119,7 +121,7 @@ export type StoreSubscriptionState = 'PENDING' | 'ACTIVE' | 'IN_GRACE_PERIOD' | 
 /** Quick filters of the admin subscription list, behind the "to do" counters. */
 export type SubscriptionFlag = 'NO_RENEW' | 'PAYMENT_ISSUE' | 'UNACKNOWLEDGED' | 'ADMIN_ENDING' | 'INACTIVE'
 
-/** Statistics of Google Play plans; rates are whole percents, null when there is nothing to divide by. */
+/** Statistics of store (Google Play, App Store) plans; rates are whole percents, null when there is nothing to divide by. */
 export interface SubscriptionInsights {
   from: string
   to: string

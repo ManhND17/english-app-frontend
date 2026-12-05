@@ -49,9 +49,12 @@ const STATE_LABELS: Record<SubscriptionState, string> = {
 }
 const SOURCE_LABELS: Record<SubscriptionSource, string> = {
   GOOGLE_PLAY: 'Google Play',
+  APPLE: 'App Store',
   VNPAY: 'VNPay',
   ADMIN: 'Cấp tay',
 }
+// Store purchases can only be cancelled by the buyer in the store itself.
+const STORE_SOURCES: ReadonlySet<SubscriptionSource> = new Set(['GOOGLE_PLAY', 'APPLE'])
 const STORE_STATE_BADGES: Partial<Record<StoreSubscriptionState, string>> = {
   IN_GRACE_PERIOD: 'Gia hạn lỗi',
   ON_HOLD: 'Tạm giữ',
@@ -425,7 +428,7 @@ function SubscriptionList({
                 <td className="sm-student-date">{lastActiveText(item.lastActiveOn)}</td>
                 <td>{SOURCE_LABELS[item.source]}</td>
                 <td className="sb-actions">
-                  {item.state === 'ACTIVE' && item.source !== 'GOOGLE_PLAY' && (
+                  {item.state === 'ACTIVE' && !STORE_SOURCES.has(item.source) && (
                     <Button variant="ghost" size="sm" onClick={() => setCancelling(item)}>Kết thúc</Button>
                   )}
                 </td>
@@ -673,9 +676,15 @@ function PlanList({ plans, onSaved }: PlanListProps) {
               </ul>
             )}
 
-            <footer className="sb-store">
-              <span>Google Play</span>
-              {plan.googleProductId ? <code>{plan.googleProductId}</code> : <em>Không bán</em>}
+            <footer className="sb-stores">
+              <div className="sb-store">
+                <span>Google Play</span>
+                {plan.googleProductId ? <code>{plan.googleProductId}</code> : <em>Không bán</em>}
+              </div>
+              <div className="sb-store">
+                <span>App Store</span>
+                {plan.appleProductId ? <code>{plan.appleProductId}</code> : <em>Không bán</em>}
+              </div>
             </footer>
           </article>
         ))}
@@ -715,6 +724,7 @@ function PlanEditModal({ plan, onClose, onSaved }: PlanEditModalProps) {
   const [tutorLimit, setTutorLimit] = useState(plan.tutorDailyLimit != null ? String(plan.tutorDailyLimit) : '')
   const [description, setDescription] = useState(plan.descriptionTemplate ?? plan.description ?? '')
   const [googleProductId, setGoogleProductId] = useState(plan.googleProductId ?? '')
+  const [appleProductId, setAppleProductId] = useState(plan.appleProductId ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -748,6 +758,7 @@ function PlanEditModal({ plan, onClose, onSaved }: PlanEditModalProps) {
         tutorDailyLimit: tutorDailyLimit ?? -1,
         description: description.trim() || null,
         googleProductId: googleProductId.trim(),
+        appleProductId: appleProductId.trim(),
       })
       onSaved()
     } catch (err) {
@@ -798,10 +809,15 @@ function PlanEditModal({ plan, onClose, onSaved }: PlanEditModalProps) {
               <input id="sb-tutor" className="cf-input" type="number" min={0} value={tutorLimit} disabled={saving}
                 placeholder="Không giới hạn" onChange={event => setTutorLimit(event.target.value)} />
             </div>
-            <div className="cf-field cf-span-2">
+            <div className="cf-field">
               <label htmlFor="sb-google">Google Play Product ID</label>
               <input id="sb-google" className="cf-input" value={googleProductId} maxLength={100} disabled={saving}
                 placeholder="Để trống nếu không bán" onChange={event => setGoogleProductId(event.target.value)} />
+            </div>
+            <div className="cf-field">
+              <label htmlFor="sb-apple">App Store Product ID</label>
+              <input id="sb-apple" className="cf-input" value={appleProductId} maxLength={100} disabled={saving}
+                placeholder="Để trống nếu không bán" onChange={event => setAppleProductId(event.target.value)} />
             </div>
             <div className="cf-field cf-span-2">
               <label htmlFor="sb-description">Mô tả</label>

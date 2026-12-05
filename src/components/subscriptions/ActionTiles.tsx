@@ -25,7 +25,7 @@ export default function ActionTiles({ actions, active, onSelect }: ActionTilesPr
       icon: <CreditCard size={14} />,
       label: 'Lỗi thanh toán',
       value: actions?.paymentIssue,
-      tooltip: 'Google Play chưa thu được tiền gia hạn',
+      tooltip: 'Cửa hàng ứng dụng chưa thu được tiền gia hạn',
       urgent: true,
     },
     {
