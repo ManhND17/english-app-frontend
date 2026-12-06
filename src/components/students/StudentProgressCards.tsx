@@ -239,7 +239,7 @@ function StageDays({ week, stalledDay }: { week: RoadmapWeek; stalledDay: number
         const stalled = day.dayNumber === stalledDay
         return (
           <li key={day.dayNumber} className={`sd-rm-day sd-rm-day--${state}${stalled ? ' sd-rm-day--stalled' : ''}`}
-            title={stalled ? 'Đã học dở nhiều ngày mà chưa xong' : undefined}>
+            title={stalled ? 'Đã luyện nhiều ngày mà chưa xong phần được giao' : undefined}>
             <span>Ngày {day.dayNumber}</span>
             <strong>{day.isCompleted ? <Check size={12} strokeWidth={3} aria-label="Đã xong" /> : `${day.doneCount}/${day.totalCount}`}</strong>
           </li>
@@ -257,7 +257,7 @@ function dayLabel(roadmap: RoadmapView, status: RoadmapDayStatus | null | undefi
   if (!status) return { text: roadmap.currentDay != null ? `Ngày ${roadmap.currentDay}/7` : '—', title: undefined, tone: '' }
   const since = status.since ? ` · từ ${formatDate(status.since)}` : ''
   const title = status.since
-    ? `Được giao từ ${formatDate(status.since)} (${status.calendarDays} ngày lịch); học dở ở ${status.workedDays} ngày trước mà chưa xong`
+    ? `Được giao từ ${formatDate(status.since)} (${status.calendarDays} ngày lịch); luyện mà chưa xong phần được giao ở ${status.workedDays} ngày trước`
     : 'Kế hoạch học hằng ngày chưa giao ngày này lần nào'
   return {
     text: `Ngày ${status.day}/7${since}${status.isStalled ? ` · kẹt ${status.workedDays} ngày` : ''}`,

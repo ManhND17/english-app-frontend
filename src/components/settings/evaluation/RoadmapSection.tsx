@@ -11,8 +11,9 @@ export default function RoadmapSection({ data }: { data: RoadmapMetrics }) {
       <Card title="Ngày học trong chặng">
         <p className="ss-note">
           Mỗi chặng chia thành 7 ngày học. Một ngày học tính từ hôm kế hoạch hôm nay giao nó lần đầu (lọc theo ngày này) đến hôm
-          học xong mọi bài của ngày. &ldquo;Đang kẹt&rdquo; là ngày chưa xong mà đã học dở ở ít nhất {data.stallDays} ngày lịch; khi đó kế
-          hoạch giao thêm bài của ngày sau.
+          học xong mọi bài của ngày. Mỗi hôm kế hoạch chỉ giao phần bài vừa số phút học viên chọn, nên người chọn ít phút học
+          một ngày trong nhiều ngày lịch. &ldquo;Đang kẹt&rdquo; là ngày chưa xong mà đã có ít nhất {data.stallDays} ngày lịch luyện
+          (kể cả chưa đạt) nhưng chưa xong phần được giao hôm đó; khi đó kế hoạch giao thêm bài của ngày sau.
         </p>
         {data.days.length === 0 ? <p className="ss-muted">Chưa có ngày học nào được giao trong khoảng thời gian này.</p> : (
           <ScrollArea direction="horizontal" className="sm-table-wrap">
@@ -37,7 +38,7 @@ export default function RoadmapSection({ data }: { data: RoadmapMetrics }) {
           </ScrollArea>
         )}
         <p className="ss-note">
-          Ngày có tỉ lệ xong ngay hôm đầu thấp hoặc nhiều người kẹt là ngày quá nặng: chỉnh phút ước tính mỗi bài
+          Ngày có nhiều người kẹt là ngày quá khó hoặc quá nặng (tỉ lệ xong ngay hôm đầu thấp còn do học viên chọn ít phút): chỉnh phút ước tính mỗi bài
           (ADAPTIVE_ROADMAP_MINUTES_*) để lộ trình sinh sau chia lại cho đều.
         </p>
       </Card>

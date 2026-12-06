@@ -1580,7 +1580,7 @@ export interface RoadmapDayStatus {
   /** First date Today Plan offered this day; null before it was offered */
   since?: string | null
   calendarDays: number
-  /** Earlier dates on which the student did part of the day without finishing it */
+  /** Earlier dates on which the student practised the day, passed or not, but left part of that date's share undone */
   workedDays: number
   isStalled: boolean
 }
