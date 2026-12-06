@@ -1531,6 +1531,34 @@ export interface RoadmapModuleProgress {
   totalCount?: number | null
   progressPercent?: number | null
   completedAt?: string | null
+  days?: RoadmapModuleDay[] | null
+}
+
+export interface RoadmapModuleDay {
+  dayNumber: number
+  contentItemIds: number[]
+  remainingContentItemIds?: number[] | null
+  doneCount?: number | null
+  isCompleted?: boolean | null
+}
+
+/** One of the 7 days of a stage, summed over its modules */
+export interface RoadmapStageDay {
+  dayNumber: number
+  totalCount: number
+  doneCount: number
+  isCompleted: boolean
+}
+
+export type RoadmapCheckpointState = 'LOCKED' | 'AVAILABLE' | 'PASSED'
+
+/** End-of-stage quiz; null on the last stage and on stages with too few words */
+export interface RoadmapCheckpointInfo {
+  state: RoadmapCheckpointState
+  questionCount: number
+  passPercent: number
+  attempts: number
+  bestScorePercent?: number | null
 }
 
 export interface RoadmapWeek {
@@ -1540,6 +1568,21 @@ export interface RoadmapWeek {
   status?: string
   progressPercent?: number | null
   modules?: RoadmapModuleProgress[]
+  currentDay?: number | null
+  days?: RoadmapStageDay[] | null
+  checkpoint?: RoadmapCheckpointInfo | null
+}
+
+/** The day of the roadmap the student is on, and whether they are stuck on it */
+export interface RoadmapDayStatus {
+  week: number
+  day: number
+  /** First date Today Plan offered this day; null before it was offered */
+  since?: string | null
+  calendarDays: number
+  /** Earlier dates on which the student did part of the day without finishing it */
+  workedDays: number
+  isStalled: boolean
 }
 
 /** SM-2 learning status of a word */
@@ -1697,7 +1740,7 @@ export interface StudentActivity {
     isCompleted: boolean
     activities: {
       recommendationId: string
-      /** VOCABULARY_REVIEW, VOCABULARY_TOPIC, ROADMAP_MODULE, PRONUNCIATION, SPEAKING, ASSIGNMENT */
+      /** VOCABULARY_REVIEW, VOCABULARY_TOPIC, ROADMAP_MODULE, ROADMAP_CHECKPOINT, PRONUNCIATION, SPEAKING, ASSIGNMENT, SKILL_EXERCISE */
       type: string
       title: string
       estimatedMinutes: number
@@ -1738,6 +1781,8 @@ export interface TeacherStudentProgress {
   history: { range: ProgressRange; days: StudentProgressDay[] }
   /** When the current roadmap was generated: week 1 starts that day */
   roadmapStartedAt?: string | null
+  /** Null without a roadmap, once it is finished, or while the stage quiz is pending */
+  roadmapDay?: RoadmapDayStatus | null
   roadmap?: {
     roadmapVersion?: number
     completed: boolean
@@ -1748,6 +1793,9 @@ export interface TeacherStudentProgress {
     totalWeeks: number
     completedWeeks: number
     currentWeek?: number | null
+    currentDay?: number | null
+    /** Stage whose lessons are all done but whose quiz is not passed yet */
+    pendingCheckpointWeek?: number | null
     totalModules: number
     completedModules: number
     percentCompleted: number
@@ -2481,6 +2529,24 @@ export interface RecommendationOutcome {
   completedPct: number | null
   averageReward: number | null
   averageMasteryGain: number | null
+}
+
+/** GET /admin/adaptive/roadmap-metrics: percentages 0–100, durations in calendar days (first and last day counted) */
+export interface RoadmapMetrics {
+  from: string
+  to: string
+  stallDays: number
+  days: {
+    dayNumber: number
+    started: number
+    finished: number
+    finishedPct: number | null
+    finishedSameDayPct: number | null
+    stalled: number
+    avgCalendarDays: number | null
+  }[]
+  stages: { completed: number; avgCalendarDays: number | null; medianCalendarDays: number | null }
+  checkpoints: { attempts: number; passed: number; stages: number; passedPct: number | null; avgScorePercent: number | null }
 }
 
 export interface RecommendationMetrics {

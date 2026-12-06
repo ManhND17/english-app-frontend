@@ -9,17 +9,19 @@ import EloSection from './evaluation/EloSection'
 import KalmanSection from './evaluation/KalmanSection'
 import RecommendationSection from './evaluation/RecommendationSection'
 import ReviewSection from './evaluation/ReviewSection'
+import RoadmapSection from './evaluation/RoadmapSection'
 import PeriodFilter, { usePeriodFilter } from './evaluation/PeriodFilter'
 import { toast } from '../../lib/toast'
 import { adaptiveEvaluationService, DateRange } from '../../services/adaptiveEvaluationService'
 
-type Section = 'elo' | 'kalman' | 'review' | 'recommendation' | 'cat' | 'ahp'
+type Section = 'elo' | 'kalman' | 'review' | 'recommendation' | 'roadmap' | 'cat' | 'ahp'
 
 const SECTIONS: Array<{ key: Section; label: string }> = [
   { key: 'elo', label: 'Năng lực kỹ năng (Elo)' },
   { key: 'kalman', label: 'Phát âm, nói (Kalman)' },
   { key: 'review', label: 'Ôn từ vựng (FSRS)' },
   { key: 'recommendation', label: 'Gợi ý học hôm nay' },
+  { key: 'roadmap', label: 'Lộ trình theo ngày' },
   { key: 'cat', label: 'Bài kiểm tra thích ứng' },
   { key: 'ahp', label: 'Trọng số ưu tiên (AHP)' },
 ]
@@ -75,6 +77,7 @@ export default function ModelEvaluationPanel() {
   const models = useCheck(adaptiveEvaluationService.modelEvaluation, range, ready && (section === 'elo' || section === 'kalman'), reloads)
   const review = useCheck(adaptiveEvaluationService.reviewCalibration, range, ready && section === 'review', reloads)
   const recommendation = useCheck(adaptiveEvaluationService.recommendationMetrics, range, ready && section === 'recommendation', reloads)
+  const roadmap = useCheck(adaptiveEvaluationService.roadmapMetrics, range, ready && section === 'roadmap', reloads)
 
   return (
     <SectionLayout items={SECTIONS} active={section} onSelect={key => setSection(key as Section)}>
@@ -107,6 +110,11 @@ export default function ModelEvaluationPanel() {
         {section === 'recommendation' && (
           <State loading={recommendation.loading && !recommendation.data} failed={recommendation.failed && !recommendation.data} onRetry={retry}>
             {recommendation.data && <RecommendationSection data={recommendation.data} />}
+          </State>
+        )}
+        {section === 'roadmap' && (
+          <State loading={roadmap.loading && !roadmap.data} failed={roadmap.failed && !roadmap.data} onRetry={retry}>
+            {roadmap.data && <RoadmapSection data={roadmap.data} />}
           </State>
         )}
         {section === 'cat' && <CatSimulationSection />}

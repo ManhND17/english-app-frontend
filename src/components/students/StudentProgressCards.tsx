@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, CalendarClock, CalendarDays, Check, ChevronDown, Map as MapIcon, Mic, Target, Volume2 } from 'lucide-react'
-import type { ProgressRange, RoadmapModuleProgress, StudentProgressDay, TeacherStudentProgress } from '../../types'
+import type { ProgressRange, RoadmapCheckpointInfo, RoadmapDayStatus, RoadmapModuleProgress, RoadmapWeek, StudentProgressDay, TeacherStudentProgress } from '../../types'
 import { formatDate, formatNumber } from '../../utils/format'
 
 /** Cards of the student detail page built from GET /teacher/students/{id}/progress. */
@@ -220,6 +220,52 @@ function ModuleRow({ module }: { module: RoadmapModuleProgress }) {
   )
 }
 
+function CheckpointBadge({ checkpoint }: { checkpoint?: RoadmapCheckpointInfo | null }) {
+  if (!checkpoint || checkpoint.state === 'LOCKED') return null
+  const best = checkpoint.bestScorePercent
+  const text = checkpoint.state === 'PASSED' ? `Kiểm tra: đạt${best != null ? ` ${best}%` : ''}`
+    : checkpoint.attempts > 0 ? `Kiểm tra: chưa đạt${best != null ? ` (cao nhất ${best}%)` : ''}`
+    : 'Chờ kiểm tra cuối chặng'
+  const title = `${checkpoint.questionCount} câu, đạt từ ${checkpoint.passPercent}%; đã làm ${checkpoint.attempts} lần`
+  return <span className={`sd-rm-checkpoint sd-rm-checkpoint--${checkpoint.state.toLowerCase()}`} title={title}>{text}</span>
+}
+
+function StageDays({ week, stalledDay }: { week: RoadmapWeek; stalledDay: number | null }) {
+  if (!week.days || week.days.length === 0) return null
+  return (
+    <ol className="sd-rm-days" aria-label={`Các ngày học của chặng ${week.weekNumber}`}>
+      {week.days.map(day => {
+        const state = day.isCompleted ? 'done' : day.dayNumber === week.currentDay ? 'current' : 'todo'
+        const stalled = day.dayNumber === stalledDay
+        return (
+          <li key={day.dayNumber} className={`sd-rm-day sd-rm-day--${state}${stalled ? ' sd-rm-day--stalled' : ''}`}
+            title={stalled ? 'Đã học dở nhiều ngày mà chưa xong' : undefined}>
+            <span>Ngày {day.dayNumber}</span>
+            <strong>{day.isCompleted ? <Check size={12} strokeWidth={3} aria-label="Đã xong" /> : `${day.doneCount}/${day.totalCount}`}</strong>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function dayLabel(roadmap: RoadmapView, status: RoadmapDayStatus | null | undefined) {
+  if (roadmap.completed) return { text: '—', title: undefined, tone: '' }
+  if (roadmap.pendingCheckpointWeek != null) {
+    return { text: `Chờ kiểm tra cuối chặng ${roadmap.pendingCheckpointWeek}`, title: undefined, tone: '' }
+  }
+  if (!status) return { text: roadmap.currentDay != null ? `Ngày ${roadmap.currentDay}/7` : '—', title: undefined, tone: '' }
+  const since = status.since ? ` · từ ${formatDate(status.since)}` : ''
+  const title = status.since
+    ? `Được giao từ ${formatDate(status.since)} (${status.calendarDays} ngày lịch); học dở ở ${status.workedDays} ngày trước mà chưa xong`
+    : 'Kế hoạch học hằng ngày chưa giao ngày này lần nào'
+  return {
+    text: `Ngày ${status.day}/7${since}${status.isStalled ? ` · kẹt ${status.workedDays} ngày` : ''}`,
+    title,
+    tone: status.isStalled ? 'late' : '',
+  }
+}
+
 export type RoadmapView = NonNullable<TeacherStudentProgress['roadmap']>
 
 /** The current roadmap of the student. */
@@ -231,7 +277,7 @@ export function RoadmapCard({ data }: { data: TeacherStudentProgress }) {
         <h2 className="cm-section-title"><MapIcon size={17} /> Lộ trình hiện tại
           {roadmap && <span className="sd-count">{roadmap.completedModules}/{roadmap.totalModules} hoàn thành</span>}</h2>
       </div>
-      {roadmap ? <RoadmapBody roadmap={roadmap} startedAt={data.roadmapStartedAt} /> : <p className="sm-muted">Học viên chưa có lộ trình.</p>}
+      {roadmap ? <RoadmapBody roadmap={roadmap} startedAt={data.roadmapStartedAt} roadmapDay={data.roadmapDay} /> : <p className="sm-muted">Học viên chưa có lộ trình.</p>}
     </section>
   )
 }
@@ -240,7 +286,12 @@ export function RoadmapCard({ data }: { data: TeacherStudentProgress }) {
  * Progress, summary and the weeks of one roadmap. A replaced roadmap (`endedAt`) shows when it ran and how far the
  * student got, without the pace and the suggestions of the live one.
  */
-export function RoadmapBody({ roadmap, startedAt, endedAt }: { roadmap: RoadmapView; startedAt?: string | null; endedAt?: string | null }) {
+export function RoadmapBody({ roadmap, startedAt, endedAt, roadmapDay }: {
+  roadmap: RoadmapView
+  startedAt?: string | null
+  endedAt?: string | null
+  roadmapDay?: RoadmapDayStatus | null
+}) {
   // Only the week the student is on starts open (none on a finished or replaced roadmap); the teacher opens the rest.
   const archived = endedAt !== undefined
   const currentWeek = archived ? null : roadmap.currentWeek ?? null
@@ -250,7 +301,7 @@ export function RoadmapBody({ roadmap, startedAt, endedAt }: { roadmap: RoadmapV
   const plan = roadmapPlan(startedAt, roadmap.totalWeeks, archived ? null : roadmap.currentWeek, roadmap.completed)
   const modules = roadmap.milestones?.flatMap(week => week.modules ?? []) ?? []
   const currentModule = modules.find(module => module.moduleKey === roadmap.currentModuleKey)
-  const nextModule = modules.find(module => module.moduleKey === roadmap.nextSuggestedModule)
+  const day = dayLabel(roadmap, roadmapDay)
   return (
     <>
       <div className="sm-progress sm-progress--lg">
@@ -272,7 +323,7 @@ export function RoadmapBody({ roadmap, startedAt, endedAt }: { roadmap: RoadmapV
             {roadmap.completed ? 'Đã hoàn thành' : `Chặng ${roadmap.currentWeek ?? '—'}/${roadmap.totalWeeks}`}{plan.pace.label ? ` · ${plan.pace.label}` : ''}
           </dd></div>
           <div><dt>Đang học</dt><dd title={currentModule?.title}>{roadmap.completed ? '—' : currentModule?.title ?? '—'}</dd></div>
-          <div><dt>Gợi ý tiếp theo</dt><dd title={nextModule?.title}>{nextModule?.title ?? '—'}</dd></div>
+          <div><dt>Ngày học</dt><dd className={day.tone ? `sd-rm-pace--${day.tone}` : undefined} title={day.title}>{day.text}</dd></div>
         </dl>
       )}
       {roadmap.milestones && roadmap.milestones.length > 0 && (
@@ -297,6 +348,7 @@ export function RoadmapBody({ roadmap, startedAt, endedAt }: { roadmap: RoadmapV
                       {plan.start && (
                         <span className="sd-rm-week-dates" title="Lịch dự kiến, mỗi chặng 7 ngày"><CalendarDays size={12} /> Dự kiến {weekRange(plan.start, week.weekNumber)}</span>
                       )}
+                      <CheckpointBadge checkpoint={week.checkpoint} />
                     </div>
                     {week.description && <span>{week.description}</span>}
                   </div>
@@ -306,11 +358,15 @@ export function RoadmapBody({ roadmap, startedAt, endedAt }: { roadmap: RoadmapV
                 </button>
                 {weekModules.length > 0 && (
                   <div id={listId} className="sd-rm-collapse" aria-hidden={!open}>
-                    <ul className="sd-rm-modules">
-                      {weekModules.map(module => (
-                        <ModuleRow key={module.moduleKey} module={module} />
-                      ))}
-                    </ul>
+                    <div className="sd-rm-week-body">
+                      <StageDays week={week}
+                        stalledDay={!archived && roadmapDay?.isStalled && roadmapDay.week === week.weekNumber ? roadmapDay.day : null} />
+                      <ul className="sd-rm-modules">
+                        {weekModules.map(module => (
+                          <ModuleRow key={module.moduleKey} module={module} />
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 )}
               </li>
