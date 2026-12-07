@@ -43,6 +43,12 @@ Chưa có test runner; `npm run build` là cổng kiểm tra kiểu. `npm run li
 - Tên nhánh theo kebab-case: `feat/<tên>` cho chức năng, `fix/<tên>` cho sửa lỗi. Một nhánh một chức năng; chức năng đụng cả backend và frontend dùng cùng tên nhánh ở hai repo.
 - Nếu đang ở `main` (hoặc nhánh không liên quan) mà đã có thay đổi chưa commit: dừng, báo người dùng rồi tạo nhánh mới trước khi commit; thay đổi chưa commit đi theo sang nhánh mới.
 
+## Hooks (`.claude/hooks/`, khai báo trong `.claude/settings.json`)
+- `guard.mjs` (PreToolUse): chặn lệnh/công cụ chạm `.env*` (trừ `.env.example`), `git commit`/`push` khi đang ở `main` hoặc push lên `main`. Là rào chống nhầm, không phải ranh giới bảo mật.
+- `verify.mjs` (UserPromptSubmit + Stop): nếu lượt đó làm đổi `src/` hoặc config build, chạy `npx tsc -b` + ESLint trên file `.ts/.tsx` đã đổi trước khi Claude kết thúc; lỗi thì phải sửa tiếp (tối đa 3 lần). Lượt chỉ hỏi đáp hoặc cây code đã pass thì bỏ qua. `vite build` vẫn cần chạy trước khi báo xong.
+- `session-context.mjs` (SessionStart): báo nhánh hiện tại của frontend và backend, số file chưa commit.
+- Test hook: `node --test ".claude/hooks/*.test.mjs"` (chạy lại sau khi sửa hook).
+
 ## Skills của repo
 - `new-admin-page` — thêm màn hình quản trị mới (type, service, page, CSS, menu).
 - `sync-backend-api` — đồng bộ type/service với DTO/controller backend.
