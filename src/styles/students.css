@@ -2748,18 +2748,6 @@
   .sd-test-summary { grid-template-columns: 1fr; }
 }
 
-.sd-rm-checkpoint {
-  flex: none;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.sd-rm-week-title .sd-rm-checkpoint--passed { color: var(--ok); background: var(--ok-50); }
-.sd-rm-week-title .sd-rm-checkpoint--available { color: var(--warning); background: var(--warning-50); }
-
 .sd-rm-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

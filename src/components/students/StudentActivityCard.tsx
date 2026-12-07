@@ -43,7 +43,6 @@ const PLAN_TYPES: Record<string, { label: string; className: string; icon: JSX.E
   VOCABULARY_REVIEW: { label: 'Ôn từ vựng', className: 'vocabulary', icon: <Layers size={14} /> },
   VOCABULARY_TOPIC: { label: 'Mini-game chủ đề', className: 'vocabulary', icon: <Gamepad2 size={14} /> },
   ROADMAP_MODULE: { label: 'Lộ trình', className: 'roadmap', icon: <MapIcon size={14} /> },
-  ROADMAP_CHECKPOINT: { label: 'Kiểm tra cuối chặng', className: 'roadmap', icon: <MapIcon size={14} /> },
   PRONUNCIATION: { label: 'Phát âm', className: 'ipa_pronunciation', icon: <Volume2 size={14} /> },
   SPEAKING: { label: 'Luyện nói', className: 'speaking', icon: <Mic size={14} /> },
   ASSIGNMENT: { label: 'Bài tập', className: 'assignment', icon: <ClipboardList size={14} /> },

@@ -15,7 +15,7 @@ const PRIORITY_LABELS: Array<[keyof AlgorithmParameters['recommendation']['prior
   ['goal', 'Đúng mục tiêu cá nhân'], ['roadmap', 'Thuộc lộ trình tuần này'], ['deadline', 'Bài tập sắp đến hạn'],
 ]
 const ITEM_TYPE_LABELS: Record<string, string> = {
-  VOCABULARY_REVIEW: 'Ôn từ đến hạn', VOCABULARY_TOPIC: 'Từ mới', ROADMAP_MODULE: 'Bài lộ trình', ROADMAP_CHECKPOINT: 'Kiểm tra cuối chặng', PRONUNCIATION: 'Luyện âm yếu',
+  VOCABULARY_REVIEW: 'Ôn từ đến hạn', VOCABULARY_TOPIC: 'Từ mới', ROADMAP_MODULE: 'Bài lộ trình', PRONUNCIATION: 'Luyện âm yếu',
   SPEAKING: 'Luyện nói', ASSIGNMENT: 'Bài tập', SKILL_EXERCISE: 'Bài luyện kỹ năng',
 }
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']

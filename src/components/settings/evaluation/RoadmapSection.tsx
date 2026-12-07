@@ -5,7 +5,7 @@ import { Bar, Card, Counts, fmt, fmtPct } from './shared'
 const days = (value: number | null) => (value == null ? '—' : `${fmt(value)} ngày`)
 
 export default function RoadmapSection({ data }: { data: RoadmapMetrics }) {
-  const { stages, checkpoints } = data
+  const { stages } = data
   return (
     <>
       <Card title="Ngày học trong chặng">
@@ -43,20 +43,14 @@ export default function RoadmapSection({ data }: { data: RoadmapMetrics }) {
         </p>
       </Card>
 
-      <Card title="Chặng và bài kiểm tra cuối chặng">
+      <Card title="Chặng">
         <p className="ss-note">
-          Một chặng tính từ ngày đầu tiên được giao bài đến khi học xong bài cuối, lọc theo ngày xong. Bài kiểm tra cuối chặng lọc theo ngày nộp.
+          Một chặng tính từ ngày đầu tiên được giao bài đến khi học xong bài cuối, lọc theo ngày xong.
         </p>
         <Counts items={[
           ['Chặng đã xong', fmt(stages.completed)],
           ['Thời gian TB', days(stages.avgCalendarDays)],
           ['Trung vị', days(stages.medianCalendarDays)],
-        ]} />
-        <Counts items={[
-          ['Lượt kiểm tra', fmt(checkpoints.attempts)],
-          ['Lượt đạt', `${fmt(checkpoints.passed)} (${fmtPct(checkpoints.passedPct)})`],
-          ['Chặng có người làm', fmt(checkpoints.stages)],
-          ['Điểm TB', fmtPct(checkpoints.avgScorePercent)],
         ]} />
       </Card>
     </>
