@@ -95,6 +95,7 @@ export type SubscriptionPlanUpdate = Pick<SubscriptionPlan, 'name' | 'price' | '
 /** What a subscription means today; an ACTIVE one past its end date is EXPIRED. */
 export type SubscriptionState = 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'PENDING_PAYMENT'
 export type SubscriptionSource = 'GOOGLE_PLAY' | 'APPLE' | 'VNPAY' | 'ADMIN'
+export type StoreOrderOfferType = 'REGULAR' | 'PROMO_CODE' | 'FREE_TRIAL' | 'DISCOUNT_OFFER'
 
 export interface AdminSubscription {
   id: number
@@ -110,6 +111,8 @@ export interface AdminSubscription {
   autoRenewing?: boolean | null
   /** Store purchases only: the store's state, e.g. IN_GRACE_PERIOD when a renewal payment failed. */
   storeState?: StoreSubscriptionState | null
+  /** Store purchases only: REGULAR, PROMO_CODE, FREE_TRIAL or DISCOUNT_OFFER. */
+  offerType?: StoreOrderOfferType | null
   /** A license-tester purchase that was not charged. */
   sandbox?: boolean
   lastActiveOn?: string | null

@@ -26,6 +26,7 @@ import { adminSubscriptionService, subscriptionPlanService } from '../services/s
 import type {
   AdminSubscription,
   PlanName,
+  StoreOrderOfferType,
   StoreSubscriptionState,
   SubscriptionFlag,
   SubscriptionInsights,
@@ -61,6 +62,11 @@ const STORE_STATE_BADGES: Partial<Record<StoreSubscriptionState, string>> = {
   PAUSED: 'Tạm dừng',
   REVOKED: 'Hoàn tiền',
   REPLACED: 'Đã đổi gói',
+}
+const OFFER_TYPE_BADGES: Partial<Record<StoreOrderOfferType, { label: string; tone: string }>> = {
+  PROMO_CODE: { label: 'Mã khuyến mãi', tone: 'ov-chip--amber' },
+  FREE_TRIAL: { label: 'Dùng thử', tone: 'ov-chip--gray' },
+  DISCOUNT_OFFER: { label: 'Giảm giá', tone: 'ov-chip--green' },
 }
 const PLAN_ICONS: Record<PlanName, JSX.Element> = {
   BASIC: <Users size={15} />,
@@ -426,7 +432,16 @@ function SubscriptionList({
                     : <span className="ov-chip ov-chip--red">Tắt</span>}
                 </td>
                 <td className="sm-student-date">{lastActiveText(item.lastActiveOn)}</td>
-                <td>{SOURCE_LABELS[item.source]}</td>
+                <td>
+                  <span className="si-badges">
+                    <span>{SOURCE_LABELS[item.source]}</span>
+                    {item.offerType && OFFER_TYPE_BADGES[item.offerType] && (
+                      <span className={`ov-chip ${OFFER_TYPE_BADGES[item.offerType]!.tone}`}>
+                        {OFFER_TYPE_BADGES[item.offerType]!.label}
+                      </span>
+                    )}
+                  </span>
+                </td>
                 <td className="sb-actions">
                   {item.state === 'ACTIVE' && !STORE_SOURCES.has(item.source) && (
                     <Button variant="ghost" size="sm" onClick={() => setCancelling(item)}>Kết thúc</Button>
