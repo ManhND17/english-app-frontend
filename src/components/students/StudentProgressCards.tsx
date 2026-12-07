@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, CalendarClock, CalendarDays, Check, ChevronDown, Map as MapIcon, Mic, Target, Volume2 } from 'lucide-react'
-import type { ProgressRange, RoadmapCheckpointInfo, RoadmapDayStatus, RoadmapModuleProgress, RoadmapWeek, StudentProgressDay, TeacherStudentProgress } from '../../types'
+import type { ProgressRange, RoadmapDayStatus, RoadmapModuleProgress, RoadmapWeek, StudentProgressDay, TeacherStudentProgress } from '../../types'
 import { formatDate, formatNumber } from '../../utils/format'
 
 /** Cards of the student detail page built from GET /teacher/students/{id}/progress. */
@@ -220,16 +220,6 @@ function ModuleRow({ module }: { module: RoadmapModuleProgress }) {
   )
 }
 
-function CheckpointBadge({ checkpoint }: { checkpoint?: RoadmapCheckpointInfo | null }) {
-  if (!checkpoint || checkpoint.state === 'LOCKED') return null
-  const best = checkpoint.bestScorePercent
-  const text = checkpoint.state === 'PASSED' ? `Kiểm tra: đạt${best != null ? ` ${best}%` : ''}`
-    : checkpoint.attempts > 0 ? `Kiểm tra: chưa đạt${best != null ? ` (cao nhất ${best}%)` : ''}`
-    : 'Chờ kiểm tra cuối chặng'
-  const title = `${checkpoint.questionCount} câu, đạt từ ${checkpoint.passPercent}%; đã làm ${checkpoint.attempts} lần`
-  return <span className={`sd-rm-checkpoint sd-rm-checkpoint--${checkpoint.state.toLowerCase()}`} title={title}>{text}</span>
-}
-
 function StageDays({ week, stalledDay }: { week: RoadmapWeek; stalledDay: number | null }) {
   if (!week.days || week.days.length === 0) return null
   return (
@@ -251,9 +241,6 @@ function StageDays({ week, stalledDay }: { week: RoadmapWeek; stalledDay: number
 
 function dayLabel(roadmap: RoadmapView, status: RoadmapDayStatus | null | undefined) {
   if (roadmap.completed) return { text: '—', title: undefined, tone: '' }
-  if (roadmap.pendingCheckpointWeek != null) {
-    return { text: `Chờ kiểm tra cuối chặng ${roadmap.pendingCheckpointWeek}`, title: undefined, tone: '' }
-  }
   if (!status) return { text: roadmap.currentDay != null ? `Ngày ${roadmap.currentDay}/7` : '—', title: undefined, tone: '' }
   const since = status.since ? ` · từ ${formatDate(status.since)}` : ''
   const title = status.since
@@ -348,7 +335,6 @@ export function RoadmapBody({ roadmap, startedAt, endedAt, roadmapDay }: {
                       {plan.start && (
                         <span className="sd-rm-week-dates" title="Lịch dự kiến, mỗi chặng 7 ngày"><CalendarDays size={12} /> Dự kiến {weekRange(plan.start, week.weekNumber)}</span>
                       )}
-                      <CheckpointBadge checkpoint={week.checkpoint} />
                     </div>
                     {week.description && <span>{week.description}</span>}
                   </div>

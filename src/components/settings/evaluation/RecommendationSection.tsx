@@ -3,7 +3,7 @@ import type { RecommendationMetrics } from '../../../types'
 import { Bar, Card, Counts, fmt, fmtPct } from './shared'
 
 const TYPE_LABELS: Record<string, string> = {
-  VOCABULARY_REVIEW: 'Ôn từ đến hạn', VOCABULARY_TOPIC: 'Từ mới', ROADMAP_MODULE: 'Bài lộ trình', ROADMAP_CHECKPOINT: 'Kiểm tra cuối chặng', PRONUNCIATION: 'Luyện âm yếu',
+  VOCABULARY_REVIEW: 'Ôn từ đến hạn', VOCABULARY_TOPIC: 'Từ mới', ROADMAP_MODULE: 'Bài lộ trình', PRONUNCIATION: 'Luyện âm yếu',
   SPEAKING: 'Luyện nói', ASSIGNMENT: 'Bài tập', SKILL_EXERCISE: 'Bài luyện kỹ năng',
 }
 
