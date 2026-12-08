@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, CalendarClock, CalendarDays, Check, ChevronDown, Map as MapIcon, Mic, Target, Volume2 } from 'lucide-react'
-import type { ProgressRange, RoadmapDayStatus, RoadmapModuleProgress, RoadmapWeek, StudentProgressDay, TeacherStudentProgress } from '../../types'
+import type { ProgressRange, RoadmapDayStatus, RoadmapModuleProgress, StudentProgressDay, TeacherStudentProgress } from '../../types'
 import { formatDate, formatNumber } from '../../utils/format'
 
 /** Cards of the student detail page built from GET /teacher/students/{id}/progress. */
@@ -140,6 +140,9 @@ const MODULE_TYPES: Record<string, { label: string; unit: string; icon: JSX.Elem
   VOCABULARY: { label: 'Từ vựng', unit: 'từ', icon: <BookOpen size={14} /> },
   SPEAKING: { label: 'Luyện nói', unit: 'kịch bản', icon: <Mic size={14} /> },
   IPA_PRONUNCIATION: { label: 'Phát âm', unit: 'âm', icon: <Volume2 size={14} /> },
+  READING: { label: 'Đọc hiểu', unit: 'bài', icon: <BookOpen size={14} /> },
+  LISTENING: { label: 'Nghe hiểu', unit: 'bài', icon: <Volume2 size={14} /> },
+  GRAMMAR: { label: 'Ngữ pháp', unit: 'bài', icon: <BookOpen size={14} /> },
 }
 const STATUS_LABELS: Record<string, string> = {
   COMPLETED: 'Hoàn thành',
@@ -203,11 +206,11 @@ function ModuleRow({ module }: { module: RoadmapModuleProgress }) {
       <div className="sd-rm-module-main">
         <div className="sd-rm-module-title">
           <strong title={module.title}>{module.title}</strong>
+          {module.cefrLevel && <span className="sd-rm-cefr">{module.cefrLevel}</span>}
         </div>
-        <span className="sd-rm-module-meta">
-          {type.label}{module.cefrLevel ? ` · ${module.cefrLevel}` : ''}
-          {module.status === 'COMPLETED' && module.completedAt ? ` · xong ${formatDate(module.completedAt)}` : ''}
-        </span>
+        {module.status === 'COMPLETED' && module.completedAt && (
+          <span className="sd-rm-module-meta">Xong {formatDate(module.completedAt)}</span>
+        )}
       </div>
       <div className="sd-rm-module-progress">
         <div className="sm-progress">
@@ -217,25 +220,6 @@ function ModuleRow({ module }: { module: RoadmapModuleProgress }) {
       </div>
       <StatusChip status={module.status} />
     </li>
-  )
-}
-
-function StageDays({ week, stalledDay }: { week: RoadmapWeek; stalledDay: number | null }) {
-  if (!week.days || week.days.length === 0) return null
-  return (
-    <ol className="sd-rm-days" aria-label={`Các ngày học của chặng ${week.weekNumber}`}>
-      {week.days.map(day => {
-        const state = day.isCompleted ? 'done' : day.dayNumber === week.currentDay ? 'current' : 'todo'
-        const stalled = day.dayNumber === stalledDay
-        return (
-          <li key={day.dayNumber} className={`sd-rm-day sd-rm-day--${state}${stalled ? ' sd-rm-day--stalled' : ''}`}
-            title={stalled ? 'Đã luyện nhiều ngày mà chưa xong phần được giao' : undefined}>
-            <span>Ngày {day.dayNumber}</span>
-            <strong>{day.isCompleted ? <Check size={12} strokeWidth={3} aria-label="Đã xong" /> : `${day.doneCount}/${day.totalCount}`}</strong>
-          </li>
-        )
-      })}
-    </ol>
   )
 }
 
@@ -309,8 +293,8 @@ export function RoadmapBody({ roadmap, startedAt, endedAt, roadmapDay }: {
           <div><dt>Tiến độ</dt><dd className={plan.pace.tone ? `sd-rm-pace--${plan.pace.tone}` : undefined}>
             {roadmap.completed ? 'Đã hoàn thành' : `Chặng ${roadmap.currentWeek ?? '—'}/${roadmap.totalWeeks}`}{plan.pace.label ? ` · ${plan.pace.label}` : ''}
           </dd></div>
+          <div><dt><CalendarDays size={13} /> Ngày học</dt><dd className={day.tone ? `sd-rm-pace--${day.tone}` : undefined} title={day.title}>{day.text}</dd></div>
           <div><dt>Đang học</dt><dd title={currentModule?.title}>{roadmap.completed ? '—' : currentModule?.title ?? '—'}</dd></div>
-          <div><dt>Ngày học</dt><dd className={day.tone ? `sd-rm-pace--${day.tone}` : undefined} title={day.title}>{day.text}</dd></div>
         </dl>
       )}
       {roadmap.milestones && roadmap.milestones.length > 0 && (
@@ -324,20 +308,22 @@ export function RoadmapBody({ roadmap, startedAt, endedAt, roadmapDay }: {
             const listId = `sd-rm-week-${roadmap.roadmapVersion ?? 0}-${week.weekNumber}`
             return (
               <li key={week.weekNumber} className={`sd-rm-week sd-rm--${(status ?? 'AVAILABLE').toLowerCase()}${open ? ' sd-rm-week--open' : ''}`}>
-                <button type="button" className="sd-rm-week-head" aria-expanded={open} aria-controls={listId}
+                <button type="button" className={`sd-rm-week-head${plan.start ? ' sd-rm-week-head--dated' : ''}`}
+                  aria-expanded={open} aria-controls={listId}
                   title={open ? 'Thu gọn' : 'Xem các module'} onClick={() => toggle(week.weekNumber)}>
                   <span className="sd-week-dot" aria-hidden="true">
                     {status === 'COMPLETED' ? <Check size={11} strokeWidth={3} /> : week.weekNumber}
                   </span>
                   <div className="sd-rm-week-title">
-                    <div className="sd-rm-week-line">
-                      <strong title={title}>Chặng {week.weekNumber}{title ? `: ${title}` : ''}</strong>
-                      {plan.start && (
-                        <span className="sd-rm-week-dates" title="Lịch dự kiến, mỗi chặng 7 ngày"><CalendarDays size={12} /> Dự kiến {weekRange(plan.start, week.weekNumber)}</span>
-                      )}
-                    </div>
+                    <strong title={title}>Chặng {week.weekNumber}{title ? `: ${title}` : ''}</strong>
                     {week.description && <span>{week.description}</span>}
                   </div>
+                  {plan.start && (
+                    <span className="sd-rm-week-dates" title="Lịch dự kiến">
+                      <CalendarDays size={12} aria-hidden="true" />
+                      {weekRange(plan.start, week.weekNumber)}
+                    </span>
+                  )}
                   <span className="sd-rm-week-count">{doneModules}/{weekModules.length}</span>
                   <StatusChip status={status} />
                   <span className="sd-rm-chevron" aria-hidden="true"><ChevronDown size={18} /></span>
@@ -345,8 +331,6 @@ export function RoadmapBody({ roadmap, startedAt, endedAt, roadmapDay }: {
                 {weekModules.length > 0 && (
                   <div id={listId} className="sd-rm-collapse" aria-hidden={!open}>
                     <div className="sd-rm-week-body">
-                      <StageDays week={week}
-                        stalledDay={!archived && roadmapDay?.isStalled && roadmapDay.week === week.weekNumber ? roadmapDay.day : null} />
                       <ul className="sd-rm-modules">
                         {weekModules.map(module => (
                           <ModuleRow key={module.moduleKey} module={module} />

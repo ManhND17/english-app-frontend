@@ -46,7 +46,9 @@ function UserTableRow({ user, canManage, isSelf, busy, onOpenLearning, onEdit, o
           : <span className="badge-role-student"><Users size={12} /> Học viên</span>}
       </td>
       <td className="sm-student-date">
-        {user.provider === 'GOOGLE' ? <span className="um-provider-badge">Google</span> : 'Email'}
+        <span className={`um-provider-badge ${user.provider === 'GOOGLE' ? 'um-provider-badge--google' : 'um-provider-badge--email'}`}>
+          {user.provider === 'GOOGLE' ? 'Google' : 'Email'}
+        </span>
       </td>
       <td className="sm-student-date">{user.createdAt ? new Date(user.createdAt).toLocaleDateString('vi-VN') : '—'}</td>
       <td>
