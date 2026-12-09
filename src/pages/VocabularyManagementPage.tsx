@@ -20,7 +20,7 @@ import { currentUserId } from '../lib/currentUser'
 
 export interface VocabularyManagementPageProps {
   canManage?: boolean
-  /** Admins change any word; a teacher only their own words that are not published yet. */
+  /** Admins change any word; a teacher only unpublished words they wrote or that came from an import. */
   isAdmin?: boolean
 }
 
@@ -160,6 +160,20 @@ const STATUS_CHOICES: { value: VocabularyStatus; label: string }[] = [
   { value: 'PENDING_REVIEW', label: 'Chờ duyệt' },
   { value: 'PUBLISHED', label: 'Đã xuất bản' },
 ]
+function statusLabel(status: Vocabulary['status'], published: boolean) {
+  if (published) return 'Đã xuất bản'
+  if (status === 'PENDING_REVIEW') return 'Chờ duyệt'
+  if (status === 'REJECTED') return 'Bị từ chối'
+  return 'Bản nháp'
+}
+
+function statusClass(status: Vocabulary['status'], published: boolean) {
+  if (published) return 'sm-status--active'
+  if (status === 'PENDING_REVIEW') return 'sm-status--pending'
+  if (status === 'REJECTED') return 'sm-status--rejected'
+  return 'sm-status--inactive'
+}
+
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 const AI_CEFR_LEVELS: { value: CefrLevel; hint: string }[] = [
@@ -171,8 +185,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
   const me = useMemo(() => currentUserId(), [])
   /** Mirrors the backend rule; the backend still checks every change. */
   const canChange = (v: Vocabulary) => canManage && (isAdmin
-    || (me !== null && v.createdBy?.id === me && v.status !== 'PUBLISHED' && v.status !== 'ACTIVE'))
-  const statusChoices = isAdmin ? STATUS_CHOICES : STATUS_CHOICES.filter(choice => choice.value !== 'PUBLISHED')
+    || (v.status !== 'PUBLISHED' && v.status !== 'ACTIVE' && ((me !== null && v.createdBy?.id === me) || v.importBatchId != null)))
   const [vocabularies, setVocabularies] = useState<Vocabulary[]>([])
   const [topics, setTopics] = useState<Topic[]>([])
   const [loading, setLoading] = useState(true)
@@ -221,7 +234,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
     imageUrl: '',
     audioUsUrl: '',
     audioUkUrl: '',
-    status: 'PUBLISHED',
+    status: 'PENDING_REVIEW',
     exampleSentencesJson: '[]',
     collocationJson: '[]',
     dialogueJson: '[]',
@@ -364,7 +377,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
       imageUrl: '',
       audioUsUrl: '',
       audioUkUrl: '',
-      status: isAdmin ? 'PUBLISHED' : 'DRAFT',
+      status: 'PENDING_REVIEW',
       exampleSentencesJson: '[]',
       collocationJson: '[]',
       dialogueJson: '[]',
@@ -394,7 +407,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
       imageUrl: v.imageUrl || '',
       audioUsUrl: v.audioUsUrl || '',
       audioUkUrl: v.audioUkUrl || '',
-      status: (v.status as VocabularyStatus) || 'PUBLISHED',
+      status: v.status === 'PUBLISHED' ? 'PUBLISHED' : v.status === 'PENDING_REVIEW' ? 'PENDING_REVIEW' : 'DRAFT',
       exampleSentencesJson: exJson,
       collocationJson: colJson,
       dialogueJson: diaJson,
@@ -494,6 +507,8 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
 
   const publishedCount = vocabularies.filter(v => v.status === 'PUBLISHED' || v.status === 'ACTIVE').length
   const unplayableCount = vocabularies.filter(v => v.playable === false).length
+  // Publishing only happens through review; the published option exists so an admin can fix a live word in place.
+  const statusChoices = STATUS_CHOICES.filter(choice => choice.value !== 'PUBLISHED' || (isAdmin && editingVocab?.status === 'PUBLISHED'))
   const filtersActive = wordSearch.trim() !== '' || selectedTopicId !== undefined || selectedCefr !== 'ALL' || selectedStatus !== 'ALL'
 
   return (
@@ -528,6 +543,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
               <option value="PUBLISHED">Đã xuất bản</option>
               <option value="PENDING_REVIEW">Chờ duyệt</option>
               <option value="DRAFT">Bản nháp</option>
+              <option value="REJECTED">Bị từ chối</option>
             </select>
           </div>
           <div className="sm-list-actions">
@@ -596,8 +612,8 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
                     <td><span className="vocab-topic-name" title={topicName}>{topicName}</span></td>
                     <td>
                       <div className="vocab-status-cell">
-                        <span className={`sm-status ${published ? 'sm-status--active' : v.status === 'PENDING_REVIEW' ? 'sm-status--pending' : 'sm-status--inactive'}`}>
-                          <i aria-hidden="true" />{published ? 'Đã xuất bản' : v.status === 'PENDING_REVIEW' ? 'Chờ duyệt' : 'Bản nháp'}
+                        <span className={`sm-status ${statusClass(v.status, published)}`} title={v.status === 'REJECTED' && v.reviewNote ? `Lý do từ chối: ${v.reviewNote}` : undefined}>
+                          <i aria-hidden="true" />{statusLabel(v.status, published)}
                         </span>
                         {v.playable === false && (
                           <span className="badge-vocab-unplayable" title={`Mini-game chưa chơi được từ này. Thiếu: ${missingForGamesText(v)}`}>
@@ -685,7 +701,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
                 <div className="modal-actions">
                   <Button type="button" variant="secondary" onClick={closeAiModal}>Đóng</Button>
                   <Button type="button" variant="outline" icon={<Sparkles size={15} />} onClick={() => { setAiGeneratedResult(null); setAiWord('') }}>Sinh từ khác</Button>
-                  <Button type="button" variant="primary" icon={<Pencil size={15} />} onClick={() => { const created = aiGeneratedResult; closeAiModal(); openEditModal(created) }}>Chỉnh sửa & xuất bản</Button>
+                  <Button type="button" variant="primary" icon={<Pencil size={15} />} onClick={() => { const created = aiGeneratedResult; closeAiModal(); openEditModal(created) }}>Chỉnh sửa & gửi duyệt</Button>
                 </div>
               </>
             ) : (

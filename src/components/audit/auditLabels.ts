@@ -13,6 +13,7 @@ export const TARGET_ORDER: AdminAuditTarget[] = [
   'ENROLLMENT_REQUEST',
   'TOPIC',
   'VOCABULARY',
+  'VOCABULARY_IMPORT',
   'QUESTION',
   'SKILL_EXERCISE',
   'IPA',
@@ -29,6 +30,7 @@ export const TARGET_LABEL: Record<AdminAuditTarget, string> = {
   COURSE: 'Khóa học',
   ENROLLMENT_REQUEST: 'Yêu cầu vào khóa học',
   VOCABULARY: 'Từ vựng',
+  VOCABULARY_IMPORT: 'Nhập từ vựng',
   TOPIC: 'Chủ đề từ vựng',
   QUESTION: 'Ngân hàng câu hỏi',
   SKILL_EXERCISE: 'Bài luyện kỹ năng',
@@ -46,6 +48,7 @@ export const TARGET_SHORT_LABEL: Record<AdminAuditTarget, string> = {
   COURSE: 'Khóa học',
   ENROLLMENT_REQUEST: 'Yêu cầu vào khóa',
   VOCABULARY: 'Từ vựng',
+  VOCABULARY_IMPORT: 'Nhập từ',
   TOPIC: 'Chủ đề',
   QUESTION: 'Câu hỏi',
   SKILL_EXERCISE: 'Bài kỹ năng',
@@ -63,6 +66,7 @@ export const TARGET_COLOR: Record<AdminAuditTarget, AuditTargetColor> = {
   COURSE: 'brand',
   ENROLLMENT_REQUEST: 'ok',
   VOCABULARY: 'amber',
+  VOCABULARY_IMPORT: 'amber',
   TOPIC: 'amber',
   QUESTION: 'info',
   SKILL_EXERCISE: 'ok',
@@ -97,6 +101,11 @@ export const ACTION_LABEL: Record<AdminAuditAction, string> = {
   VOCABULARY_CREATED: 'Thêm từ vựng',
   VOCABULARY_UPDATED: 'Sửa từ vựng',
   VOCABULARY_DELETED: 'Xóa từ vựng',
+  VOCABULARY_APPROVED: 'Duyệt từ vựng',
+  VOCABULARY_REJECTED: 'Từ chối từ vựng',
+  VOCABULARY_BULK_REVIEWED: 'Duyệt hàng loạt từ vựng',
+  VOCABULARY_IMPORT_STARTED: 'Nhập từ vựng',
+  VOCABULARY_IMPORT_RETRIED: 'Chạy lại đợt nhập',
   TOPIC_CREATED: 'Tạo chủ đề',
   TOPIC_UPDATED: 'Sửa chủ đề',
   TOPIC_DELETED: 'Xóa chủ đề',
@@ -134,7 +143,8 @@ export const ACTIONS_BY_TARGET: Record<AdminAuditTarget, AdminAuditAction[]> = {
   SUBSCRIPTION_PLAN: ['PLAN_CREATED', 'PLAN_UPDATED', 'PLAN_DELETED'],
   COURSE: ['COURSE_CREATED', 'COURSE_UPDATED', 'COURSE_STATUS_CHANGED', 'COURSE_ACTIVATED', 'COURSE_DEACTIVATED', 'COURSE_DELETED'],
   ENROLLMENT_REQUEST: ['ENROLLMENT_APPROVED', 'ENROLLMENT_REJECTED'],
-  VOCABULARY: ['VOCABULARY_CREATED', 'VOCABULARY_UPDATED', 'VOCABULARY_DELETED'],
+  VOCABULARY: ['VOCABULARY_CREATED', 'VOCABULARY_UPDATED', 'VOCABULARY_DELETED', 'VOCABULARY_APPROVED', 'VOCABULARY_REJECTED', 'VOCABULARY_BULK_REVIEWED'],
+  VOCABULARY_IMPORT: ['VOCABULARY_IMPORT_STARTED', 'VOCABULARY_IMPORT_RETRIED'],
   TOPIC: ['TOPIC_CREATED', 'TOPIC_UPDATED', 'TOPIC_DELETED'],
   QUESTION: ['QUESTION_CREATED', 'QUESTION_UPDATED', 'QUESTION_STATUS_CHANGED', 'QUESTION_DELETED'],
   SKILL_EXERCISE: [
@@ -186,6 +196,11 @@ export const ACTION_TONE: Record<AdminAuditAction, AuditActionTone> = {
   VOCABULARY_CREATED: 'positive',
   VOCABULARY_UPDATED: 'info',
   VOCABULARY_DELETED: 'negative',
+  VOCABULARY_APPROVED: 'positive',
+  VOCABULARY_REJECTED: 'negative',
+  VOCABULARY_BULK_REVIEWED: 'positive',
+  VOCABULARY_IMPORT_STARTED: 'info',
+  VOCABULARY_IMPORT_RETRIED: 'warning',
   TOPIC_CREATED: 'positive',
   TOPIC_UPDATED: 'info',
   TOPIC_DELETED: 'negative',
@@ -261,6 +276,7 @@ export function getTargetRoute(log: AdminAuditLog): string | null {
   if (log.targetType === 'SUBSCRIPTION' || log.targetType === 'SUBSCRIPTION_PLAN') return '/subscriptions'
   if (log.targetType === 'ENROLLMENT_REQUEST') return '/enrollment-requests'
   if (log.targetType === 'VOCABULARY') return '/vocabularies'
+  if (log.targetType === 'VOCABULARY_IMPORT') return '/vocabulary-imports'
   if (log.targetType === 'TOPIC') return '/topics'
   if (log.targetType === 'QUESTION') return '/questions'
   if (log.targetType === 'SKILL_EXERCISE') return '/skill-exercises'

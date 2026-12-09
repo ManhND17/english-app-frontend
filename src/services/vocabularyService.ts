@@ -1,11 +1,13 @@
 import { api } from '../lib/api'
-import type { CefrLevel, PageResponse, Vocabulary, VocabularyPayload, VocabularyStatus } from '../types'
+import type { CefrLevel, PageResponse, Vocabulary, VocabularyBulkReviewResult, VocabularyPayload, VocabularyReviewAction, VocabularyStatus } from '../types'
 
 export interface VocabularyFilterParams {
   topicId?: number
   createdById?: number
   status?: VocabularyStatus
   cefrLevel?: CefrLevel
+  importBatchId?: number
+  flagged?: boolean
   wordSearch?: string
   page?: number
   size?: number
@@ -21,6 +23,8 @@ export const vocabularyService = {
     if (params.createdById) query.set('createdById', String(params.createdById))
     if (params.status) query.set('status', params.status)
     if (params.cefrLevel) query.set('cefrLevel', params.cefrLevel)
+    if (params.importBatchId) query.set('importBatchId', String(params.importBatchId))
+    if (params.flagged !== undefined) query.set('flagged', String(params.flagged))
     if (params.wordSearch) query.set('wordSearch', params.wordSearch)
 
     return api<PageResponse<Vocabulary>>(`/vocabulary?${query}`)
@@ -60,4 +64,22 @@ export const vocabularyService = {
       `/admin/vocabularies/generate?word=${encodeURIComponent(word)}&topicId=${topicId}&cefr=${cefr}`,
       { method: 'POST' }
     ),
+
+  approve: (id: number, note?: string) =>
+    api<Vocabulary>(`/admin/vocabularies/${id}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ note: note || null }),
+    }),
+
+  reject: (id: number, reason: string) =>
+    api<Vocabulary>(`/admin/vocabularies/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+
+  bulkReview: (ids: number[], action: VocabularyReviewAction, reason?: string) =>
+    api<VocabularyBulkReviewResult>('/admin/vocabularies/bulk-review', {
+      method: 'POST',
+      body: JSON.stringify({ ids, action, reason: reason || null }),
+    }),
 }

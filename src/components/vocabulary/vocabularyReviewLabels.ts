@@ -1,0 +1,24 @@
+import type { VocabularyImportItemStatus, VocabularyQualityFlag, VocabularySource } from '../../types'
+
+export const QUALITY_FLAG_LABEL: Record<VocabularyQualityFlag, { label: string; hint: string }> = {
+  AI_GENERATED: { label: 'Nội dung do AI viết', hint: 'Nghĩa hoặc câu ví dụ không có trong nguồn dữ liệu mở, do AI viết thêm.' },
+  IPA_MISSING: { label: 'IPA chưa kiểm chứng', hint: 'Từ điển phát âm không có từ này; IPA do AI điền.' },
+  IPA_HETERONYM: { label: 'Nhiều cách đọc', hint: 'Từ có nhiều cách phát âm theo nghĩa; kiểm tra IPA khớp với nghĩa đã chọn.' },
+  MEANING_MISSING: { label: 'Thiếu nghĩa', hint: 'Nguồn dữ liệu không có nghĩa tiếng Việt.' },
+  EXAMPLE_MISSING: { label: 'Thiếu ví dụ', hint: 'Nguồn dữ liệu không có câu ví dụ phù hợp.' },
+  TOPIC_UNCERTAIN: { label: 'Chủ đề chưa chắc', hint: 'AI xếp chủ đề với độ tin cậy thấp.' },
+}
+
+export const SOURCE_LABEL: Record<VocabularySource, string> = {
+  MANUAL: 'Nhập tay',
+  AI_GENERATED: 'Sinh bằng AI',
+  IMPORTED: 'Nhập từ nguồn mở',
+}
+
+export const IMPORT_ITEM_STATUS_LABEL: Record<VocabularyImportItemStatus, string> = {
+  PENDING: 'Đang chờ xử lý',
+  CREATED: 'Đã tạo',
+  SKIPPED: 'Bỏ qua',
+  FAILED: 'Lỗi dịch vụ',
+  INVALID: 'Dữ liệu sai',
+}

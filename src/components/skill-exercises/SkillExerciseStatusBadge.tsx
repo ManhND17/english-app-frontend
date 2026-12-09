@@ -17,6 +17,11 @@ export const originLabels: Record<ExerciseOrigin, string> = {
   MANUAL: 'Thủ công',
 }
 
+export const exerciseSourceLabels: Record<string, string> = {
+  AI_ASSISTED: 'AI hỗ trợ soạn, đã duyệt',
+  PROJECT_AUTHORED: 'Đội ngũ ứng dụng biên soạn',
+}
+
 export default function SkillExerciseStatusBadge({ status }: { status: ExerciseStatus }) {
   return <span className={`se-status se-status--${status.toLowerCase()}`}>{statusLabels[status]}</span>
 }

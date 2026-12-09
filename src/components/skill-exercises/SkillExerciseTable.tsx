@@ -1,7 +1,7 @@
 import { Archive, BookOpen, Edit3, Eye, Headphones, Send, Trash2 } from 'lucide-react'
 import Button from '../common/Button'
 import type { SkillExerciseSummary } from '../../skillExerciseTypes'
-import SkillExerciseStatusBadge, { originLabels, skillLabels } from './SkillExerciseStatusBadge'
+import SkillExerciseStatusBadge, { exerciseSourceLabels, originLabels, skillLabels } from './SkillExerciseStatusBadge'
 import { ContentScopeBadge } from '../common/ContentScopeField'
 
 interface Props {
@@ -99,7 +99,12 @@ export default function SkillExerciseTable({
                 <td>
                   <SkillExerciseStatusBadge status={exercise.status} />
                 </td>
-                <td>{originLabels[exercise.origin]}</td>
+                <td>
+                  {originLabels[exercise.origin]}
+                  {exercise.sourceCode && exerciseSourceLabels[exercise.sourceCode] && (
+                    <div className="se-row-meta">{exerciseSourceLabels[exercise.sourceCode]}</div>
+                  )}
+                </td>
                 <td>{formatDate(exercise.updatedAt)}</td>
                 <td>
                   <div className="se-row-actions">
