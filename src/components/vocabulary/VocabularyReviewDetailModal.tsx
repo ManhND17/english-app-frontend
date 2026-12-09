@@ -18,6 +18,8 @@ const ATTRIBUTION_FIELD_LABEL: Record<string, string> = {
   collocations: 'Cụm từ đi kèm',
   topicId: 'Chủ đề',
   audio: 'Phát âm',
+  cefrLevelVerified: 'Trình độ CEFR (đã đối chiếu)',
+  ipaTranscriptionVerified: 'Phiên âm IPA (đã đối chiếu)',
 }
 
 interface Props {
