@@ -7,6 +7,7 @@ export const QUALITY_FLAG_LABEL: Record<VocabularyQualityFlag, { label: string; 
   MEANING_MISSING: { label: 'Thiếu nghĩa', hint: 'Nguồn dữ liệu không có nghĩa tiếng Việt.' },
   EXAMPLE_MISSING: { label: 'Thiếu ví dụ', hint: 'Nguồn dữ liệu không có câu ví dụ phù hợp.' },
   TOPIC_UNCERTAIN: { label: 'Chủ đề chưa chắc', hint: 'AI xếp chủ đề với độ tin cậy thấp.' },
+  LEVEL_MISMATCH: { label: 'Lệch trình độ so với CEFR-J', hint: 'Trình độ hiện tại lệch từ 2 mức trở lên so với danh sách từ CEFR-J; xem ghi chú để quyết định giữ hay đổi.' },
 }
 
 export const SOURCE_LABEL: Record<VocabularySource, string> = {

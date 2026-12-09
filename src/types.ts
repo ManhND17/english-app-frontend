@@ -612,7 +612,7 @@ export type ImageUploadResponse = { url: string }
 export type PageResponse<T> = { currentPage: number; pageSize: number; totalPages: number; totalElements: number; content: T[] }
 export type VocabularyStatus = 'PUBLISHED' | 'DRAFT' | 'PENDING_REVIEW' | 'REJECTED' | 'ACTIVE' | 'ARCHIVED'
 export type VocabularySource = 'MANUAL' | 'AI_GENERATED' | 'IMPORTED'
-export type VocabularyQualityFlag = 'AI_GENERATED' | 'IPA_MISSING' | 'IPA_HETERONYM' | 'MEANING_MISSING' | 'EXAMPLE_MISSING' | 'TOPIC_UNCERTAIN'
+export type VocabularyQualityFlag = 'AI_GENERATED' | 'IPA_MISSING' | 'IPA_HETERONYM' | 'MEANING_MISSING' | 'EXAMPLE_MISSING' | 'TOPIC_UNCERTAIN' | 'LEVEL_MISMATCH'
 export type VocabularyUserBrief = { id: number; fullName?: string | null }
 
 export type Vocabulary = {
