@@ -25,6 +25,23 @@ export type ExerciseContentValidation = {
   warnings: ExerciseContentIssue[]
 }
 
+export type GrammarReferenceItem = {
+  id: string
+  code: string
+  item: string
+  sentenceType?: string | null
+  cefrj?: string | null
+  coreInventory?: string | null
+  egp?: string | null
+}
+
+export type GrammarPointReference = {
+  /** Content source code: CEFRJ_GRAMMAR, or PROJECT_AUTHORED when the profile has no matching item. */
+  sourceCode: string
+  items: GrammarReferenceItem[]
+  note?: string | null
+}
+
 export type GrammarPoint = {
   id: number
   code: string
@@ -33,6 +50,7 @@ export type GrammarPoint = {
   cefrLevel: CefrLevel
   summaryVi?: string | null
   sortOrder: number
+  reference?: GrammarPointReference | null
 }
 
 export type SkillExerciseOption = { key: string; text: string }
@@ -64,6 +82,7 @@ export type SkillExerciseSummary = {
   version: number
   previousVersionId?: number | null
   origin: ExerciseOrigin
+  sourceCode?: string | null
   createdById?: number | null
   publishedById?: number | null
   publishedAt?: string | null

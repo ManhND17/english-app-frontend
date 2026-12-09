@@ -1,0 +1,26 @@
+.cs-section { padding: 16px 20px; display: grid; gap: 10px; }
+.cs-title { margin: 0; font-size: 15px; font-weight: 600; }
+.cs-muted { margin: 0; color: var(--muted); font-size: 12.5px; }
+.cs-sub { margin-top: 2px; color: var(--muted); font-size: 12px; }
+
+.cs-source-list { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.cs-source-list li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; }
+.cs-source-list li p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 12px; }
+.cs-source-list a { display: inline-flex; gap: 3px; align-items: center; color: var(--brand-600); }
+.cs-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.cs-applies { color: var(--text); font-size: 12px; }
+
+.cs-origin-table td:first-child { white-space: nowrap; }
+.cs-grammar-table td { vertical-align: top; }
+.cs-item-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.cs-item-list code { padding: 1px 6px; border-radius: var(--radius-sm); background: var(--surface-subtle); font-size: 11.5px; }
+
+.cs-reference-line em { font-style: normal; color: var(--muted); }

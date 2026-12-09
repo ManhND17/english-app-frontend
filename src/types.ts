@@ -333,6 +333,7 @@ export type AdminAuditTarget =
   | 'SPEAKING_SCENARIO'
   | 'ANNOUNCEMENT'
   | 'LEADERBOARD'
+  | 'VOCABULARY_IMPORT'
 
 export type AdminAuditAction =
   | 'ADMIN_LOGIN'
@@ -359,6 +360,11 @@ export type AdminAuditAction =
   | 'VOCABULARY_CREATED'
   | 'VOCABULARY_UPDATED'
   | 'VOCABULARY_DELETED'
+  | 'VOCABULARY_APPROVED'
+  | 'VOCABULARY_REJECTED'
+  | 'VOCABULARY_BULK_REVIEWED'
+  | 'VOCABULARY_IMPORT_STARTED'
+  | 'VOCABULARY_IMPORT_RETRIED'
   | 'TOPIC_CREATED'
   | 'TOPIC_UPDATED'
   | 'TOPIC_DELETED'
@@ -604,7 +610,10 @@ export type Topic = { id: number; nameEn: string; nameVi: string; iconUrl?: stri
 export type TopicPayload = { nameEn: string; nameVi: string; iconUrl?: string; isActive?: boolean; contentScope?: ContentScope }
 export type ImageUploadResponse = { url: string }
 export type PageResponse<T> = { currentPage: number; pageSize: number; totalPages: number; totalElements: number; content: T[] }
-export type VocabularyStatus = 'PUBLISHED' | 'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'ARCHIVED'
+export type VocabularyStatus = 'PUBLISHED' | 'DRAFT' | 'PENDING_REVIEW' | 'REJECTED' | 'ACTIVE' | 'ARCHIVED'
+export type VocabularySource = 'MANUAL' | 'AI_GENERATED' | 'IMPORTED'
+export type VocabularyQualityFlag = 'AI_GENERATED' | 'IPA_MISSING' | 'IPA_HETERONYM' | 'MEANING_MISSING' | 'EXAMPLE_MISSING' | 'TOPIC_UNCERTAIN'
+export type VocabularyUserBrief = { id: number; fullName?: string | null }
 
 export type Vocabulary = {
   id: number
@@ -630,8 +639,18 @@ export type Vocabulary = {
   collocations?: unknown[]
   dialogue?: unknown[]
   status?: VocabularyStatus | string
-  createdBy?: { id: number; fullName?: string | null } | null
+  createdBy?: VocabularyUserBrief | null
   createdAt?: string
+  partOfSpeech?: string | null
+  source?: VocabularySource | null
+  qualityFlags?: VocabularyQualityFlag[] | null
+  /** Field name → content source code (see ContentSource). */
+  attribution?: Record<string, string> | null
+  importBatchId?: number | null
+  updatedBy?: VocabularyUserBrief | null
+  reviewedBy?: VocabularyUserBrief | null
+  reviewedAt?: string | null
+  reviewNote?: string | null
   /** Whether the mini-game can play the word; missingForGames lists what it lacks. */
   playable?: boolean
   missingForGames?: string[]
@@ -643,6 +662,7 @@ export type VocabularyPayload = {
   cefrLevel: CefrLevel
   ipaTranscription?: string
   definitionVi: string
+  partOfSpeech?: string
   nuanceNote?: string
   imageUrl?: string
   audioUsUrl?: string
@@ -651,6 +671,51 @@ export type VocabularyPayload = {
   exampleSentencesJson?: string
   collocationJson?: string
   dialogueJson?: string
+}
+
+export type VocabularyReviewAction = 'APPROVE' | 'REJECT'
+export type VocabularyBulkReviewResult = { action: VocabularyReviewAction; count: number; ids: number[] }
+
+export type VocabularyImportBatchStatus = 'RUNNING' | 'DONE'
+export type VocabularyImportItemStatus = 'PENDING' | 'CREATED' | 'SKIPPED' | 'FAILED' | 'INVALID'
+
+/** requiredSampleCount: words approved or rejected one by one before bulk approval of the batch unlocks. */
+export type VocabularyImportBatch = {
+  id: number
+  fileName: string
+  status: VocabularyImportBatchStatus
+  processing: boolean
+  totalCount: number
+  pendingCount: number
+  createdCount: number
+  skippedCount: number
+  failedCount: number
+  invalidCount: number
+  manualReviewedCount: number
+  requiredSampleCount: number
+  createdById?: number | null
+  createdByName?: string | null
+  createdAt: string
+  finishedAt?: string | null
+}
+
+export type VocabularyImportItem = {
+  id: number
+  lineNo: number
+  word: string
+  status: VocabularyImportItemStatus
+  error?: string | null
+  vocabularyId?: number | null
+  processedAt?: string | null
+}
+
+export type ContentSource = {
+  code: string
+  name: string
+  url?: string | null
+  license?: string | null
+  attributionText?: string | null
+  appliesTo?: string | null
 }
 
 export type NavItem = { label: string; icon: string; path: string; roles?: Role[] }

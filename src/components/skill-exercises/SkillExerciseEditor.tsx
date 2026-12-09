@@ -19,6 +19,7 @@ import ExerciseValidationPanel from './ExerciseValidationPanel'
 import SkillExerciseStatusBadge, { skillLabels } from './SkillExerciseStatusBadge'
 import ContentScopeField from '../common/ContentScopeField'
 import type { ContentScope } from '../../types'
+import GrammarReferenceSummary from '../content/GrammarReferenceSummary'
 
 interface Props {
   exercise?: SkillExerciseDetail | null
@@ -143,6 +144,7 @@ export default function SkillExerciseEditor({ exercise, topics, grammarPoints, o
     })
   }
 
+  const selectedGrammarPoint = grammarPoints.find(point => point.id === grammarPointId)
   const grammarOptions = useMemo(() => grammarPoints.filter(point => point.cefrLevel === cefrLevel), [grammarPoints, cefrLevel])
   const transcriptChanged = Boolean(exercise?.audioUrl && transcript.trim() !== (exercise.transcript ?? '').trim())
 
@@ -338,6 +340,9 @@ export default function SkillExerciseEditor({ exercise, topics, grammarPoints, o
                 noOptionsText={`Chưa có chủ điểm cho bậc ${cefrLevel}`}
                 onChange={value => changeGrammarPoint(value)}
               />
+              {selectedGrammarPoint && (
+                <small><GrammarReferenceSummary reference={selectedGrammarPoint.reference} /></small>
+              )}
             </div>
           ) : (
             <div className="se-field">
