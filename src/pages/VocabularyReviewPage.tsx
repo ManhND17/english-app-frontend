@@ -88,7 +88,7 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
   const reload = () => { setReloadKey(key => key + 1); loadBatches(); onQueueChange?.() }
   const batch = batches.find(item => item.id === batchId)
   const selectedWords = words.filter(word => selected.has(word.id))
-  const selectedFlagged = selectedWords.some(word => (word.qualityFlags?.length ?? 0) > 0)
+  const selectedFlaggedCount = selectedWords.filter(word => (word.qualityFlags?.length ?? 0) > 0).length
   const allSelected = words.length > 0 && words.every(word => selected.has(word.id))
 
   function toggle(id: number) {
@@ -222,9 +222,9 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
         {selected.size > 0 && (
           <div className="vr-bulk-bar" role="region" aria-label="Thao tác hàng loạt">
             <span>Đã chọn {selected.size} từ</span>
-            {selectedFlagged && <em>Bỏ chọn các từ có cảnh báo để duyệt hàng loạt.</em>}
+            {selectedFlaggedCount > 0 && <em>{selectedFlaggedCount} từ có cảnh báo; cảnh báo vẫn được giữ trên từ sau khi duyệt.</em>}
             <Button variant="danger" icon={<XCircle size={15} />} disabled={busy} onClick={() => setRejectTarget({ label: `${selected.size} từ`, ids: [...selected] })}>Từ chối</Button>
-            <Button variant="primary" icon={<CheckCircle2 size={15} />} disabled={busy || selectedFlagged} onClick={() => setBulkApproveOpen(true)}>Duyệt {selected.size} từ</Button>
+            <Button variant="primary" icon={<CheckCircle2 size={15} />} disabled={busy} onClick={() => setBulkApproveOpen(true)}>Duyệt {selected.size} từ</Button>
           </div>
         )}
 
@@ -307,7 +307,7 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
         tone="warning"
         itemName={`${selected.size} từ`}
         message={<>Xuất bản <strong>{selected.size} từ</strong> đã chọn cho học viên?</>}
-        note="Chỉ duyệt hàng loạt khi đã kiểm tra mẫu của đợt nhập. Từ đã xuất bản vẫn có thể ẩn lại sau."
+        note={selectedFlaggedCount > 0 ? `${selectedFlaggedCount} từ trong số này có cảnh báo (ví dụ nội dung do AI viết). Chỉ duyệt hàng loạt khi đã kiểm tra mẫu của đợt nhập. Từ đã xuất bản vẫn có thể ẩn lại sau.` : 'Chỉ duyệt hàng loạt khi đã kiểm tra mẫu của đợt nhập. Từ đã xuất bản vẫn có thể ẩn lại sau.'}
         isDeleting={busy}
         confirmLabel="Duyệt & xuất bản"
         loadingLabel="Đang duyệt..."
