@@ -9,6 +9,7 @@ import QualityFlagChips from '../components/vocabulary/QualityFlagChips'
 import VocabularyRejectModal from '../components/vocabulary/VocabularyRejectModal'
 import VocabularyReviewDetailModal from '../components/vocabulary/VocabularyReviewDetailModal'
 import AttributionSummary from '../components/vocabulary/AttributionSummary'
+import { SOURCE_CODE_SHORT } from '../components/vocabulary/vocabularyReviewLabels'
 import { vocabularyService } from '../services/vocabularyService'
 import { contentSourceService } from '../services/contentSourceService'
 import { vocabularyImportService } from '../services/vocabularyImportService'
@@ -40,6 +41,7 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
   const [wordSearch, setWordSearch] = useState('')
   const [batchId, setBatchId] = useState<number | undefined>(undefined)
   const [flagFilter, setFlagFilter] = useState<FlagFilter>('ALL')
+  const [sourceCode, setSourceCode] = useState('')
   const { page, size, setPage, setSize } = usePagination({ defaultSize: 20 })
   const [totalPages, setTotalPages] = useState(1)
   const [totalElements, setTotalElements] = useState(0)
@@ -70,6 +72,7 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
       status: 'PENDING_REVIEW',
       importBatchId: batchId,
       flagged: flagFilter === 'ALL' ? undefined : flagFilter === 'FLAGGED',
+      sourceCode: sourceCode || undefined,
       wordSearch: wordSearch || undefined,
       page,
       size,
@@ -83,7 +86,7 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
       if (!cancelled) toast.error(errorText(err, 'Không tải được danh sách chờ duyệt.'))
     }).finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [batchId, flagFilter, wordSearch, page, size, reloadKey])
+  }, [batchId, flagFilter, sourceCode, wordSearch, page, size, reloadKey])
 
   const reload = () => { setReloadKey(key => key + 1); loadBatches(); onQueueChange?.() }
   const batch = batches.find(item => item.id === batchId)
@@ -182,7 +185,7 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
     }
   }
 
-  const filtersActive = wordSearch !== '' || batchId !== undefined || flagFilter !== 'ALL'
+  const filtersActive = wordSearch !== '' || batchId !== undefined || flagFilter !== 'ALL' || sourceCode !== ''
 
   return (
     <div className="sm-page">
@@ -202,8 +205,12 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
               <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Tìm theo từ hoặc nghĩa..." aria-label="Tìm từ chờ duyệt" />
             </label>
             <select className="cm-select vocab-topic-select" value={batchId ?? ''} aria-label="Lọc theo đợt nhập" onChange={event => { setBatchId(event.target.value ? Number(event.target.value) : undefined); setPage(0) }}>
-              <option value="">Mọi nguồn</option>
+              <option value="">Mọi đợt nhập</option>
               {batches.map(item => <option key={item.id} value={item.id}>#{item.id} · {item.fileName}</option>)}
+            </select>
+            <select className="cm-select" value={sourceCode} aria-label="Lọc theo nguồn dữ liệu" onChange={event => { setSourceCode(event.target.value); setPage(0) }}>
+              <option value="">Mọi nguồn dữ liệu</option>
+              {Object.entries(SOURCE_CODE_SHORT).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
             </select>
             <select className="cm-select" value={flagFilter} aria-label="Lọc theo cảnh báo" onChange={event => { setFlagFilter(event.target.value as FlagFilter); setPage(0) }}>
               <option value="ALL">Mọi mức cảnh báo</option>

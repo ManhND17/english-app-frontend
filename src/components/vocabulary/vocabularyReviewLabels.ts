@@ -23,6 +23,7 @@ export const SOURCE_CODE_SHORT: Record<string, string> = {
   IPA_DICT: 'ipa-dict',
   AZURE_TTS: 'Azure TTS',
   PROJECT_AUTHORED: 'Nhóm đồ án',
+  AI_ASSISTED: 'AI hỗ trợ',
 }
 
 export const AI_FIELD_LABEL: Record<string, string> = {
