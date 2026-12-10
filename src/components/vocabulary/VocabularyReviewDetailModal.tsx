@@ -18,6 +18,7 @@ const ATTRIBUTION_FIELD_LABEL: Record<string, string> = {
   collocations: 'Cụm từ đi kèm',
   topicId: 'Chủ đề',
   audio: 'Phát âm',
+  imageUrl: 'Ảnh minh hoạ',
   cefrLevelVerified: 'Trình độ CEFR (đã đối chiếu)',
   ipaTranscriptionVerified: 'Phiên âm IPA (đã đối chiếu)',
 }
@@ -81,14 +82,21 @@ export default function VocabularyReviewDetailModal({ vocabulary, loading, busy,
         </div>
         <div className="tm-modal-body ai-vocab-body vf-canvas">
           {loading && <p className="ai-vr-missing">Đang tải đầy đủ thông tin…</p>}
-          <section className="vr-provenance" aria-label="Nguồn gốc dữ liệu">
+          <section className="vr-flagbar" aria-label="Cảnh báo">
+            <QualityFlagChips flags={vocabulary.qualityFlags} detailed />
+            {vocabulary.reviewNote && <p className="vr-review-note">Ghi chú duyệt: {vocabulary.reviewNote}</p>}
+          </section>
+          <VocabularyDetailView vocabulary={vocabulary} topics={topics} onPlay={onPlay} />
+          <details className="vr-provenance">
+            <summary>
+              Nguồn gốc dữ liệu · {vocabulary.source ? SOURCE_LABEL[vocabulary.source] : '—'} · sửa cuối bởi {lastEditor?.fullName || '—'}
+            </summary>
             <dl className="vr-provenance-grid">
               <div><dt>Nguồn tạo</dt><dd>{vocabulary.source ? SOURCE_LABEL[vocabulary.source] : '—'}</dd></div>
               <div><dt>Từ loại</dt><dd>{vocabulary.partOfSpeech || '—'}</dd></div>
               <div><dt>Người sửa cuối</dt><dd>{lastEditor?.fullName || '—'}</dd></div>
               <div><dt>Tạo lúc</dt><dd>{formatDateTime(vocabulary.createdAt)}</dd></div>
             </dl>
-            <QualityFlagChips flags={vocabulary.qualityFlags} detailed />
             {attribution.length > 0 && (
               <ul className="vr-attribution">
                 {attribution.map(([field, code]) => {
@@ -105,13 +113,11 @@ export default function VocabularyReviewDetailModal({ vocabulary, loading, busy,
                 })}
               </ul>
             )}
-            {vocabulary.reviewNote && <p className="vr-review-note">Ghi chú duyệt: {vocabulary.reviewNote}</p>}
-          </section>
-          <VocabularyDetailView vocabulary={vocabulary} topics={topics} onPlay={onPlay} />
+          </details>
         </div>
         <div className="modal-actions vr-actions">
           <p className="vr-shortcuts" aria-label="Phím tắt">
-            <kbd>A</kbd> duyệt · <kbd>R</kbd> từ chối · <kbd>←</kbd><kbd>→</kbd> chuyển từ · <kbd>1</kbd>/<kbd>2</kbd> nghe Mỹ/Anh
+            <kbd>A</kbd> duyệt · <kbd>R</kbd> từ chối · <kbd>←</kbd><kbd>→</kbd> chuyển · <kbd>1</kbd><kbd>2</kbd> nghe
           </p>
           {(onPrevious || onNext) && (
             <>

@@ -22,6 +22,7 @@ export const SOURCE_CODE_SHORT: Record<string, string> = {
   WIKTIONARY: 'Wiktionary',
   IPA_DICT: 'ipa-dict',
   AZURE_TTS: 'Azure TTS',
+  ARASAAC: 'ARASAAC',
   PROJECT_AUTHORED: 'Nhóm đồ án',
   AI_ASSISTED: 'AI hỗ trợ',
 }
@@ -32,6 +33,7 @@ export const AI_FIELD_LABEL: Record<string, string> = {
   exampleTranslations: 'dịch ví dụ',
   ipaTranscription: 'IPA',
   topicId: 'chủ đề',
+  imageUrl: 'ảnh',
   collocations: 'cụm từ',
 }
 

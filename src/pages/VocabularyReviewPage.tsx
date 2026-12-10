@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, ClipboardCheck, Eye, Play, RefreshCw, Search, XCircle } from 'lucide-react'
 import Button from '../components/common/Button'
 import Pagination from '../components/common/Pagination'
@@ -17,13 +17,22 @@ import { topicService } from '../services/topicService'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import { usePagination } from '../hooks/usePagination'
 import { toast } from '../lib/toast'
-import type { ContentSource, Topic, Vocabulary, VocabularyImportBatch } from '../types'
+import type { ContentSource, Topic, Vocabulary, VocabularyImportBatch, VocabularyReviewAction } from '../types'
 
 type FlagFilter = 'ALL' | 'FLAGGED' | 'CLEAN'
+/** Backend cap on ids per bulk-review request. */
+const BULK_REVIEW_LIMIT = 200
+const SELECT_ALL_PAGE_SIZE = 100
 /** Either one word from a row or the current selection. */
 type RejectTarget = { label: string; ids: number[] }
 
 const errorText = (err: unknown, fallback: string) => err instanceof Error ? err.message : fallback
+
+class BulkReviewError extends Error {
+  constructor(message: string, readonly processed: number) {
+    super(message)
+  }
+}
 
 interface Props {
   onQueueChange?: () => void
@@ -46,14 +55,15 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
   const [totalPages, setTotalPages] = useState(1)
   const [totalElements, setTotalElements] = useState(0)
 
-  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [selected, setSelected] = useState<Map<number, boolean>>(new Map())
+  const [selectingAll, setSelectingAll] = useState(false)
   const [busy, setBusy] = useState(false)
   const [viewing, setViewing] = useState<Vocabulary | null>(null)
   const [viewLoading, setViewLoading] = useState(false)
   const [rejectTarget, setRejectTarget] = useState<RejectTarget | null>(null)
   const [bulkApproveOpen, setBulkApproveOpen] = useState(false)
 
-  useDebouncedSearch(searchInput, value => { setPage(0); setWordSearch(value) })
+  useDebouncedSearch(searchInput, value => { setPage(0); setSelected(new Map()); setWordSearch(value) })
 
   useEffect(() => {
     topicService.list({ size: 100 }).then(res => setTopics(res.content)).catch(() => setTopics([]))
@@ -65,42 +75,82 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
   }, [])
   useEffect(loadBatches, [loadBatches])
 
+  const filterParams = useMemo(() => ({
+    status: 'PENDING_REVIEW' as const,
+    importBatchId: batchId,
+    flagged: flagFilter === 'ALL' ? undefined : flagFilter === 'FLAGGED',
+    sourceCode: sourceCode || undefined,
+    wordSearch: wordSearch || undefined,
+  }), [batchId, flagFilter, sourceCode, wordSearch])
+
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    vocabularyService.list({
-      status: 'PENDING_REVIEW',
-      importBatchId: batchId,
-      flagged: flagFilter === 'ALL' ? undefined : flagFilter === 'FLAGGED',
-      sourceCode: sourceCode || undefined,
-      wordSearch: wordSearch || undefined,
-      page,
-      size,
-    }).then(res => {
+    vocabularyService.list({ ...filterParams, page, size }).then(res => {
       if (cancelled) return
       setWords(res.content)
       setTotalPages(res.totalPages)
       setTotalElements(res.totalElements)
-      setSelected(new Set())
     }).catch(err => {
       if (!cancelled) toast.error(errorText(err, 'Không tải được danh sách chờ duyệt.'))
     }).finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [batchId, flagFilter, sourceCode, wordSearch, page, size, reloadKey])
+  }, [filterParams, page, size, reloadKey])
 
-  const reload = () => { setReloadKey(key => key + 1); loadBatches(); onQueueChange?.() }
+  const reload = () => { setSelected(new Map()); setReloadKey(key => key + 1); loadBatches(); onQueueChange?.() }
   const batch = batches.find(item => item.id === batchId)
-  const selectedWords = words.filter(word => selected.has(word.id))
-  const selectedFlaggedCount = selectedWords.filter(word => (word.qualityFlags?.length ?? 0) > 0).length
+  const selectedIds = [...selected.keys()]
+  const selectedFlaggedCount = [...selected.values()].filter(Boolean).length
   const allSelected = words.length > 0 && words.every(word => selected.has(word.id))
+  const everyMatchSelected = totalElements > 0 && selected.size >= totalElements
+  const hasFlags = (word: Vocabulary) => (word.qualityFlags?.length ?? 0) > 0
 
-  function toggle(id: number) {
+  function toggle(word: Vocabulary) {
     setSelected(current => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
+      const next = new Map(current)
+      if (next.has(word.id)) next.delete(word.id)
+      else next.set(word.id, hasFlags(word))
       return next
     })
+  }
+
+  function togglePage() {
+    setSelected(current => {
+      const next = new Map(current)
+      words.forEach(word => { if (allSelected) next.delete(word.id); else next.set(word.id, hasFlags(word)) })
+      return next
+    })
+  }
+
+  async function selectEveryMatch() {
+    setSelectingAll(true)
+    try {
+      const everything = new Map<number, boolean>()
+      for (let pageIndex = 0, pages = 1; pageIndex < pages; pageIndex++) {
+        const res = await vocabularyService.list({ ...filterParams, page: pageIndex, size: SELECT_ALL_PAGE_SIZE })
+        pages = res.totalPages
+        res.content.forEach(word => everything.set(word.id, hasFlags(word)))
+      }
+      setSelected(everything)
+    } catch (err) {
+      toast.error(errorText(err, 'Không chọn được toàn bộ danh sách.'))
+    } finally {
+      setSelectingAll(false)
+    }
+  }
+
+  async function reviewInChunks(ids: number[], action: VocabularyReviewAction, reason?: string) {
+    let done = 0
+    try {
+      for (let start = 0; start < ids.length; start += BULK_REVIEW_LIMIT) {
+        const result = await vocabularyService.bulkReview(ids.slice(start, start + BULK_REVIEW_LIMIT), action, reason)
+        done += result.count
+      }
+    } catch (err) {
+      const progress = done > 0 ? ` Đã xử lý ${done}/${ids.length} từ trước khi dừng.` : ''
+      throw new BulkReviewError(`${errorText(err, 'Thao tác hàng loạt thất bại.')}${progress}`, done)
+    }
+    return done
   }
 
   async function openDetail(word: Vocabulary) {
@@ -132,6 +182,7 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
     const remaining = words.filter(word => word.id !== decided.id)
     const next = remaining[index] ?? remaining[index - 1]
     setWords(remaining)
+    setSelected(current => { const next = new Map(current); next.delete(decided.id); return next })
     setTotalElements(count => Math.max(0, count - 1))
     loadBatches()
     onQueueChange?.()
@@ -156,13 +207,14 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
   async function bulkApprove() {
     setBusy(true)
     try {
-      const result = await vocabularyService.bulkReview(selectedWords.map(word => word.id), 'APPROVE')
-      toast.success(`Đã duyệt và xuất bản ${result.count} từ.`)
-      setBulkApproveOpen(false)
+      const count = await reviewInChunks(selectedIds, 'APPROVE')
+      toast.success(`Đã duyệt và xuất bản ${count} từ.`)
       reload()
     } catch (err) {
       toast.error(errorText(err, 'Không duyệt được các từ đã chọn.'))
+      if (err instanceof BulkReviewError && err.processed > 0) reload()
     } finally {
+      setBulkApproveOpen(false)
       setBusy(false)
     }
   }
@@ -172,7 +224,7 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
     setBusy(true)
     try {
       if (rejectTarget.ids.length === 1) await vocabularyService.reject(rejectTarget.ids[0], reason)
-      else await vocabularyService.bulkReview(rejectTarget.ids, 'REJECT', reason)
+      else await reviewInChunks(rejectTarget.ids, 'REJECT', reason)
       toast.success(`Đã từ chối ${rejectTarget.label}.`)
       const single = rejectTarget.ids.length === 1 && viewing?.id === rejectTarget.ids[0] ? viewing : null
       setRejectTarget(null)
@@ -180,6 +232,7 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
       else { setViewing(null); reload() }
     } catch (err) {
       toast.error(errorText(err, 'Không từ chối được.'))
+      if (err instanceof BulkReviewError && err.processed > 0) reload()
     } finally {
       setBusy(false)
     }
@@ -204,15 +257,15 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
               <Search size={15} />
               <input value={searchInput} onChange={event => setSearchInput(event.target.value)} placeholder="Tìm theo từ hoặc nghĩa..." aria-label="Tìm từ chờ duyệt" />
             </label>
-            <select className="cm-select vocab-topic-select" value={batchId ?? ''} aria-label="Lọc theo đợt nhập" onChange={event => { setBatchId(event.target.value ? Number(event.target.value) : undefined); setPage(0) }}>
+            <select className="cm-select vocab-topic-select" value={batchId ?? ''} aria-label="Lọc theo đợt nhập" onChange={event => { setBatchId(event.target.value ? Number(event.target.value) : undefined); setPage(0); setSelected(new Map()) }}>
               <option value="">Mọi đợt nhập</option>
               {batches.map(item => <option key={item.id} value={item.id}>#{item.id} · {item.fileName}</option>)}
             </select>
-            <select className="cm-select" value={sourceCode} aria-label="Lọc theo nguồn dữ liệu" onChange={event => { setSourceCode(event.target.value); setPage(0) }}>
+            <select className="cm-select" value={sourceCode} aria-label="Lọc theo nguồn dữ liệu" onChange={event => { setSourceCode(event.target.value); setPage(0); setSelected(new Map()) }}>
               <option value="">Mọi nguồn dữ liệu</option>
               {Object.entries(SOURCE_CODE_SHORT).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
             </select>
-            <select className="cm-select" value={flagFilter} aria-label="Lọc theo cảnh báo" onChange={event => { setFlagFilter(event.target.value as FlagFilter); setPage(0) }}>
+            <select className="cm-select" value={flagFilter} aria-label="Lọc theo cảnh báo" onChange={event => { setFlagFilter(event.target.value as FlagFilter); setPage(0); setSelected(new Map()) }}>
               <option value="ALL">Mọi mức cảnh báo</option>
               <option value="FLAGGED">Có cảnh báo</option>
               <option value="CLEAN">Không cảnh báo</option>
@@ -226,11 +279,15 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
           </div>
         </div>
 
-        {selected.size > 0 && (
+        {(selected.size > 0 || selectingAll) && (
           <div className="vr-bulk-bar" role="region" aria-label="Thao tác hàng loạt">
-            <span>Đã chọn {selected.size} từ</span>
+            <span>{selectingAll ? 'Đang chọn tất cả từ khớp bộ lọc…' : everyMatchSelected ? `Đã chọn tất cả ${totalElements} từ` : `Đã chọn ${selected.size} từ trong ${totalElements}`}</span>
+            {!everyMatchSelected && !selectingAll && allSelected && totalElements > words.length && (
+              <Button variant="outline" disabled={busy} onClick={() => void selectEveryMatch()}>Chọn tất cả {totalElements} từ khớp bộ lọc</Button>
+            )}
+            <Button variant="ghost" disabled={busy} onClick={() => setSelected(new Map())}>Bỏ chọn</Button>
             {selectedFlaggedCount > 0 && <em>{selectedFlaggedCount} từ có cảnh báo; cảnh báo vẫn được giữ trên từ sau khi duyệt.</em>}
-            <Button variant="danger" icon={<XCircle size={15} />} disabled={busy} onClick={() => setRejectTarget({ label: `${selected.size} từ`, ids: [...selected] })}>Từ chối</Button>
+            <Button variant="danger" icon={<XCircle size={15} />} disabled={busy} onClick={() => setRejectTarget({ label: `${selected.size} từ`, ids: selectedIds })}>Từ chối</Button>
             <Button variant="primary" icon={<CheckCircle2 size={15} />} disabled={busy} onClick={() => setBulkApproveOpen(true)}>Duyệt {selected.size} từ</Button>
           </div>
         )}
@@ -240,8 +297,8 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
             <thead>
               <tr>
                 <th className="vr-col-check">
-                  <input type="checkbox" aria-label="Chọn tất cả trên trang" checked={allSelected} disabled={loading || words.length === 0}
-                    onChange={() => setSelected(allSelected ? new Set() : new Set(words.map(word => word.id)))} />
+                  <input type="checkbox" aria-label="Chọn tất cả trên trang" checked={allSelected} disabled={loading || selectingAll || words.length === 0}
+                    onChange={togglePage} />
                 </th>
                 <th>Từ vựng</th>
                 <th>Trình độ</th>
@@ -266,7 +323,7 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
               ) : words.map(word => (
                 <tr key={word.id} className="sm-row">
                   <td className="vr-col-check">
-                    <input type="checkbox" aria-label={`Chọn ${word.word}`} checked={selected.has(word.id)} onChange={() => toggle(word.id)} />
+                    <input type="checkbox" aria-label={`Chọn ${word.word}`} checked={selected.has(word.id)} onChange={() => toggle(word)} />
                   </td>
                   <td>
                     <div className="vocab-word-cell">
@@ -314,7 +371,7 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
         tone="warning"
         itemName={`${selected.size} từ`}
         message={<>Xuất bản <strong>{selected.size} từ</strong> đã chọn cho học viên?</>}
-        note={selectedFlaggedCount > 0 ? `${selectedFlaggedCount} từ trong số này có cảnh báo (ví dụ nội dung do AI viết). Chỉ duyệt hàng loạt khi đã kiểm tra mẫu của đợt nhập. Từ đã xuất bản vẫn có thể ẩn lại sau.` : 'Chỉ duyệt hàng loạt khi đã kiểm tra mẫu của đợt nhập. Từ đã xuất bản vẫn có thể ẩn lại sau.'}
+        note={selectedFlaggedCount > 0 ? `${selectedFlaggedCount} từ trong số này có cảnh báo (ví dụ nội dung do AI viết). Từ đã xuất bản vẫn có thể ẩn lại sau.` : 'Từ đã xuất bản vẫn có thể ẩn lại sau.'}
         isDeleting={busy}
         confirmLabel="Duyệt & xuất bản"
         loadingLabel="Đang duyệt..."
