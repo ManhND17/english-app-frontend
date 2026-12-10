@@ -276,7 +276,7 @@ export function getTargetRoute(log: AdminAuditLog): string | null {
   if (log.targetType === 'SUBSCRIPTION' || log.targetType === 'SUBSCRIPTION_PLAN') return '/subscriptions'
   if (log.targetType === 'ENROLLMENT_REQUEST') return '/enrollment-requests'
   if (log.targetType === 'VOCABULARY') return '/vocabularies'
-  if (log.targetType === 'VOCABULARY_IMPORT') return '/vocabulary-imports'
+  if (log.targetType === 'VOCABULARY_IMPORT') return '/vocabularies?tab=imports'
   if (log.targetType === 'TOPIC') return '/topics'
   if (log.targetType === 'QUESTION') return '/questions'
   if (log.targetType === 'SKILL_EXERCISE') return '/skill-exercises'
