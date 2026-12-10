@@ -1359,12 +1359,19 @@
 .vr-origin { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .vr-origin small { color: var(--muted); font-size: 12px; }
 
+.vr-flagbar { display: flex; flex-direction: column; gap: 8px; }
+
+.vr-provenance summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.vr-provenance[open] summary { margin-bottom: 10px; }
+
 .vr-provenance {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 16px;
-  padding: 12px 14px;
+  padding: 10px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -1377,6 +1384,7 @@
   margin: 0;
 }
 
+.vr-provenance-grid + .vr-attribution { margin-top: 10px; }
 .vr-provenance-grid dt { color: var(--muted); font-size: 11.5px; }
 .vr-provenance-grid dd { margin: 2px 0 0; font-size: 13px; font-weight: 600; }
 
@@ -1454,7 +1462,7 @@ button.vi-chip { cursor: pointer; border-color: var(--border); }
 
 .vr-position { color: var(--muted); font-size: 13px; font-weight: 600; }
 .vr-actions { align-items: center; }
-.vr-shortcuts { margin: 0 auto 0 0; color: var(--muted); font-size: 12px; }
+.vr-shortcuts { margin: 0 auto 0 0; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .vr-shortcuts kbd {
   padding: 1px 6px;
   border: 1px solid var(--border);
