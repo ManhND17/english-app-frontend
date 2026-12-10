@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2, ClipboardCheck, Eye, RefreshCw, Search, ShieldCheck, XCircle } from 'lucide-react'
+import { CheckCircle2, ClipboardCheck, Eye, Play, RefreshCw, Search, XCircle } from 'lucide-react'
 import Button from '../components/common/Button'
 import Pagination from '../components/common/Pagination'
 import ScrollArea from '../components/common/ScrollArea'
@@ -8,7 +8,7 @@ import EmptyIllustration from '../components/common/EmptyIllustration'
 import QualityFlagChips from '../components/vocabulary/QualityFlagChips'
 import VocabularyRejectModal from '../components/vocabulary/VocabularyRejectModal'
 import VocabularyReviewDetailModal from '../components/vocabulary/VocabularyReviewDetailModal'
-import { SOURCE_LABEL } from '../components/vocabulary/vocabularyReviewLabels'
+import AttributionSummary from '../components/vocabulary/AttributionSummary'
 import { vocabularyService } from '../services/vocabularyService'
 import { contentSourceService } from '../services/contentSourceService'
 import { vocabularyImportService } from '../services/vocabularyImportService'
@@ -24,7 +24,11 @@ type RejectTarget = { label: string; ids: number[] }
 
 const errorText = (err: unknown, fallback: string) => err instanceof Error ? err.message : fallback
 
-export default function VocabularyReviewPage() {
+interface Props {
+  onQueueChange?: () => void
+}
+
+export default function VocabularyReviewPage({ onQueueChange }: Props) {
   const [words, setWords] = useState<Vocabulary[]>([])
   const [loading, setLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(0)
@@ -81,7 +85,7 @@ export default function VocabularyReviewPage() {
     return () => { cancelled = true }
   }, [batchId, flagFilter, wordSearch, page, size, reloadKey])
 
-  const reload = () => { setReloadKey(key => key + 1); loadBatches() }
+  const reload = () => { setReloadKey(key => key + 1); loadBatches(); onQueueChange?.() }
   const batch = batches.find(item => item.id === batchId)
   const selectedWords = words.filter(word => selected.has(word.id))
   const selectedFlagged = selectedWords.some(word => (word.qualityFlags?.length ?? 0) > 0)
@@ -112,13 +116,33 @@ export default function VocabularyReviewPage() {
     new Audio(url).play().catch(() => toast.error('Không phát được âm thanh từ nguồn này.'))
   }
 
+  const viewingIndex = viewing ? words.findIndex(word => word.id === viewing.id) : -1
+
+  function step(offset: number) {
+    const target = words[viewingIndex + offset]
+    if (target) void openDetail(target)
+  }
+
+  // Keeps the reviewer in the modal: the decided word leaves the list and the next one opens without a reload.
+  function advanceFrom(decided: Vocabulary) {
+    const index = words.findIndex(word => word.id === decided.id)
+    const remaining = words.filter(word => word.id !== decided.id)
+    const next = remaining[index] ?? remaining[index - 1]
+    setWords(remaining)
+    setTotalElements(count => Math.max(0, count - 1))
+    loadBatches()
+    onQueueChange?.()
+    if (next) void openDetail(next)
+    else { setViewing(null); setReloadKey(key => key + 1) }
+  }
+
   async function approve(word: Vocabulary) {
     setBusy(true)
     try {
       await vocabularyService.approve(word.id)
       toast.success(`Đã duyệt và xuất bản "${word.word}".`)
-      setViewing(null)
-      reload()
+      if (viewing?.id === word.id) advanceFrom(word)
+      else reload()
     } catch (err) {
       toast.error(errorText(err, 'Không duyệt được từ vựng.'))
     } finally {
@@ -147,9 +171,10 @@ export default function VocabularyReviewPage() {
       if (rejectTarget.ids.length === 1) await vocabularyService.reject(rejectTarget.ids[0], reason)
       else await vocabularyService.bulkReview(rejectTarget.ids, 'REJECT', reason)
       toast.success(`Đã từ chối ${rejectTarget.label}.`)
+      const single = rejectTarget.ids.length === 1 && viewing?.id === rejectTarget.ids[0] ? viewing : null
       setRejectTarget(null)
-      setViewing(null)
-      reload()
+      if (single) advanceFrom(single)
+      else { setViewing(null); reload() }
     } catch (err) {
       toast.error(errorText(err, 'Không từ chối được.'))
     } finally {
@@ -161,14 +186,6 @@ export default function VocabularyReviewPage() {
 
   return (
     <div className="sm-page">
-      <section className="vr-guide" aria-label="Quy trình duyệt">
-        <ShieldCheck size={18} aria-hidden="true" />
-        <p>
-          Từ chỉ đến tay học viên sau khi được duyệt. Người sửa cuối không tự duyệt từ của mình.
-          Duyệt hàng loạt chỉ áp dụng cho từ không có cảnh báo, sau khi đợt nhập đã được duyệt tay đủ số mẫu.
-        </p>
-      </section>
-
       {batch && (
         <section className={`vr-sample${batch.manualReviewedCount >= batch.requiredSampleCount ? ' vr-sample--done' : ''}`} aria-live="polite">
           <strong>{batch.fileName}</strong>
@@ -195,6 +212,7 @@ export default function VocabularyReviewPage() {
             </select>
           </div>
           <div className="sm-list-actions">
+            <Button variant="primary" icon={<Play size={15} />} disabled={loading || words.length === 0} onClick={() => void openDetail(words[0])}>Bắt đầu duyệt</Button>
             <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới danh sách chờ duyệt" disabled={loading} onClick={reload}>
               <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
             </Button>
@@ -222,7 +240,7 @@ export default function VocabularyReviewPage() {
                 <th>Trình độ</th>
                 <th>Nghĩa tiếng Việt</th>
                 <th>Cảnh báo</th>
-                <th>Nguồn & người sửa</th>
+                <th>Nguồn dữ liệu</th>
                 <th className="sm-col-actions">Thao tác</th>
               </tr>
             </thead>
@@ -253,10 +271,7 @@ export default function VocabularyReviewPage() {
                   <td><span className="vocab-def-truncate" title={word.definitionVi}>{word.definitionVi}</span></td>
                   <td><QualityFlagChips flags={word.qualityFlags} /></td>
                   <td>
-                    <div className="vr-origin">
-                      <span>{word.source ? SOURCE_LABEL[word.source] : '—'}</span>
-                      <small>{(word.updatedBy ?? word.createdBy)?.fullName || '—'}</small>
-                    </div>
+                    <AttributionSummary vocabulary={word} />
                   </td>
                   <td>
                     <div className="sm-actions-wrap">
@@ -278,7 +293,11 @@ export default function VocabularyReviewPage() {
 
       <VocabularyReviewDetailModal vocabulary={viewing} loading={viewLoading} busy={busy} topics={topics} sources={sources}
         onPlay={playAudio} onApprove={word => void approve(word)} onClose={() => setViewing(null)}
-        onReject={word => setRejectTarget({ label: `"${word.word}"`, ids: [word.id] })} />
+        onReject={word => setRejectTarget({ label: `"${word.word}"`, ids: [word.id] })}
+        position={viewingIndex >= 0 ? { index: viewingIndex, total: words.length } : undefined}
+        onPrevious={viewingIndex > 0 ? () => step(-1) : undefined}
+        onNext={viewingIndex >= 0 && viewingIndex < words.length - 1 ? () => step(1) : undefined}
+        shortcutsEnabled={!rejectTarget && !bulkApproveOpen} />
 
       <VocabularyRejectModal target={rejectTarget?.label ?? null} busy={busy} onConfirm={reason => void reject(reason)} onCancel={() => setRejectTarget(null)} />
 

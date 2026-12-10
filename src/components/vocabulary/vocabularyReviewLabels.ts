@@ -16,6 +16,24 @@ export const SOURCE_LABEL: Record<VocabularySource, string> = {
   IMPORTED: 'Nhập từ nguồn mở',
 }
 
+export const SOURCE_CODE_SHORT: Record<string, string> = {
+  CEFR_J: 'CEFR-J',
+  OCTANOVE: 'Octanove',
+  WIKTIONARY: 'Wiktionary',
+  IPA_DICT: 'ipa-dict',
+  AZURE_TTS: 'Azure TTS',
+  PROJECT_AUTHORED: 'Nhóm đồ án',
+}
+
+export const AI_FIELD_LABEL: Record<string, string> = {
+  definitionVi: 'nghĩa',
+  exampleSentences: 'câu ví dụ',
+  exampleTranslations: 'dịch ví dụ',
+  ipaTranscription: 'IPA',
+  topicId: 'chủ đề',
+  collocations: 'cụm từ',
+}
+
 export const IMPORT_ITEM_STATUS_LABEL: Record<VocabularyImportItemStatus, string> = {
   PENDING: 'Đang chờ xử lý',
   CREATED: 'Đã tạo',
