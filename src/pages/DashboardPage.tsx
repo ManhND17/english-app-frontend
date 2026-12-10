@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, Bot, CalendarDays, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, FileUp, GraduationCap, History, LayoutDashboard, Library, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, ShieldCheck, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, Bot, CalendarDays, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, History, LayoutDashboard, Library, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
@@ -28,9 +28,7 @@ import TeachingSchedulePage from './TeachingSchedulePage'
 import TopicManagementPage from './TopicManagementPage'
 import TutorPage from './TutorPage'
 import UserManagementPage from './UserManagementPage'
-import VocabularyManagementPage from './VocabularyManagementPage'
-import VocabularyReviewPage from './VocabularyReviewPage'
-import VocabularyImportPage from './VocabularyImportPage'
+import VocabularyHubPage from './VocabularyHubPage'
 import ContentSourcesPage from './ContentSourcesPage'
 
 type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
@@ -96,9 +94,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       title: 'HỌC LIỆU & AI',
       items: [
         { key: 'topics', label: 'Chủ đề từ vựng', icon: <Tags size={15} />, apiPath: '/api/v1/topic' },
-        { key: 'vocabularies', label: 'Kho từ vựng', icon: <BookMarked size={15} />, apiPath: '/api/v1/admin/vocabularies' },
-        { key: 'vocabulary-review', label: 'Duyệt từ vựng', icon: <ShieldCheck size={15} />, apiPath: '/api/v1/admin/vocabularies/bulk-review' },
-        { key: 'vocabulary-imports', label: 'Nhập từ vựng', icon: <FileUp size={15} />, apiPath: '/api/v1/admin/vocabulary-imports' },
+        { key: 'vocabularies', label: 'Từ vựng', icon: <BookMarked size={15} />, apiPath: '/api/v1/admin/vocabularies' },
         { key: 'questions', label: 'Ngân hàng câu hỏi', icon: <CircleHelp size={15} />, apiPath: '/api/v1/admin/questions' },
         { key: 'skill-exercises', label: 'Bài luyện kỹ năng', icon: <BookOpen size={15} />, apiPath: '/api/v1/admin/skill-exercises' },
         { key: 'ipa', label: 'Bảng âm phát âm IPA', icon: <Volume2 size={15} />, apiPath: '/api/v1/admin/ipa' },
@@ -147,7 +143,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       title: 'HỌC LIỆU & AI',
       items: [
         { key: 'topics', label: 'Chủ đề từ vựng', icon: <Tags size={15} />, apiPath: '/api/v1/topic' },
-        { key: 'vocabularies', label: 'Kho từ vựng', icon: <BookMarked size={15} />, apiPath: '/api/v1/vocabulary' },
+        { key: 'vocabularies', label: 'Từ vựng', icon: <BookMarked size={15} />, apiPath: '/api/v1/vocabulary' },
         { key: 'skill-exercises', label: 'Bài luyện kỹ năng', icon: <BookOpen size={15} />, apiPath: '/api/v1/admin/skill-exercises' },
         { key: 'ipa', label: 'Bảng âm phát âm IPA', icon: <Volume2 size={15} />, apiPath: '/api/v1/ipa/phonemes' },
         { key: 'speaking', label: 'Kịch bản luyện nói AI', icon: <MessageSquare size={15} />, apiPath: '/api/v1/speaking-scenarios' },
@@ -200,6 +196,10 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
       } else {
         navigate(`/${role === 'TEACHER' ? 'my_courses' : 'courses'}`, { replace: true })
       }
+      return
+    }
+    if (requestedPage === 'vocabulary-review' || requestedPage === 'vocabulary-imports') {
+      navigate(`/vocabularies?tab=${requestedPage === 'vocabulary-review' ? 'review' : 'imports'}`, { replace: true })
       return
     }
     const legacyTab: Record<string, string> = { students: 'students', resources: 'syllabus', assignments: 'assignments', 'learning-log': 'activity' }
@@ -370,11 +370,7 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
           ) : active === 'topics' ? (
             <TopicManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'vocabularies' ? (
-            <VocabularyManagementPage canManage={role === 'ADMIN' || role === 'TEACHER'} isAdmin={role === 'ADMIN'} />
-          ) : active === 'vocabulary-review' && role === 'ADMIN' ? (
-            <VocabularyReviewPage />
-          ) : active === 'vocabulary-imports' && role === 'ADMIN' ? (
-            <VocabularyImportPage />
+            <VocabularyHubPage role={role === 'ADMIN' ? 'ADMIN' : 'TEACHER'} />
           ) : active === 'users' ? (
             <UserManagementPage canManage={role === 'ADMIN'} />
           ) : active === 'notifications' ? (

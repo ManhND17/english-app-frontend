@@ -8,6 +8,7 @@ export interface VocabularyFilterParams {
   cefrLevel?: CefrLevel
   importBatchId?: number
   flagged?: boolean
+  sourceCode?: string
   wordSearch?: string
   page?: number
   size?: number
@@ -25,6 +26,7 @@ export const vocabularyService = {
     if (params.cefrLevel) query.set('cefrLevel', params.cefrLevel)
     if (params.importBatchId) query.set('importBatchId', String(params.importBatchId))
     if (params.flagged !== undefined) query.set('flagged', String(params.flagged))
+    if (params.sourceCode) query.set('sourceCode', params.sourceCode)
     if (params.wordSearch) query.set('wordSearch', params.wordSearch)
 
     return api<PageResponse<Vocabulary>>(`/vocabulary?${query}`)
