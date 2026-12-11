@@ -123,3 +123,4 @@ export default function ScoreDistributionCard({ courses, courseId: pageCourseId 
     </section>
   )
 }
+
