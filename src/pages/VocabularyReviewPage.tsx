@@ -17,6 +17,7 @@ import { topicService } from '../services/topicService'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import { usePagination } from '../hooks/usePagination'
 import { toast } from '../lib/toast'
+import { formatPartsOfSpeech } from '../components/vocabulary/partOfSpeechLabels'
 import type { ContentSource, Topic, Vocabulary, VocabularyImportBatch, VocabularyReviewAction } from '../types'
 
 type FlagFilter = 'ALL' | 'FLAGGED' | 'CLEAN'
@@ -328,7 +329,7 @@ export default function VocabularyReviewPage({ onQueueChange }: Props) {
                   <td>
                     <div className="vocab-word-cell">
                       <button type="button" className="vocab-word-text vocab-word-link" onClick={() => void openDetail(word)}>{word.word}</button>
-                      <span className="vocab-word-ipa">{word.ipaTranscription || '—'}{word.partOfSpeech ? ` · ${word.partOfSpeech}` : ''}</span>
+                      <span className="vocab-word-ipa">{word.ipaTranscription || '—'}{word.partsOfSpeech?.length ? ` · ${formatPartsOfSpeech(word.partsOfSpeech)}` : ''}</span>
                     </div>
                   </td>
                   <td>{word.cefrLevel ? <span className="cm-level">{word.cefrLevel}</span> : <span className="cm-level cm-level--none">—</span>}</td>

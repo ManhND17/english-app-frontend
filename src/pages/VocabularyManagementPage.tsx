@@ -1,4 +1,6 @@
 import { ChangeEvent, FormEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import PartOfSpeechPicker from '../components/vocabulary/PartOfSpeechPicker'
+import { PART_OF_SPEECH_LABEL, PART_OF_SPEECH_OPTIONS, formatPartsOfSpeech } from '../components/vocabulary/partOfSpeechLabels'
 import { AlertCircle, BookMarked, CheckCircle2, Eye, FileEdit, Image as ImageIcon, ImageUp, Languages, Link2, MessagesSquare, NotebookPen, Pencil, Plus, Quote, RefreshCw, Search, Sparkles, Trash2, Volume2, Wand2, X } from 'lucide-react'
 import SelectMenu from '../components/common/SelectMenu'
 import Button from '../components/common/Button'
@@ -10,7 +12,7 @@ import MessageComponent from '../components/MessageComponent'
 import { vocabularyService } from '../services/vocabularyService'
 import { uploadService } from '../services/uploadService'
 import { topicService } from '../services/topicService'
-import type { CefrLevel, Topic, Vocabulary, VocabularyPayload, VocabularyStatus } from '../types'
+import type { CefrLevel, PartOfSpeech, Topic, Vocabulary, VocabularyPayload, VocabularyStatus } from '../types'
 import { optimizedImageUrl } from '../utils/image'
 import ScrollArea from '../components/common/ScrollArea'
 import VocabularyDetailView, { missingForGamesText } from '../components/vocabulary/VocabularyDetailView'
@@ -197,6 +199,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
   const [wordSearch, setWordSearch] = useState('')
   const [selectedTopicId, setSelectedTopicId] = useState<number | undefined>(undefined)
   const [selectedCefr, setSelectedCefr] = useState<CefrLevel | 'ALL'>('ALL')
+  const [selectedPos, setSelectedPos] = useState<PartOfSpeech | 'ALL' | 'NONE'>('ALL')
   const [selectedStatus, setSelectedStatus] = useState<VocabularyStatus | 'ALL'>('ALL')
 
   // Phân trang
@@ -230,6 +233,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
     cefrLevel: 'B1',
     ipaTranscription: '',
     definitionVi: '',
+    partsOfSpeech: [],
     nuanceNote: '',
     imageUrl: '',
     audioUsUrl: '',
@@ -271,6 +275,8 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
         size,
         topicId: selectedTopicId,
         cefrLevel: selectedCefr === 'ALL' ? undefined : selectedCefr,
+        partOfSpeech: selectedPos === 'ALL' || selectedPos === 'NONE' ? undefined : selectedPos,
+        posMissing: selectedPos === 'NONE' ? true : undefined,
         status: selectedStatus === 'ALL' ? undefined : selectedStatus,
         wordSearch: wordSearch.trim() || undefined,
       })
@@ -299,7 +305,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
     } finally {
       setLoading(false)
     }
-  }, [page, size, selectedTopicId, selectedCefr, selectedStatus, wordSearch])
+  }, [page, size, selectedTopicId, selectedCefr, selectedPos, selectedStatus, wordSearch])
 
   useEffect(() => {
     loadVocabularies()
@@ -373,6 +379,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
       cefrLevel: 'B1',
       ipaTranscription: '',
       definitionVi: '',
+      partsOfSpeech: [],
       nuanceNote: '',
       imageUrl: '',
       audioUsUrl: '',
@@ -403,6 +410,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
       cefrLevel: (v.cefrLevel as CefrLevel) || 'B1',
       ipaTranscription: v.ipaTranscription || '',
       definitionVi: v.definitionVi,
+      partsOfSpeech: v.partsOfSpeech ?? [],
       nuanceNote: v.nuanceNote || '',
       imageUrl: v.imageUrl || '',
       audioUsUrl: v.audioUsUrl || '',
@@ -447,6 +455,10 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
 
   async function handleSaveForm(e: FormEvent) {
     e.preventDefault()
+    if (form.partsOfSpeech.length === 0) {
+      setError('Vui lòng chọn ít nhất một loại từ')
+      return
+    }
     setSaving(true)
     setError('')
     setNotice('')
@@ -509,7 +521,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
   const unplayableCount = vocabularies.filter(v => v.playable === false).length
   // Publishing only happens through review; the published option exists so an admin can fix a live word in place.
   const statusChoices = STATUS_CHOICES.filter(choice => choice.value !== 'PUBLISHED' || (isAdmin && editingVocab?.status === 'PUBLISHED'))
-  const filtersActive = wordSearch.trim() !== '' || selectedTopicId !== undefined || selectedCefr !== 'ALL' || selectedStatus !== 'ALL'
+  const filtersActive = wordSearch.trim() !== '' || selectedTopicId !== undefined || selectedCefr !== 'ALL' || selectedPos !== 'ALL' || selectedStatus !== 'ALL'
 
   return (
     <div className="sm-page">
@@ -537,6 +549,11 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
             <select className="cm-select" value={selectedCefr} aria-label="Lọc theo trình độ" onChange={event => { setSelectedCefr(event.target.value as CefrLevel | 'ALL'); setPage(0) }}>
               <option value="ALL">Tất cả trình độ</option>
               {(['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as CefrLevel[]).map(level => <option key={level} value={level}>CEFR {level}</option>)}
+            </select>
+            <select className="cm-select" value={selectedPos} aria-label="Lọc theo loại từ" onChange={event => { setSelectedPos(event.target.value as PartOfSpeech | 'ALL' | 'NONE'); setPage(0) }}>
+              <option value="ALL">Tất cả loại từ</option>
+              <option value="NONE">Chưa có loại từ</option>
+              {PART_OF_SPEECH_OPTIONS.map(code => <option key={code} value={code}>{PART_OF_SPEECH_LABEL[code].label}</option>)}
             </select>
             <select className="cm-select" value={selectedStatus} aria-label="Lọc theo trạng thái" onChange={event => { setSelectedStatus(event.target.value as VocabularyStatus | 'ALL'); setPage(0) }}>
               <option value="ALL">Tất cả trạng thái</option>
@@ -566,6 +583,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
                 <th>Từ vựng & phát âm</th>
                 <th>Trình độ</th>
                 <th>Ảnh</th>
+                <th>Loại từ</th>
                 <th>Nghĩa tiếng Việt</th>
                 <th>Chủ đề</th>
                 <th className="sm-col-status">Trạng thái</th>
@@ -608,6 +626,7 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
                     <td>
                       <VocabThumbnail imageUrl={v.imageUrl} word={v.word} onClick={() => v.imageUrl && setLightboxImageUrl(v.imageUrl)} />
                     </td>
+                    <td>{formatPartsOfSpeech(v.partsOfSpeech)}</td>
                     <td><span className="vocab-def-truncate" title={v.definitionVi}>{v.definitionVi}</span></td>
                     <td><span className="vocab-topic-name" title={topicName}>{topicName}</span></td>
                     <td>
@@ -841,6 +860,10 @@ function VocabularyManagementPage({ canManage = true, isAdmin = true }: Vocabula
                               onClick={() => setForm(prev => ({ ...prev, cefrLevel: level.value }))}>{level.value}</button>
                           ))}
                         </div>
+                      </div>
+                      <div className="modal-form-group full-width">
+                        <span className="modal-form-label">Loại từ <span className="cf-required">*</span></span>
+                        <PartOfSpeechPicker value={form.partsOfSpeech} onChange={partsOfSpeech => setForm(prev => ({ ...prev, partsOfSpeech }))} />
                       </div>
                       <div className="modal-form-group full-width">
                         <label className="modal-form-label" htmlFor="vf-definition">Nghĩa tiếng Việt <span className="cf-required">*</span></label>

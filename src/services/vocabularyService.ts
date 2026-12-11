@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { CefrLevel, PageResponse, Vocabulary, VocabularyBulkReviewResult, VocabularyPayload, VocabularyReviewAction, VocabularyStatus } from '../types'
+import type { CefrLevel, PageResponse, PartOfSpeech, Vocabulary, VocabularyBulkReviewResult, VocabularyPayload, VocabularyReviewAction, VocabularyStatus } from '../types'
 
 export interface VocabularyFilterParams {
   topicId?: number
@@ -7,6 +7,8 @@ export interface VocabularyFilterParams {
   status?: VocabularyStatus
   cefrLevel?: CefrLevel
   importBatchId?: number
+  partOfSpeech?: PartOfSpeech
+  posMissing?: boolean
   flagged?: boolean
   sourceCode?: string
   wordSearch?: string
@@ -25,6 +27,8 @@ export const vocabularyService = {
     if (params.status) query.set('status', params.status)
     if (params.cefrLevel) query.set('cefrLevel', params.cefrLevel)
     if (params.importBatchId) query.set('importBatchId', String(params.importBatchId))
+    if (params.partOfSpeech) query.set('partOfSpeech', params.partOfSpeech)
+    if (params.posMissing !== undefined) query.set('posMissing', String(params.posMissing))
     if (params.flagged !== undefined) query.set('flagged', String(params.flagged))
     if (params.sourceCode) query.set('sourceCode', params.sourceCode)
     if (params.wordSearch) query.set('wordSearch', params.wordSearch)

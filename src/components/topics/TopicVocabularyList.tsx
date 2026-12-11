@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { formatPartsOfSpeech } from '../vocabulary/partOfSpeechLabels'
 import { Search, Volume2, VolumeX, BookOpen, RefreshCw, AlertCircle } from 'lucide-react'
 import { vocabularyService } from '../../services/vocabularyService'
 import type { Vocabulary } from '../../types'
@@ -241,7 +242,7 @@ export default function TopicVocabularyList({ topicId, topicName,}: TopicVocabul
                     </td>
 
                     <td>
-                      <span className="tm-vocab-def">{vocab.definitionVi || '—'}</span>
+                      <span className="tm-vocab-def">{vocab.partsOfSpeech?.length ? `(${formatPartsOfSpeech(vocab.partsOfSpeech)}) ` : ''}{vocab.definitionVi || '—'}</span>
                     </td>
 
                     <td className="tm-col-center">

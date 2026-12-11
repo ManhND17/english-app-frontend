@@ -4,6 +4,7 @@ import Button from '../common/Button'
 import VocabularyDetailView from './VocabularyDetailView'
 import QualityFlagChips from './QualityFlagChips'
 import { SOURCE_LABEL } from './vocabularyReviewLabels'
+import { formatPartsOfSpeech } from './partOfSpeechLabels'
 import type { ContentSource, Topic, Vocabulary } from '../../types'
 import { formatDateTime } from '../../utils/format'
 
@@ -12,7 +13,7 @@ const ATTRIBUTION_FIELD_LABEL: Record<string, string> = {
   cefrLevel: 'Trình độ CEFR',
   ipaTranscription: 'Phiên âm IPA',
   definitionVi: 'Nghĩa tiếng Việt',
-  partOfSpeech: 'Từ loại',
+  partOfSpeech: 'Loại từ',
   exampleSentences: 'Câu ví dụ',
   exampleTranslations: 'Bản dịch câu ví dụ',
   collocations: 'Cụm từ đi kèm',
@@ -93,7 +94,7 @@ export default function VocabularyReviewDetailModal({ vocabulary, loading, busy,
             </summary>
             <dl className="vr-provenance-grid">
               <div><dt>Nguồn tạo</dt><dd>{vocabulary.source ? SOURCE_LABEL[vocabulary.source] : '—'}</dd></div>
-              <div><dt>Từ loại</dt><dd>{vocabulary.partOfSpeech || '—'}</dd></div>
+              <div><dt>Loại từ</dt><dd>{formatPartsOfSpeech(vocabulary.partsOfSpeech)}</dd></div>
               <div><dt>Người sửa cuối</dt><dd>{lastEditor?.fullName || '—'}</dd></div>
               <div><dt>Tạo lúc</dt><dd>{formatDateTime(vocabulary.createdAt)}</dd></div>
             </dl>
