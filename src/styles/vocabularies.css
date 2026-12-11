@@ -1408,16 +1408,6 @@
 .vr-hint { align-self: flex-end; color: var(--muted); font-size: 11.5px; }
 
 /* ── Vocabulary import ───────────────────────────────── */
-.vi-upload {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-}
-
-.vi-upload-text h2 { margin: 0 0 4px; font-size: 16px; }
-.vi-upload-text p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .vi-file-input { display: none; }
 .vi-section-title { margin: 0; font-size: 14px; }
 .vi-muted { color: var(--muted); font-size: 13px; }
@@ -1452,11 +1442,8 @@ button.vi-chip { cursor: pointer; border-color: var(--border); }
 .vi-item-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .vi-item-error { color: var(--muted); font-size: 12.5px; }
 
-.vi-sources { padding: 16px 20px; }
-
 @media (max-width: 760px) {
   .vr-provenance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vi-upload { flex-direction: column; align-items: stretch; }
   .vr-bulk-bar span { flex-basis: 100%; }
 }
 

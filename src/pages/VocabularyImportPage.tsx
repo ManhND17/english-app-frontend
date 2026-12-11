@@ -4,13 +4,11 @@ import Button from '../components/common/Button'
 import Pagination from '../components/common/Pagination'
 import ScrollArea from '../components/common/ScrollArea'
 import EmptyIllustration from '../components/common/EmptyIllustration'
-import ContentSourceList from '../components/content/ContentSourceList'
 import VocabularyImportItemsModal from '../components/vocabulary/VocabularyImportItemsModal'
-import { contentSourceService } from '../services/contentSourceService'
 import { vocabularyImportService } from '../services/vocabularyImportService'
 import { toast } from '../lib/toast'
 import { formatDateTime } from '../utils/format'
-import type { ContentSource, VocabularyImportBatch } from '../types'
+import type { VocabularyImportBatch } from '../types'
 
 const PAGE_SIZE = 10
 /** Milliseconds between progress refreshes while a batch is still generating audio. */
@@ -25,7 +23,6 @@ function progressPercent(batch: VocabularyImportBatch) {
 
 export default function VocabularyImportPage() {
   const [batches, setBatches] = useState<VocabularyImportBatch[]>([])
-  const [sources, setSources] = useState<ContentSource[]>([])
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
@@ -53,10 +50,6 @@ export default function VocabularyImportPage() {
   }, [page])
 
   useEffect(() => { void load() }, [load])
-
-  useEffect(() => {
-    contentSourceService.list().then(setSources).catch(() => setSources([]))
-  }, [])
 
   const anyProcessing = batches.some(batch => batch.processing)
   useEffect(() => {
@@ -98,26 +91,16 @@ export default function VocabularyImportPage() {
 
   return (
     <div className="sm-page">
-      <section className="sm-card vi-upload">
-        <div className="vi-upload-text">
-          <h2>Nhập từ vựng từ nguồn dữ liệu mở</h2>
-          <p>
-            Tải lên tệp <code>bundle.jsonl</code> do công cụ <code>tools/vocab-pipeline</code> tạo ra. Mỗi dòng hợp lệ được tạo
-            phát âm US/UK rồi lưu ở trạng thái <strong>Chờ duyệt</strong>; không từ nào đến tay học viên trước khi được duyệt.
-          </p>
-        </div>
-        <input ref={fileInput} type="file" accept=".jsonl" className="vi-file-input" onChange={event => void handleFile(event)} aria-label="Chọn tệp .jsonl" />
-        <Button variant="primary" icon={<FileUp size={16} />} loading={uploading} loadingText="Đang tải lên..." onClick={() => fileInput.current?.click()}>
-          Tải tệp .jsonl
-        </Button>
-      </section>
-
       <section className="sm-card sm-list-card">
         <div className="sm-list-toolbar">
           <h3 className="vi-section-title">Các đợt nhập</h3>
           <div className="sm-list-actions">
+            <input ref={fileInput} type="file" accept=".jsonl" className="vi-file-input" onChange={event => void handleFile(event)} aria-label="Chọn tệp .jsonl" />
             <Button variant="outline" size="icon" title="Làm mới" aria-label="Làm mới danh sách đợt nhập" disabled={loading} onClick={() => void load()}>
               <RefreshCw size={15} className={loading ? 'cm-spin' : ''} />
+            </Button>
+            <Button variant="primary" icon={<FileUp size={16} />} loading={uploading} loadingText="Đang tải lên..." onClick={() => fileInput.current?.click()}>
+              Tải tệp .jsonl
             </Button>
           </div>
         </div>
@@ -194,11 +177,6 @@ export default function VocabularyImportPage() {
         {totalElements > PAGE_SIZE && (
           <Pagination page={page} size={PAGE_SIZE} totalPages={totalPages} totalElements={totalElements} itemName="đợt" loading={loading} onPageChange={setPage} />
         )}
-      </section>
-
-      <section className="sm-card vi-sources" aria-labelledby="vi-sources-title">
-        <h3 id="vi-sources-title" className="vi-section-title">Nguồn dữ liệu & giấy phép</h3>
-        <ContentSourceList sources={sources} />
       </section>
 
       <VocabularyImportItemsModal batch={viewing} onClose={() => setViewing(null)} />

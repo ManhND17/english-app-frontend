@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookMarked, BookOpen, Bot, CalendarDays, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, History, LayoutDashboard, Library, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
+import { Bell, BookMarked, BookOpen, Bot, CalendarDays, ChevronDown, CircleHelp, ClipboardCheck, CreditCard, GraduationCap, History, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tags, Trophy, User, UserCircle, Users, Volume2 } from 'lucide-react'
 import BrandLogo from '../components/layout/BrandLogo'
 import NotificationBell from '../components/layout/NotificationBell'
 import AdminOverviewPage from './AdminOverviewPage'
@@ -29,7 +29,6 @@ import TopicManagementPage from './TopicManagementPage'
 import TutorPage from './TutorPage'
 import UserManagementPage from './UserManagementPage'
 import VocabularyHubPage from './VocabularyHubPage'
-import ContentSourcesPage from './ContentSourcesPage'
 
 type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
 
@@ -99,7 +98,6 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         { key: 'skill-exercises', label: 'Bài luyện kỹ năng', icon: <BookOpen size={15} />, apiPath: '/api/v1/admin/skill-exercises' },
         { key: 'ipa', label: 'Bảng âm phát âm IPA', icon: <Volume2 size={15} />, apiPath: '/api/v1/admin/ipa' },
         { key: 'speaking', label: 'Kịch bản luyện nói AI', icon: <MessageSquare size={15} />, apiPath: '/api/v1/speaking-scenarios' },
-        { key: 'content-sources', label: 'Nguồn học liệu', icon: <Library size={15} />, apiPath: '/api/v1/content-sources' },
       ],
     },
     {
@@ -147,7 +145,6 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
         { key: 'skill-exercises', label: 'Bài luyện kỹ năng', icon: <BookOpen size={15} />, apiPath: '/api/v1/admin/skill-exercises' },
         { key: 'ipa', label: 'Bảng âm phát âm IPA', icon: <Volume2 size={15} />, apiPath: '/api/v1/ipa/phonemes' },
         { key: 'speaking', label: 'Kịch bản luyện nói AI', icon: <MessageSquare size={15} />, apiPath: '/api/v1/speaking-scenarios' },
-        { key: 'content-sources', label: 'Nguồn học liệu', icon: <Library size={15} />, apiPath: '/api/v1/content-sources' },
       ],
     },
   ]
@@ -401,8 +398,6 @@ export default function DashboardPage({ onLogout }: { onLogout: () => void }) {
             <AnnouncementManagementPage isAdmin={role === 'ADMIN'} />
           ) : active === 'skill-exercises' ? (
             <SkillExerciseManagementPage isAdmin={role === 'ADMIN'} />
-          ) : active === 'content-sources' ? (
-            <ContentSourcesPage />
           ) : active === 'speaking' ? (
             <SpeakingScenarioManagementPage canManage={role === 'ADMIN' || role === 'TEACHER'} isAdmin={role === 'ADMIN'} onNavigate={setActive} />
           ) : (
