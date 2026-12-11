@@ -612,7 +612,8 @@ export type ImageUploadResponse = { url: string }
 export type PageResponse<T> = { currentPage: number; pageSize: number; totalPages: number; totalElements: number; content: T[] }
 export type VocabularyStatus = 'PUBLISHED' | 'DRAFT' | 'PENDING_REVIEW' | 'REJECTED' | 'ACTIVE' | 'ARCHIVED'
 export type VocabularySource = 'MANUAL' | 'AI_GENERATED' | 'IMPORTED'
-export type VocabularyQualityFlag = 'AI_GENERATED' | 'IPA_MISSING' | 'IPA_HETERONYM' | 'MEANING_MISSING' | 'EXAMPLE_MISSING' | 'TOPIC_UNCERTAIN' | 'LEVEL_MISMATCH'
+export type PartOfSpeech = 'NOUN' | 'VERB' | 'MODAL_VERB' | 'PHRASAL_VERB' | 'ADJECTIVE' | 'ADVERB' | 'PRONOUN' | 'PREPOSITION' | 'CONJUNCTION' | 'DETERMINER' | 'INTERJECTION' | 'NUMERAL' | 'PHRASE'
+export type VocabularyQualityFlag = 'POS_MISSING' | 'AI_GENERATED' | 'IPA_MISSING' | 'IPA_HETERONYM' | 'MEANING_MISSING' | 'EXAMPLE_MISSING' | 'TOPIC_UNCERTAIN' | 'LEVEL_MISMATCH'
 export type VocabularyUserBrief = { id: number; fullName?: string | null }
 
 export type Vocabulary = {
@@ -641,7 +642,7 @@ export type Vocabulary = {
   status?: VocabularyStatus | string
   createdBy?: VocabularyUserBrief | null
   createdAt?: string
-  partOfSpeech?: string | null
+  partsOfSpeech?: PartOfSpeech[]
   source?: VocabularySource | null
   qualityFlags?: VocabularyQualityFlag[] | null
   /** Field name → content source code (see ContentSource). */
@@ -662,7 +663,7 @@ export type VocabularyPayload = {
   cefrLevel: CefrLevel
   ipaTranscription?: string
   definitionVi: string
-  partOfSpeech?: string
+  partsOfSpeech: PartOfSpeech[]
   nuanceNote?: string
   imageUrl?: string
   audioUsUrl?: string

@@ -1,6 +1,7 @@
 import type { VocabularyImportItemStatus, VocabularyQualityFlag, VocabularySource } from '../../types'
 
 export const QUALITY_FLAG_LABEL: Record<VocabularyQualityFlag, { label: string; hint: string }> = {
+  POS_MISSING: { label: 'Thiếu loại từ', hint: 'Từ chưa có loại từ; cần bổ sung trước khi duyệt.' },
   AI_GENERATED: { label: 'Nội dung do AI viết', hint: 'Nghĩa hoặc câu ví dụ không có trong nguồn dữ liệu mở, do AI viết thêm.' },
   IPA_MISSING: { label: 'IPA chưa kiểm chứng', hint: 'Từ điển phát âm không có từ này; IPA do AI điền.' },
   IPA_HETERONYM: { label: 'Nhiều cách đọc', hint: 'Từ có nhiều cách phát âm theo nghĩa; kiểm tra IPA khớp với nghĩa đã chọn.' },

@@ -1,4 +1,5 @@
 import { AlertCircle, BookOpenText, Image as ImageIcon, Link2, MessagesSquare, Volume2 } from 'lucide-react'
+import { formatPartsOfSpeech } from './partOfSpeechLabels'
 import type { Topic, Vocabulary } from '../../types'
 import { optimizedImageUrl } from '../../utils/image'
 
@@ -77,6 +78,7 @@ export default function VocabularyDetailView({ vocabulary, topics, onPlay }: Voc
           </div>
           <div className="ai-vr-tags">
             {vocabulary.cefrLevel && <span className="cm-level">{vocabulary.cefrLevel}</span>}
+            {vocabulary.partsOfSpeech?.length ? <span className="ai-vr-tag">{formatPartsOfSpeech(vocabulary.partsOfSpeech)}</span> : null}
             {topicName && <span className="ai-vr-tag">{topicName}</span>}
             <span className={`sm-status ${status.className}`}><i aria-hidden="true" />{status.label}</span>
           </div>
