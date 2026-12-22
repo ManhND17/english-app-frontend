@@ -17,7 +17,7 @@ function listQuery(params: SkillExerciseFilters): string {
   const query = new URLSearchParams({
     page: String(params.page ?? 0),
     size: String(params.size ?? 20),
-    sort: params.sort ?? 'updatedAt,desc',
+    sort: params.sort ?? 'createdAt,desc',
   })
   if (params.skill) query.set('skill', params.skill)
   if (params.cefrLevel) query.set('cefrLevel', params.cefrLevel)
