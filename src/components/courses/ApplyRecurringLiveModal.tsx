@@ -75,57 +75,59 @@ export function ApplyRecurringLiveModal({ courseId, weeks, onSuccess, onClose }:
   }
 
   return (
-    <div className="cc-modal-backdrop" role="dialog" aria-modal="true">
-      <section className="cc-modal-dialog cf-modal--wide">
+    <div className="cc-modal-backdrop" role="presentation">
+      <section className="cc-modal cf-modal" role="dialog" aria-modal="true" aria-labelledby="rec-heading">
         <header className="cf-modal-header">
-          <div>
-            <h3 className="cf-modal-title">Xếp lịch học trực tuyến định kỳ</h3>
-            <p className="cf-modal-sub">Tự động tạo các buổi học cố định cho các tuần trong khóa học</p>
+          <div className="live-att-heading">
+            <h2 id="rec-heading">Xếp lịch học trực tuyến định kỳ</h2>
+            <p>Tự động tạo các buổi học cố định cho các tuần trong khóa học</p>
           </div>
-          <button type="button" className="cf-icon-btn" onClick={onClose} aria-label="Đóng">
+          <button type="button" className="cc-modal-close" onClick={onClose} aria-label="Đóng">
             <X size={18} />
           </button>
         </header>
 
         {result ? (
-          <div className="recurring-live-result">
-            <div className="recurring-live-result-header">
-              <CheckCircle size={32} className="recurring-live-icon-success" />
-              <h4>Hoàn tất xếp lịch!</h4>
-              <p>
-                Đã tạo thành công <strong>{result.appliedCount}</strong> buổi học trực tuyến.
-                {result.skippedCount > 0 && (
-                  <span className="recurring-live-skipped-text">
-                    {' '}
-                    (Bỏ qua {result.skippedCount} buổi do trùng lịch)
-                  </span>
-                )}
-              </p>
-            </div>
-
-            {result.messages.length > 0 && (
-              <div className="recurring-live-messages">
-                <h5>Chi tiết các tuần bị bỏ qua:</h5>
-                <ul>
-                  {result.messages.map((msg, idx) => (
-                    <li key={idx}>
-                      <AlertTriangle size={14} className="recurring-live-warn-icon" />
-                      <span>{msg}</span>
-                    </li>
-                  ))}
-                </ul>
+          <>
+            <div className="cf-modal-body recurring-live-result scroll-area scroll-area--vertical">
+              <div className="recurring-live-result-header">
+                <CheckCircle size={32} className="recurring-live-icon-success" />
+                <h4>Hoàn tất xếp lịch!</h4>
+                <p>
+                  Đã tạo thành công <strong>{result.appliedCount}</strong> buổi học trực tuyến.
+                  {result.skippedCount > 0 && (
+                    <span className="recurring-live-skipped-text">
+                      {' '}
+                      (Bỏ qua {result.skippedCount} buổi do trùng lịch)
+                    </span>
+                  )}
+                </p>
               </div>
-            )}
+
+              {result.messages.length > 0 && (
+                <div className="recurring-live-messages">
+                  <h5>Chi tiết các tuần bị bỏ qua:</h5>
+                  <ul>
+                    {result.messages.map((msg, idx) => (
+                      <li key={idx}>
+                        <AlertTriangle size={14} className="recurring-live-warn-icon" />
+                        <span>{msg}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
 
             <footer className="cc-modal-footer">
               <Button variant="primary" onClick={onClose}>
                 Đóng
               </Button>
             </footer>
-          </div>
+          </>
         ) : (
           <form onSubmit={handleSubmit}>
-            <div className="cf-grid">
+            <div className="cf-modal-body cf-form scroll-area scroll-area--vertical">
               <div className="cf-field">
                 <label htmlFor="rec-day">Thứ trong tuần</label>
                 <select

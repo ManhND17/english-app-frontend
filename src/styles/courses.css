@@ -1991,7 +1991,7 @@
   flex-direction: column;
   gap: 16px;
   text-align: center;
-  padding: 12px 0;
+  padding: 22px 24px;
 }
 
 .recurring-live-result-header {
@@ -2644,6 +2644,8 @@
 }
 
 /* Suggest & Copy Week Modals Styles */
+.cw-modal-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
 .cw-suggest-icon {
   color: #8b5cf6;
 }
@@ -2690,7 +2692,7 @@
 
 .cw-suggest-preview__list {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -2714,10 +2716,13 @@
 .cw-suggest-preview__day {
   font-weight: 700;
   color: #475569;
+  flex-shrink: 0;
   min-width: 44px;
 }
 
 .cw-suggest-preview__type {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 11px;
   font-weight: 700;
   padding: 2px 6px;
@@ -2733,10 +2738,9 @@
 .cw-suggest-preview__type--material { background: #faf5ff; color: #7e22ce; }
 
 .cw-suggest-preview__desc {
+  min-width: 0;
   color: #64748b;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
 }
 
 .cw-copy-source-box {
