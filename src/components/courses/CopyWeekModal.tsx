@@ -59,47 +59,48 @@ export function CopyWeekModal({
 
   return (
     <div className="cc-modal-backdrop" onClick={onClose}>
-      <div className="cc-modal-card" onClick={e => e.stopPropagation()}>
-        <div className="cc-modal-head">
-          <div className="cc-modal-title-row">
+      <section className="cc-modal cf-modal" role="dialog" aria-modal="true" aria-labelledby="cpw-heading" onClick={e => e.stopPropagation()}>
+        <header className="cf-modal-header">
+          <div className="cw-modal-heading">
             <Copy size={18} className="cw-copy-icon" />
-            <h3 className="cc-modal-title">Sao chép tuần học</h3>
+            <h2 id="cpw-heading">Sao chép tuần học</h2>
           </div>
-          <button type="button" className="cc-icon-button" onClick={onClose} aria-label="Đóng">
+          <button type="button" className="cc-modal-close" onClick={onClose} aria-label="Đóng">
             <X size={18} />
           </button>
-        </div>
+        </header>
 
-        <form onSubmit={handleSubmit} className="cc-form-body">
-          {error && <MessageComponent type="error" message={error} onClose={() => setError('')} />}
+        <form onSubmit={handleSubmit}>
+          <div className="cf-modal-body cf-form scroll-area scroll-area--vertical">
+            {error && <MessageComponent type="error" message={error} onClose={() => setError('')} />}
 
-          <div className="cw-copy-source-box">
-            <span className="cw-copy-source-label">Tuần nguồn:</span>
-            <div className="cw-copy-source-title">
-              Tuần {sourceWeek.weekNumber}: {sourceWeek.title}
+            <div className="cw-copy-source-box cf-span-2">
+              <span className="cw-copy-source-label">Tuần nguồn:</span>
+              <div className="cw-copy-source-title">
+                Tuần {sourceWeek.weekNumber}: {sourceWeek.title}
+              </div>
+              <div className="cw-copy-source-meta">
+                Bắt đầu: {formatDate(sourceWeek.startDate)} • {sourceWeek.activityCount || 0} hoạt động
+              </div>
             </div>
-            <div className="cw-copy-source-meta">
-              Bắt đầu: {formatDate(sourceWeek.startDate)} • {sourceWeek.activityCount || 0} hoạt động
+
+            <div className="cw-suggest-banner cf-span-2">
+              <Info size={16} />
+              <span>
+                Toàn bộ hoạt động, bài tập và cấu hình ngày của tuần nguồn sẽ được nhân bản sang tuần mới ở trạng thái <strong>Bản nháp (DRAFT)</strong>.
+              </span>
             </div>
-          </div>
 
-          <div className="cw-suggest-banner">
-            <Info size={16} />
-            <span>
-              Toàn bộ hoạt động, bài tập và cấu hình ngày của tuần nguồn sẽ được nhân bản sang tuần mới ở trạng thái <strong>Bản nháp (DRAFT)</strong>.
-            </span>
-          </div>
-
-          <div className="cc-form-grid">
-            <div className="cc-form-field">
-              <label className="cc-form-label">
-                Số thứ tự tuần mới <span className="cc-required">*</span>
+            <div className="cf-field">
+              <label htmlFor="cpw-number">
+                Số thứ tự tuần mới <span className="cf-required">*</span>
               </label>
               <input
+                id="cpw-number"
                 type="number"
                 min={1}
                 max={99}
-                className="cc-form-input"
+                className="cf-input"
                 value={targetWeekNumber}
                 onChange={e => {
                   const num = Number(e.target.value)
@@ -110,32 +111,34 @@ export function CopyWeekModal({
               />
             </div>
 
-            <div className="cc-form-field">
-              <label className="cc-form-label">
-                Ngày bắt đầu tuần mới <span className="cc-required">*</span>
+            <div className="cf-field">
+              <label htmlFor="cpw-start">
+                Ngày bắt đầu tuần mới <span className="cf-required">*</span>
               </label>
               <input
+                id="cpw-start"
                 type="date"
-                className="cc-form-input"
+                className="cf-input"
                 value={startDate}
                 onChange={e => setStartDate(e.target.value)}
                 required
               />
             </div>
+
+            <div className="cf-field cf-span-2">
+              <label htmlFor="cpw-title">Tiêu đề tuần mới</label>
+              <input
+                id="cpw-title"
+                type="text"
+                className="cf-input"
+                value={title}
+                onChange={e => setTitle(e.target.value)}
+                placeholder="VD: Tuần 3: Giới thiệu bản thân mở rộng"
+              />
+            </div>
           </div>
 
-          <div className="cc-form-field">
-            <label className="cc-form-label">Tiêu đề tuần mới</label>
-            <input
-              type="text"
-              className="cc-form-input"
-              value={title}
-              onChange={e => setTitle(e.target.value)}
-              placeholder="VD: Tuần 3: Giới thiệu bản thân mở rộng"
-            />
-          </div>
-
-          <div className="cc-modal-actions">
+          <footer className="cc-modal-footer">
             <Button variant="secondary" size="md" onClick={onClose} disabled={submitting}>
               Hủy
             </Button>
@@ -148,9 +151,9 @@ export function CopyWeekModal({
             >
               Sao chép tuần
             </Button>
-          </div>
+          </footer>
         </form>
-      </div>
+      </section>
     </div>
   )
 }
