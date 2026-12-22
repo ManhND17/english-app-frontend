@@ -1,6 +1,6 @@
 import { type DragEvent, FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  ArrowDown, ArrowUp, BarChart3, Calendar, CalendarDays, ChevronDown, Copy, ExternalLink, GripVertical, Map as MapIcon, Pencil, Plus, Send,
+  ArrowDown, ArrowUp, BarChart3, Calendar, CalendarDays, ChevronDown, Copy, ExternalLink, GripVertical, ListChecks, Map as MapIcon, Pencil, Plus, Send,
   Sparkles, Trash2, Users, Video, X,
 } from 'lucide-react'
 import Button from '../common/Button'
@@ -12,8 +12,10 @@ import { ApplyRecurringLiveModal } from './ApplyRecurringLiveModal'
 import { CopyWeekModal } from './CopyWeekModal'
 import { LiveAttendanceModal } from './LiveAttendanceModal'
 import { SuggestWeekModal } from './SuggestWeekModal'
+import WeekActionButton from './WeekActionButton'
+import WeekProgressTable from './WeekProgressTable'
 import {
-  ACTIVITY_META, DAY_LABELS, dayDate, defaultWeekStart, shortDate, stripWeekPrefix, toDateInputKey, weekRangeLabel,
+  ACTIVITY_META, DAY_LABELS, dayDate, defaultWeekStart, firstOpenDay, shortDate, stripWeekPrefix, toDateInputKey, weekRangeLabel,
 } from './weeklyPlanDisplay'
 import { canChangeItem } from '../../lib/currentUser'
 import { courseContentService } from '../../services/courseContentService'
@@ -46,6 +48,8 @@ type DropHint =
 
 const sortActivities = (activities: CourseWeekActivity[]) =>
   [...activities].sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.sortOrder - b.sortOrder || a.id - b.id)
+
+const isPastWeek = (week: CourseWeek) => firstOpenDay(week.startDate) > DAY_LABELS.length
 
 /**
  * Course roadmap accordion matching the learner detail roadmap view, with drag-and-drop reordering across weeks
@@ -183,7 +187,7 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
     try {
       await courseWeekService.publish(courseId, week.id)
       setNotice(week.status === 'PUBLISHED'
-        ? 'Đã xuất bản lại: bài tập đã cập nhật theo kế hoạch.'
+        ? 'Đã xuất bản: bài tập đã cập nhật theo kế hoạch.'
         : 'Đã xuất bản: hệ thống đã tạo bài tập cho từng ngày và báo cho học viên.')
       setProgressMap(current => {
         const next = { ...current }
@@ -295,7 +299,7 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
         && saved.assignmentId == null
         && saved.activityType !== 'MATERIAL'
         && saved.activityType !== 'LIVE_SESSION') {
-        setNotice(`Đã chuyển "${saved.title}" sang Tuần ${targetDetail.week.weekNumber}. Bấm "Xuất bản lại" ở tuần đích để tạo bài tập cho học viên.`)
+        setNotice(`Đã chuyển "${saved.title}" sang Tuần ${targetDetail.week.weekNumber}. Bấm "Xuất bản" ở tuần đích để tạo bài tập cho học viên.`)
       } else if (targetWeekId !== sourceWeekId && sourceDetail?.week.status === 'PUBLISHED'
         && targetDetail?.week.status === 'DRAFT' && previousAssignmentId != null) {
         setNotice(`Đã chuyển "${saved.title}" sang Tuần ${targetDetail.week.weekNumber} (Nháp) và thu hồi bài tập chưa nộp.`)
@@ -330,8 +334,21 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
     setDropHint(null)
   }
 
+  const openDayOf = (weekId: number) => {
+    const week = weeks.find(item => item.id === weekId)
+    return week ? firstOpenDay(week.startDate) : 1
+  }
+
+  /** An activity cannot be dropped on a day that is over: it would be locked there. */
+  const isBlockedDrop = (targetWeekId: number, targetDay = DAY_LABELS.length) =>
+    drag?.kind === 'activity' && targetDay < openDayOf(targetWeekId)
+
   const handleWeekCardDragOver = (event: DragEvent<HTMLLIElement>, targetWeekId: number) => {
     if (!drag || ended || busy) return
+    if (isBlockedDrop(targetWeekId)) {
+      setDropHint(null)
+      return
+    }
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
     if (drag.kind === 'week') {
@@ -358,7 +375,7 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
   }
 
   const handleWeekCardDrop = (event: DragEvent<HTMLLIElement>, targetWeekId: number) => {
-    if (!drag || ended || busy) return
+    if (!drag || ended || busy || isBlockedDrop(targetWeekId)) return
     event.preventDefault()
     event.stopPropagation()
     const currentDrag = drag
@@ -384,7 +401,7 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
         currentDrag.sourceWeekId,
         currentDrag.activity,
         targetWeekId,
-        currentDrag.activity.dayOfWeek,
+        Math.max(currentDrag.activity.dayOfWeek, openDayOf(targetWeekId)),
       )
     }
   }
@@ -394,7 +411,7 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
     targetWeekId: number,
     targetActivity: CourseWeekActivity,
   ) => {
-    if (!drag || drag.kind !== 'activity' || ended || busy) return
+    if (!drag || drag.kind !== 'activity' || ended || busy || isBlockedDrop(targetWeekId, targetActivity.dayOfWeek)) return
     event.preventDefault()
     event.stopPropagation()
     event.dataTransfer.dropEffect = 'move'
@@ -418,7 +435,7 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
     targetActivity: CourseWeekActivity,
     targetWeekActivities: CourseWeekActivity[],
   ) => {
-    if (!drag || drag.kind !== 'activity' || ended || busy) return
+    if (!drag || drag.kind !== 'activity' || ended || busy || isBlockedDrop(targetWeekId, targetActivity.dayOfWeek)) return
     event.preventDefault()
     event.stopPropagation()
     const currentDrag = drag
@@ -553,6 +570,7 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
             const open = Boolean(openWeeks[week.id])
             const showingProgress = Boolean(progressWeekIds[week.id])
             const canEditWeek = !ended && canChangeItem(role, week.createdBy)
+            const past = isPastWeek(week)
             const canDragWeek = canEditWeek && !busy && details.length > 1
             const titleSuffix = stripWeekPrefix(week.title)
             const collapseId = `cw-rm-week-${week.id}`
@@ -611,141 +629,64 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
                   </div>
 
                   <div className="cw-rm-week-tail" onClick={event => event.stopPropagation()}>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      icon={<BarChart3 size={14} />}
-                      draggable={false}
-                      onDragStart={event => event.preventDefault()}
-                      onClick={event => {
-                        event.stopPropagation()
+                    <WeekActionButton
+                      label={showingProgress ? 'Xem hoạt động' : 'Xem tiến độ'}
+                      icon={showingProgress ? <ListChecks size={16} /> : <BarChart3 size={16} />}
+                      pressed={showingProgress}
+                      onClick={() => {
                         if (!open) toggleWeek(week.id)
                         void toggleProgress(week.id)
                       }}
-                    >
-                      {showingProgress ? 'Hoạt động' : 'Tiến độ'}
-                    </Button>
-                    {!ended && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        icon={<Plus size={14} />}
+                    />
+                    {!ended && !past && (
+                      <WeekActionButton
+                        label="Thêm hoạt động"
+                        icon={<Plus size={16} />}
                         disabled={busy}
-                        draggable={false}
-                        onDragStart={event => event.preventDefault()}
-                        onClick={event => {
-                          event.stopPropagation()
+                        onClick={() => {
                           if (!open) toggleWeek(week.id)
-                          setActivityForm({ weekId: week.id, day: 1, activity: null })
+                          setActivityForm({ weekId: week.id, day: firstOpenDay(week.startDate), activity: null })
                         }}
-                      >
-                        Thêm hoạt động
-                      </Button>
+                      />
                     )}
                     {canEditWeek && (
+                      <WeekActionButton label="Sao chép tuần" icon={<Copy size={16} />} disabled={busy} onClick={() => setCopyingWeek(week)} />
+                    )}
+                    {canEditWeek && !past && (
                       <>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon={<Copy size={14} />}
+                        <WeekActionButton
+                          label="Sửa tuần"
+                          icon={<Pencil size={16} />}
                           disabled={busy}
-                          draggable={false}
-                          onDragStart={event => event.preventDefault()}
-                          onClick={event => {
-                            event.stopPropagation()
-                            setCopyingWeek(week)
-                          }}
-                        >
-                          Sao chép
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon={<Pencil size={14} />}
-                          disabled={busy}
-                          draggable={false}
-                          onDragStart={event => event.preventDefault()}
-                          onClick={event => {
-                            event.stopPropagation()
-                            setWeekForm({
-                              id: week.id,
-                              weekNumber: week.weekNumber,
-                              startDate: week.startDate,
-                              title: week.title,
-                              goal: week.goal ?? '',
-                            })
-                          }}
-                        >
-                          Sửa tuần
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="cc-danger-button"
-                          icon={<Trash2 size={14} />}
-                          disabled={busy}
-                          draggable={false}
-                          onDragStart={event => event.preventDefault()}
-                          onClick={event => {
-                            event.stopPropagation()
-                            setDeleting({ kind: 'week', week })
-                          }}
-                        >
-                          Xóa tuần
-                        </Button>
+                          onClick={() => setWeekForm({
+                            id: week.id,
+                            weekNumber: week.weekNumber,
+                            startDate: week.startDate,
+                            title: week.title,
+                            goal: week.goal ?? '',
+                          })}
+                        />
+                        <WeekActionButton label="Xóa tuần" className="cc-danger-button" icon={<Trash2 size={16} />} disabled={busy}
+                          onClick={() => setDeleting({ kind: 'week', week })} />
                       </>
                     )}
-                    {!ended && (
-                      <Button
+                    {canEditWeek && details.length > 1 && (
+                      <>
+                        <WeekActionButton label="Đưa lên tuần trước" icon={<ArrowUp size={16} />} disabled={weekIndex === 0 || busy}
+                          onClick={() => void moveWeekByOffset(week.id, -1)} />
+                        <WeekActionButton label="Đưa xuống tuần sau" icon={<ArrowDown size={16} />}
+                          disabled={weekIndex === details.length - 1 || busy} onClick={() => void moveWeekByOffset(week.id, 1)} />
+                      </>
+                    )}
+                    {!ended && !(past && week.status === 'PUBLISHED') && (
+                      <WeekActionButton
+                        label="Xuất bản"
                         variant="primary"
-                        size="sm"
-                        icon={<Send size={14} />}
+                        icon={<Send size={16} />}
                         loading={busyWeekId === week.id}
                         disabled={activities.length === 0 || (busy && busyWeekId !== week.id)}
-                        draggable={false}
-                        onDragStart={event => event.preventDefault()}
-                        onClick={event => {
-                          event.stopPropagation()
-                          void publishWeek(week)
-                        }}
-                      >
-                        {week.status === 'PUBLISHED' ? 'Xuất bản lại' : 'Xuất bản tuần'}
-                      </Button>
-                    )}
-
-                    {canEditWeek && details.length > 1 && (
-                      <div
-                        className="cw-rm-move-btns"
-                        onClick={event => event.stopPropagation()}
-                        onDragStart={event => event.preventDefault()}
-                      >
-                        <button
-                          type="button"
-                          draggable={false}
-                          disabled={weekIndex === 0 || busy}
-                          title="Đưa lên tuần trước"
-                          aria-label={`Đưa Tuần ${week.weekNumber} lên trước`}
-                          onClick={event => {
-                            event.stopPropagation()
-                            void moveWeekByOffset(week.id, -1)
-                          }}
-                        >
-                          <ArrowUp size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          draggable={false}
-                          disabled={weekIndex === details.length - 1 || busy}
-                          title="Đưa xuống tuần sau"
-                          aria-label={`Đưa Tuần ${week.weekNumber} xuống sau`}
-                          onClick={event => {
-                            event.stopPropagation()
-                            void moveWeekByOffset(week.id, 1)
-                          }}
-                        >
-                          <ArrowDown size={14} />
-                        </button>
-                      </div>
+                        onClick={() => void publishWeek(week)}
+                      />
                     )}
 
                     <button
@@ -770,21 +711,22 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
                   <div className="cw-rm-week-body">
                     {showingProgress ? (
                       <div className="cw-rm-progress-wrap">
-                        <ProgressTable progress={progressMap[week.id] ?? null} />
+                        <WeekProgressTable progress={progressMap[week.id] ?? null} activities={activities} />
                       </div>
                     ) : activities.length === 0 ? (
                       <div className="cw-rm-empty-week">
                         <EmptyIllustration />
                         <p>
                           Chưa có hoạt động nào trong tuần này.
-                          {!ended ? ' Bấm "Thêm hoạt động" hoặc kéo hoạt động từ tuần khác thả vào đây.' : ''}
+                          {!ended && !past ? ' Bấm "Thêm hoạt động" hoặc kéo hoạt động từ tuần khác thả vào đây.' : ''}
                         </p>
                       </div>
                     ) : (
                       <ul className="sd-rm-modules cw-rm-activities">
                         {activities.map(activity => {
                           const meta = ACTIVITY_META[activity.activityType]
-                          const canEditActivity = !ended && canChangeItem(role, activity.createdBy)
+                          const pastActivity = activity.dayOfWeek < firstOpenDay(week.startDate)
+                          const canEditActivity = !ended && !pastActivity && canChangeItem(role, activity.createdBy)
                           const canDragActivity = canEditActivity && !busy
                           const dayLabel = DAY_LABELS[activity.dayOfWeek - 1] ?? `Ngày ${activity.dayOfWeek}`
                           const dateStr = shortDate(dayDate(week.startDate, activity.dayOfWeek))
@@ -870,9 +812,11 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
                                   </div>
                                 ) : activity.activityType === 'MATERIAL' ? (
                                   <span className="sd-rm-status sd-rm-status--available">Tài liệu</span>
+                                ) : week.status === 'PUBLISHED' && past ? (
+                                  <span className="sd-rm-status sd-rm-status--locked">Chưa tạo bài tập</span>
                                 ) : week.status === 'PUBLISHED' ? (
-                                  <span className="sd-rm-status cw-rm-status--pending" title='Bấm "Xuất bản lại" để tạo bài tập cho hoạt động này'>
-                                    Chờ xuất bản lại
+                                  <span className="sd-rm-status cw-rm-status--pending" title='Bấm "Xuất bản" để tạo bài tập cho hoạt động này'>
+                                    Chờ xuất bản
                                   </span>
                                 ) : (
                                   <span className="sd-rm-status sd-rm-status--locked">Nháp</span>
@@ -893,7 +837,7 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
                                     >
                                       <Users size={14} /> Điểm danh
                                     </button>
-                                    {activity.liveMeetingUrl && (
+                                    {activity.liveMeetingUrl && !pastActivity && (
                                       <button
                                         type="button"
                                         draggable={false}
@@ -1004,8 +948,9 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
       {activityForm && (
         <ActivityFormModal
           courseId={courseId}
+          teacherName={course.teacher?.fullName}
           weekId={activityForm.weekId}
-          weeks={weeks}
+          weeks={weeks.filter(week => !isPastWeek(week))}
           dayOfWeek={activityForm.day}
           activity={activityForm.activity}
           allowLive={course.requiredPlan === 'PRO_MAX'}
@@ -1093,42 +1038,5 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
         />
       )}
     </section>
-  )
-}
-
-/** Students × activities of the week: done, late, not yet, with the score. */
-function ProgressTable({ progress }: { progress: CourseWeekProgress | null }) {
-  if (!progress) return <p className="cm-muted">Đang tải tiến độ…</p>
-  const columns = progress.studentProgressList[0]?.activities ?? []
-  if (progress.studentProgressList.length === 0) return <p className="cm-muted">Khóa học chưa có học viên.</p>
-  if (columns.length === 0) return <p className="cm-muted">Tuần chưa có bài tập (hãy xuất bản tuần).</p>
-  return (
-    <div className="cw-progress scroll-area scroll-area--horizontal">
-      <table className="sm-table">
-        <thead>
-          <tr>
-            <th>Học viên</th>
-            {columns.map(col => <th key={col.activityId} title={col.activityTitle}>{col.activityTitle}</th>)}
-            <th>Hoàn thành</th>
-          </tr>
-        </thead>
-        <tbody>
-          {progress.studentProgressList.map(student => {
-            const done = student.activities.filter(item => item.submitted).length
-            return (
-              <tr key={student.studentId}>
-                <td><strong>{student.studentName}</strong><br /><small className="cm-muted">{student.studentEmail}</small></td>
-                {student.activities.map(item => (
-                  <td key={item.activityId} className={`cw-cell${item.submitted ? (item.late ? ' cw-cell--late' : ' cw-cell--done') : ''}`}>
-                    {item.submitted ? `${item.late ? 'Trễ' : '✓'}${item.score != null ? ` · ${item.score}` : ''}` : '–'}
-                  </td>
-                ))}
-                <td>{done}/{student.activities.length}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
   )
 }

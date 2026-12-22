@@ -1,39 +1,40 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from 'react'
 import { CircleAlert, CircleCheck } from 'lucide-react'
 import { liveSessionService } from '../../services/liveSessionService'
 import type { AgendaItem } from '../../services/teacherDashboardInsightsService'
-import { addDays, fromKey } from '../../utils/dateRange'
+import { addDays } from '../../utils/dateRange'
 import {
-  dayKeyOf, endHourOf, freeStarts, hhmm, hourOf, isCancelled, overlaps, toneMap, type BusySlot,
+  dayKeyOf, dayMonthOf, endHourOf, freeStarts, hhmm, hourOf, isCancelled, layoutDayEvents, overlaps, toneMap, visibleHours,
+  type BusySlot,
 } from '../../utils/teachingSchedule'
 import { DAY_LABELS } from './weeklyPlanDisplay'
 
 interface Props {
   courseId: number
+  teacherName?: string
   weekStart: string | undefined
+  /** Days before this one are over and cannot be picked. */
+  openDay: number
   /** 1 = Monday … 7 = Sunday */
   day: number
   startTime: string
   durationMinutes: number | ''
   editingActivityId?: number
   disabled?: boolean
-  onPickDay: (day: number) => void
-  onPickStart: (time: string) => void
+  onPick: (day: number, time: string) => void
 }
 
-const TIMELINE_FROM = 7
-const TIMELINE_TO = 23
-const AXIS_HOURS = [7, 9, 11, 13, 15, 17, 19, 21, 23]
+const PICK_STEP_HOURS = 0.5
 
 const toHour = (time: string) => {
   const [hours, minutes] = time.split(':').map(Number)
   return hours + (minutes || 0) / 60
 }
-const position = (hour: number) => `${((Math.min(Math.max(hour, TIMELINE_FROM), TIMELINE_TO) - TIMELINE_FROM) / (TIMELINE_TO - TIMELINE_FROM)) * 100}%`
+const slotOf = (item: AgendaItem): BusySlot => ({ start: hourOf(item.at), end: endHourOf(item) })
 
-/** The course teacher's live sessions in all their courses that week, so a new session is not placed blindly. */
+/** The course teacher's week across all their courses; clicking an empty spot sets the new session's day and start. */
 export default function TeacherBusyPlanner({
-  courseId, weekStart, day, startTime, durationMinutes, editingActivityId, disabled, onPickDay, onPickStart,
+  courseId, teacherName, weekStart, openDay, day, startTime, durationMinutes, editingActivityId, disabled, onPick,
 }: Readonly<Props>) {
   const [sessions, setSessions] = useState<AgendaItem[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -56,81 +57,83 @@ export default function TeacherBusyPlanner({
   const tones = useMemo(() => toneMap(busy.map(item => item.courseId)), [busy])
 
   if (!weekStart) return null
-  if (failed) return <p className="cw-busy-note">Không tải được lịch dạy hiện có của giáo viên. Hệ thống vẫn kiểm tra trùng lịch khi lưu.</p>
-  if (!sessions) return <div className="cw-busy cw-busy--loading" aria-busy="true">Đang tải lịch dạy của giáo viên…</div>
 
-  const dayKey = addDays(weekStart, day - 1)
-  const dayBusy = busy.filter(item => dayKeyOf(item.at) === dayKey)
+  const days = DAY_LABELS.map((label, index) => ({ label, number: index + 1, key: addDays(weekStart, index) }))
   const duration = Number(durationMinutes) > 0 ? Number(durationMinutes) / 60 : 1
-  const proposed: BusySlot = { start: toHour(startTime || '00:00'), end: toHour(startTime || '00:00') + duration }
-  const clash = dayBusy.find(item => overlaps(proposed, { start: hourOf(item.at), end: endHourOf(item) }))
-  const suggestions = freeStarts(dayBusy.map(item => ({ start: hourOf(item.at), end: endHourOf(item) })), duration)
-  const date = fromKey(dayKey)
+  const start = toHour(startTime || '00:00')
+  const proposed: BusySlot | null = startTime ? { start, end: start + duration } : null
+  const dayBusy = busy.filter(item => dayKeyOf(item.at) === days[day - 1].key)
+  const clash = proposed && dayBusy.find(item => overlaps(proposed, slotOf(item)))
+  const suggestions = clash ? freeStarts(dayBusy.map(slotOf), duration) : []
+
+  const { first, last } = visibleHours([...busy.map(slotOf), ...(proposed ? [proposed] : [])])
+  const span = last - first
+  const box = (slot: BusySlot) => {
+    const top = Math.max(slot.start, first)
+    return { top: `${((top - first) / span) * 100}%`, height: `${((Math.min(slot.end, last) - top) / span) * 100}%` }
+  }
+
+  const pick = (event: MouseEvent<HTMLButtonElement>, dayNumber: number) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const hour = first + ((event.clientY - rect.top) / rect.height) * span
+    const snapped = Math.floor(hour / PICK_STEP_HOURS) * PICK_STEP_HOURS
+    onPick(dayNumber, hhmm(Math.max(first, Math.min(snapped, last - PICK_STEP_HOURS))))
+  }
+
+  const renderStatus = () => {
+    if (failed) return <p className="cw-busy-status is-muted">Không tải được lịch dạy hiện có, hệ thống vẫn kiểm tra trùng khi lưu.</p>
+    if (!sessions) return <p className="cw-busy-status is-muted">Đang tải lịch dạy…</p>
+    if (clash) {
+      return (
+        <p className="cw-busy-status is-clash"><CircleAlert size={15} aria-hidden="true" />
+          Trùng với {clash.courseName ?? clash.title}, {hhmm(hourOf(clash.at))}–{hhmm(endHourOf(clash))}
+        </p>
+      )
+    }
+    return proposed && <p className="cw-busy-status"><CircleCheck size={15} aria-hidden="true" />{hhmm(proposed.start)}–{hhmm(proposed.end)} đang trống</p>
+  }
 
   return (
     <div className="cw-busy cf-span-2">
       <div className="cw-busy-head">
-        <span className="cf-label">Lịch dạy hiện có của giáo viên</span>
-        <span className="cw-busy-hint">Các tuần đã công bố, ở mọi khóa</span>
+        <span className="cf-label">Lịch dạy của {teacherName ? `giáo viên ${teacherName}` : 'giáo viên phụ trách'} <small>· mọi khóa học, bấm ô trống để chọn giờ</small></span>
+        <div role="status">{renderStatus()}</div>
       </div>
 
-      <div className="cw-busy-week" role="group" aria-label="Chọn ngày theo tải lịch">
-        {DAY_LABELS.map((label, index) => {
-          const key = addDays(weekStart, index)
-          const list = busy.filter(item => dayKeyOf(item.at) === key)
-          const minutes = list.reduce((sum, item) => sum + (item.durationMinutes ?? 60), 0)
-          return (
-            <button key={label} type="button" disabled={disabled} aria-pressed={index + 1 === day}
-              className={`cw-busy-day${index + 1 === day ? ' is-active' : ''}`} onClick={() => onPickDay(index + 1)}>
-              <small>{index === 6 ? 'CN' : `T${index + 2}`}</small>
-              <b>{String(fromKey(key).getDate()).padStart(2, '0')}</b>
-              <em>{list.length ? `${list.length} buổi · ${(minutes / 60).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}h` : 'Trống'}</em>
-            </button>
-          )
-        })}
+      <div className="cw-busy-grid" style={{ '--cw-span': span } as CSSProperties} aria-busy={!sessions && !failed}>
+        <div className="cw-busy-row cw-busy-row--head">
+          <span aria-hidden="true" />
+          {days.map(({ label, number, key }) => (
+            <span key={key} className={`cw-busy-day${number === day ? ' is-active' : ''}`}>{number === 7 ? 'CN' : `T${number + 1}`} {dayMonthOf(key)}</span>
+          ))}
+        </div>
+        <div className="cw-busy-row cw-busy-row--body">
+          <div className="cw-busy-hours" aria-hidden="true">
+            {Array.from({ length: Math.ceil(span / 2) }, (_, index) => <span key={index}>{hhmm(first + index * 2)}</span>)}
+          </div>
+          {days.map(({ label, number, key }) => (
+            <div key={key} className={`cw-busy-col${number === day ? ' is-active' : ''}${number < openDay ? ' is-past' : ''}`}>
+              {/* Out of the tab order: the day and start fields above do the same from the keyboard. */}
+              <button type="button" className="cw-busy-pick" tabIndex={-1} disabled={disabled || number < openDay} aria-label={`Chọn giờ vào ${label}`}
+                onClick={event => pick(event, number)} />
+              {layoutDayEvents(busy.filter(item => dayKeyOf(item.at) === key)).map(({ item, col, cols }) => (
+                <div key={item.refId} className={`cw-busy-slot ts-tone--${tones.get(item.courseId) ?? 'brand'}`}
+                  style={{ ...box(slotOf(item)), left: `${(col / cols) * 100}%`, width: `${100 / cols}%` }}
+                  title={`${hhmm(hourOf(item.at))}–${hhmm(endHourOf(item))} · ${item.title} · ${item.courseName ?? ''}`}>
+                  <b>{hhmm(hourOf(item.at))}</b> <span>{item.courseName ?? item.title}</span>
+                </div>
+              ))}
+              {proposed && number === day && <div className={`cw-busy-new${clash ? ' is-clash' : ''}`} style={box(proposed)}>{hhmm(proposed.start)}</div>}
+            </div>
+          ))}
+        </div>
       </div>
-
-      <div className="cw-busy-timeline" aria-label={`Lịch ${DAY_LABELS[day - 1]} ${date.getDate()}/${date.getMonth() + 1}`}>
-        {dayBusy.map(item => (
-          <span key={item.refId} className={`cw-busy-slot ts-tone--${tones.get(item.courseId) ?? 'brand'}${item.courseId === courseId ? '' : ' is-other'}`}
-            style={{ left: position(hourOf(item.at)), width: `calc(${position(endHourOf(item))} - ${position(hourOf(item.at))})` }}
-            title={`${item.title} · ${item.courseName ?? ''}`}>
-            <b>{hhmm(hourOf(item.at))}–{hhmm(endHourOf(item))}</b>
-            <small>{item.courseName}</small>
-          </span>
-        ))}
-        {startTime && (
-          <span className={`cw-busy-new${clash ? ' is-clash' : ''}`}
-            style={{ left: position(proposed.start), width: `calc(${position(proposed.end)} - ${position(proposed.start)})` }}
-            title={`Buổi này · ${hhmm(proposed.start)}–${hhmm(proposed.end)}`} />
-        )}
-      </div>
-      <div className="cw-busy-axis" aria-hidden="true">
-        {AXIS_HOURS.map(hour => <span key={hour} style={{ left: position(hour) }}>{hhmm(hour)}</span>)}
-      </div>
-      <div className="cw-busy-legend" aria-hidden="true">
-        <span><i className="cw-busy-key is-new" />Buổi đang xếp</span>
-        <span><i className="cw-busy-key" />Khóa này</span>
-        <span><i className="cw-busy-key is-other" />Khóa khác</span>
-      </div>
-
-      {clash ? (
-        <p className="cw-busy-status is-clash"><CircleAlert size={15} aria-hidden="true" />
-          Trùng với “{clash.title}” ({clash.courseName}, {hhmm(hourOf(clash.at))}–{hhmm(endHourOf(clash))}).
-        </p>
-      ) : startTime && (
-        <p className="cw-busy-status"><CircleCheck size={15} aria-hidden="true" />
-          {hhmm(proposed.start)}–{hhmm(proposed.end)} đang trống{dayBusy.length === 0 ? ', cả ngày chưa có buổi nào' : ''}.
-        </p>
-      )}
 
       {suggestions.length > 0 && (
         <div className="cw-busy-suggest">
-          <span>Giờ trống gợi ý:</span>
-          {suggestions.map(start => (
-            <button key={start} type="button" disabled={disabled} onClick={() => onPickStart(hhmm(start))}>
-              {hhmm(start)}–{hhmm(start + duration)}
-            </button>
+          <span>Giờ trống cùng ngày:</span>
+          {suggestions.map(hour => (
+            <button key={hour} type="button" disabled={disabled} onClick={() => onPick(day, hhmm(hour))}>{hhmm(hour)}–{hhmm(hour + duration)}</button>
           ))}
         </div>
       )}
