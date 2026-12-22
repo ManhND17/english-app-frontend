@@ -77,7 +77,7 @@ export function CopyWeekModal({
             <div className="cw-copy-source-box cf-span-2">
               <span className="cw-copy-source-label">Tuần nguồn:</span>
               <div className="cw-copy-source-title">
-                Tuần {sourceWeek.weekNumber}: {sourceWeek.title}
+                Tuần {sourceWeek.weekNumber}{strippedTitle ? `: ${strippedTitle}` : ''}
               </div>
               <div className="cw-copy-source-meta">
                 Bắt đầu: {formatDate(sourceWeek.startDate)} • {sourceWeek.activityCount || 0} hoạt động

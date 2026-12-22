@@ -25,6 +25,13 @@ export function dayDate(weekStart: string, dayOfWeek: number) {
   return date
 }
 
+/** First day (1 = Monday) that is not over yet: 1 for a future week, 8 once the whole week has passed. */
+export function firstOpenDay(weekStart: string) {
+  const today = toKey(new Date())
+  const index = DAY_LABELS.findIndex((_, day) => toKey(dayDate(weekStart, day + 1)) >= today)
+  return index < 0 ? DAY_LABELS.length + 1 : index + 1
+}
+
 export const shortDate = (date: Date) => `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`
 
 /** "Tuần 1: Du lịch" -> "Du lịch"; the week number is shown separately in the badge. */

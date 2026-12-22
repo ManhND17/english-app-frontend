@@ -10,12 +10,14 @@ import type {
   CourseActivityType, CourseWeek, CourseWeekActivity, CourseWeekActivityPayload, ModuleType, SpeakingScenario, TeachingMaterial,
   Topic,
 } from '../../types'
-import { DAY_LABELS, dayDate, shortDate, stripWeekPrefix } from './weeklyPlanDisplay'
+import { DAY_LABELS, dayDate, firstOpenDay, shortDate, stripWeekPrefix } from './weeklyPlanDisplay'
 
 type Kind = 'LESSON' | 'MATERIAL' | 'LIVE_SESSION'
 
 export interface ActivityFormModalProps {
   courseId: number
+  /** The teacher in charge of the course, whose week the live session is planned against. */
+  teacherName?: string
   weekId: number
   /** Full sorted week list so editing an activity can move it across weeks directly. */
   weeks?: CourseWeek[]
@@ -41,7 +43,7 @@ const kindOf = (type?: CourseActivityType): Kind =>
 
 /** Add or edit one activity of a day: a library item (becomes an assignment on publish), a material, or a live lesson. */
 export default function ActivityFormModal({
-  courseId, weekId, weeks, dayOfWeek, activity, allowLive, contentLocked, topics, scenarios, materials, onClose, onSaved,
+  courseId, teacherName, weekId, weeks, dayOfWeek, activity, allowLive, contentLocked, topics, scenarios, materials, onClose, onSaved,
 }: ActivityFormModalProps) {
   const isEdit = activity !== null
   const [targetWeekId, setTargetWeekId] = useState(weekId)
@@ -138,7 +140,9 @@ export default function ActivityFormModal({
   const selectedKind = kinds.find(item => item.value === kind)
   const showWeek = isEdit && weeks !== undefined && weeks.length > 1
   const showDeadline = kind === 'LESSON'
+  const isLive = kind === 'LIVE_SESSION'
   const weekStart = weeks?.find(item => item.id === targetWeekId)?.startDate
+  const openDay = weekStart ? firstOpenDay(weekStart) : 1
   const dayLabel = (index: number) =>
     weekStart ? `${DAY_LABELS[index]} · ${shortDate(dayDate(weekStart, index + 1))}` : DAY_LABELS[index]
 
@@ -176,57 +180,68 @@ export default function ActivityFormModal({
 
             <h3 className="cw-section-title cf-span-2">Thời gian</h3>
 
-            {showWeek && (
-              <div className="cf-field">
-                <label htmlFor="cw-week">Tuần học</label>
-                <select id="cw-week" className="cf-input" value={targetWeekId} disabled={saving}
-                  onChange={event => setTargetWeekId(Number(event.target.value))}>
-                  {weeks.map(item => {
-                    const suffix = stripWeekPrefix(item.title)
-                    return (
-                      <option key={item.id} value={item.id}>
-                        {`Tuần ${item.weekNumber}${suffix ? `: ${suffix}` : ''}`}
-                      </option>
-                    )
-                  })}
+            <div className={isLive ? 'cw-live-when cf-span-2' : 'cw-when'}>
+              {showWeek && (
+                <div className="cf-field">
+                  <label htmlFor="cw-week">Tuần học</label>
+                  <select id="cw-week" className="cf-input" value={targetWeekId} disabled={saving}
+                    onChange={event => {
+                      const nextWeek = weeks.find(item => item.id === Number(event.target.value))
+                      if (!nextWeek) return
+                      setTargetWeekId(nextWeek.id)
+                      setDay(current => Math.max(current, firstOpenDay(nextWeek.startDate)))
+                    }}>
+                    {weeks.map(item => {
+                      const suffix = stripWeekPrefix(item.title)
+                      return (
+                        <option key={item.id} value={item.id}>
+                          {`Tuần ${item.weekNumber}${suffix ? `: ${suffix}` : ''}`}
+                        </option>
+                      )
+                    })}
+                  </select>
+                </div>
+              )}
+
+              <div className={showWeek || showDeadline || isLive ? 'cf-field' : 'cf-field cf-span-2'}>
+                <label htmlFor="cw-day">Ngày</label>
+                <select id="cw-day" className="cf-input" value={day} disabled={saving} onChange={event => setDay(Number(event.target.value))}>
+                  {DAY_LABELS.map((label, index) => <option key={label} value={index + 1} disabled={index + 1 < openDay}>{dayLabel(index)}</option>)}
                 </select>
               </div>
-            )}
 
-            <div className={showWeek || showDeadline ? 'cf-field' : 'cf-field cf-span-2'}>
-              <label htmlFor="cw-day">Ngày</label>
-              <select id="cw-day" className="cf-input" value={day} disabled={saving} onChange={event => setDay(Number(event.target.value))}>
-                {DAY_LABELS.map((label, index) => <option key={label} value={index + 1}>{dayLabel(index)}</option>)}
-              </select>
+              {showDeadline && (
+                <div className={showWeek ? 'cf-field cf-span-2' : 'cf-field'}>
+                  <label htmlFor="cw-custom-deadline">Hạn nộp riêng <span className="cw-optional">(tùy chọn)</span></label>
+                  <DatePicker id="cw-custom-deadline" withTime value={customDeadlineAt} disabled={saving || contentLocked}
+                    placeholder="Theo hạn mặc định" aria-label="Hạn nộp riêng" onChange={setCustomDeadlineAt} />
+                </div>
+              )}
+              {showDeadline && (
+                <span className="cf-field-hint cf-span-2 cw-deadline-hint">
+                  Để trống: hạn là Chủ nhật 23:59 cùng tuần, hoặc Chủ nhật tuần sau nếu hoạt động rơi vào Thứ 6 – Chủ nhật.
+                </span>
+              )}
+
+              {kind === 'LIVE_SESSION' && (
+                <>
+                  <div className="cf-field">
+                    <label htmlFor="cw-live-time">Giờ bắt đầu</label>
+                    <TimeSelect id="cw-live-time" value={liveStartsAt} invalid={Boolean(errors.liveStartsAt)} disabled={saving} onChange={setLiveStartsAt} />
+                  </div>
+                  <div className="cf-field">
+                    <label htmlFor="cw-live-duration">Thời lượng (phút)</label>
+                    <input id="cw-live-duration" type="number" min={1} max={300} className={`cf-input${errors.liveDuration ? ' cf-input--error' : ''}`} value={liveDuration} disabled={saving}
+                      onChange={event => setLiveDuration(event.target.value ? Number(event.target.value) : '')} />
+                  </div>
+                </>
+              )}
             </div>
 
-            {showDeadline && (
-              <div className={showWeek ? 'cf-field cf-span-2' : 'cf-field'}>
-                <label htmlFor="cw-custom-deadline">Hạn nộp riêng <span className="cw-optional">(tùy chọn)</span></label>
-                <DatePicker id="cw-custom-deadline" withTime value={customDeadlineAt} disabled={saving || contentLocked}
-                  placeholder="Theo hạn mặc định" aria-label="Hạn nộp riêng" onChange={setCustomDeadlineAt} />
-              </div>
-            )}
-            {showDeadline && (
-              <span className="cf-field-hint cf-span-2 cw-deadline-hint">
-                Để trống: hạn là Chủ nhật 23:59 cùng tuần, hoặc Chủ nhật tuần sau nếu hoạt động rơi vào Thứ 6 – Chủ nhật.
-              </span>
-            )}
-
-            {kind === 'LIVE_SESSION' && (
-              <>
-                <div className="cf-field">
-                  <label htmlFor="cw-live-time">Giờ bắt đầu</label>
-                  <TimeSelect id="cw-live-time" value={liveStartsAt} invalid={Boolean(errors.liveStartsAt)} disabled={saving} onChange={setLiveStartsAt} />
-                </div>
-                <div className="cf-field">
-                  <label htmlFor="cw-live-duration">Thời lượng (phút)</label>
-                  <input id="cw-live-duration" type="number" min={1} max={300} className={`cf-input${errors.liveDuration ? ' cf-input--error' : ''}`} value={liveDuration} disabled={saving}
-                    onChange={event => setLiveDuration(event.target.value ? Number(event.target.value) : '')} />
-                </div>
-                <TeacherBusyPlanner courseId={courseId} weekStart={weekStart} day={day} startTime={liveStartsAt} durationMinutes={liveDuration}
-                  editingActivityId={activity?.id} disabled={saving} onPickDay={setDay} onPickStart={setLiveStartsAt} />
-              </>
+            {isLive && (
+              <TeacherBusyPlanner courseId={courseId} teacherName={teacherName} weekStart={weekStart} openDay={openDay} day={day}
+                startTime={liveStartsAt} durationMinutes={liveDuration}
+                editingActivityId={activity?.id} disabled={saving} onPick={(nextDay, time) => { setDay(nextDay); setLiveStartsAt(time) }} />
             )}
 
             <h3 className="cw-section-title cf-span-2">Nội dung</h3>

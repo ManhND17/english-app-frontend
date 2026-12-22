@@ -6,6 +6,8 @@ export interface TooltipProps {
   label: string
   children: ReactNode
   className?: string
+  /** The child is a control with its own name and focus, so the wrapper only listens. */
+  interactive?: boolean
 }
 
 type Position = { top: number; left: number }
@@ -14,7 +16,7 @@ type Position = { top: number; left: number }
  * Hover / focus tooltip drawn in a portal with fixed positioning, so table cells, scroll areas and cards with
  * overflow hidden cannot clip it. Shows above the trigger, centred.
  */
-export default function Tooltip({ label, children, className }: TooltipProps) {
+export default function Tooltip({ label, children, className, interactive = false }: TooltipProps) {
   const [position, setPosition] = useState<Position | null>(null)
 
   const show = useCallback((target: HTMLElement) => {
@@ -27,13 +29,12 @@ export default function Tooltip({ label, children, className }: TooltipProps) {
     <>
       <span
         className={className}
-        role="img"
-        aria-label={label}
-        tabIndex={0}
+        {...(interactive ? {} : { role: 'img', 'aria-label': label, tabIndex: 0 })}
         onMouseEnter={event => show(event.currentTarget)}
         onMouseLeave={hide}
         onFocus={event => show(event.currentTarget)}
         onBlur={hide}
+        onClickCapture={hide}
       >
         {children}
       </span>

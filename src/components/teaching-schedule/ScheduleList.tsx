@@ -1,91 +1,62 @@
+import { ClipboardList } from 'lucide-react'
 import EmptyIllustration from '../common/EmptyIllustration'
 import type { AgendaItem } from '../../services/teacherDashboardInsightsService'
-import { addDays, fromKey, todayKey } from '../../utils/dateRange'
-import {
-  dayKeyOf, endHourOf, hhmm, hourOf, isCancelled, isHappeningNow, isLive, isOver, type CourseTone,
-} from '../../utils/teachingSchedule'
-import { DAY_LABELS } from '../courses/weeklyPlanDisplay'
-import { itemKey } from './WeekCalendar'
+import { addDays, todayKey } from '../../utils/dateRange'
+import { dayKeyOf, isLive, type CourseTone } from '../../utils/teachingSchedule'
+import { dayText, itemKey, statusOf, timeText } from './scheduleLabels'
 
 export interface ScheduleListProps {
   from: string
   items: AgendaItem[]
   tones: Map<number, CourseTone>
-  selectedKey: string | null
+  clashes: Set<number>
   now: Date
-  onSelect: (item: AgendaItem) => void
+  onOpen: (items: AgendaItem[]) => void
 }
 
-function badge(item: AgendaItem, now: Date) {
-  if (!isLive(item)) return { label: 'Hạn nộp', className: 'ts-badge ts-badge--due' }
-  if (isCancelled(item)) return { label: 'Đã hủy', className: 'ts-badge ts-badge--muted' }
-  if (isHappeningNow(item, now)) return { label: 'Đang diễn ra', className: 'ts-badge ts-badge--now' }
-  if (isOver(item, now)) return { label: 'Đã dạy', className: 'ts-badge ts-badge--done' }
-  return { label: 'Sắp diễn ra', className: 'ts-badge ts-badge--up' }
-}
-
-export default function ScheduleList({ from, items, tones, selectedKey, now, onSelect }: Readonly<ScheduleListProps>) {
+export default function ScheduleList({ from, items, tones, clashes, now, onOpen }: Readonly<ScheduleListProps>) {
   const today = todayKey()
-  const dayBuckets = Array.from({ length: 7 }, (_, index) => {
-    const day = addDays(from, index)
-    return {
-      day,
-      dayLabel: DAY_LABELS[index],
-      date: fromKey(day),
-      dayItems: items.filter(item => dayKeyOf(item.at) === day),
-    }
-  }).filter(bucket => bucket.dayItems.length > 0)
-
-  if (dayBuckets.length === 0) {
-    return (
-      <div className="ts-list ts-list--empty">
-        <div className="sm-empty">
-          <EmptyIllustration />
-          <strong>Tuần này chưa có lịch giảng dạy</strong>
-        </div>
-      </div>
-    )
-  }
+  const days = Array.from({ length: 7 }, (_, index) => addDays(from, index))
+    .map(day => {
+      const dayItems = items.filter(item => dayKeyOf(item.at) === day)
+      return { day, lives: dayItems.filter(isLive), deadlines: dayItems.filter(item => !isLive(item)) }
+    })
+    .filter(({ lives, deadlines }) => lives.length + deadlines.length > 0)
 
   return (
     <div className="ts-list">
-      {dayBuckets.map(({ day, dayLabel, date, dayItems }) => (
+      {days.length === 0 && (
+        <div className="ts-empty">
+          <EmptyIllustration />
+          <strong>Tuần này chưa có lịch giảng dạy</strong>
+          <span>Buổi trực tuyến và hạn nộp chỉ hiện khi tuần học đã được xuất bản.</span>
+        </div>
+      )}
+      {days.map(({ day, lives, deadlines }) => (
         <section key={day} className={`ts-list-day${day === today ? ' is-today' : ''}`}>
-          <div className="ts-list-day-head">
-            <h3>
-              {dayLabel}, {String(date.getDate()).padStart(2, '0')}/{String(date.getMonth() + 1).padStart(2, '0')}
-            </h3>
-            {day === today && <span className="ts-today-chip">Hôm nay</span>}
-          </div>
-          <div className="ts-list-rows">
-            {dayItems.map(item => {
-              const tag = badge(item, now)
-              const tone = tones.get(item.courseId) ?? 'brand'
-              const timeRange = isLive(item)
-                ? `${hhmm(hourOf(item.at))} – ${hhmm(endHourOf(item))}`
-                : hhmm(hourOf(item.at))
+          <h3>{day === today ? `Hôm nay, ${dayText(day)}` : dayText(day)}</h3>
+          <div>
+            {lives.map(item => {
+              const status = statusOf(item, now)
               return (
-                <button
-                  key={itemKey(item)}
-                  type="button"
-                  className={`ts-list-row ts-tone--${tone}${selectedKey === itemKey(item) ? ' is-selected' : ''}`}
-                  onClick={() => onSelect(item)}
-                >
-                  <span className="ts-list-time">{timeRange}</span>
+                <button key={itemKey(item)} type="button" className={`ts-list-row ts-tone--${tones.get(item.courseId) ?? 'brand'}`} onClick={() => onOpen([item])}>
+                  <span className="ts-list-time">{timeText(item)}</span>
                   <span className="ts-list-main">
-                    <b>{item.title}</b>
-                    <small>
-                      <i className={`ts-dot ts-tone--${tone}`} aria-hidden="true" />
-                      <span>{item.courseName}</span>
-                      {!isLive(item) && item.total !== null && (
-                        <span>· {item.done ?? 0}/{item.total} đã nộp</span>
-                      )}
-                    </small>
+                    <b>{item.courseName ?? item.title}</b>
+                    {item.courseName && <small>{item.title}</small>}
                   </span>
-                  <span className={tag.className}>{tag.label}</span>
+                  {clashes.has(item.refId)
+                    ? <span className="ts-badge ts-badge--clash">Trùng giờ</span>
+                    : <span className={status.className}>{status.label}</span>}
                 </button>
               )
             })}
+            {deadlines.length > 0 && (
+              <button type="button" className="ts-list-due" onClick={() => onOpen(deadlines)}>
+                <ClipboardList size={14} aria-hidden="true" />
+                {deadlines.length} hạn nộp
+              </button>
+            )}
           </div>
         </section>
       ))}
