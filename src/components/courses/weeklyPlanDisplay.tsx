@@ -32,6 +32,16 @@ export function firstOpenDay(weekStart: string) {
   return index < 0 ? DAY_LABELS.length + 1 : index + 1
 }
 
+export type WeekPhase = 'past' | 'current' | 'upcoming'
+
+export const WEEK_PHASE_LABELS: Record<WeekPhase, string> = { past: 'Đã qua', current: 'Tuần này', upcoming: 'Sắp tới' }
+
+export function weekPhase(weekStart: string): WeekPhase {
+  const today = toKey(new Date())
+  if (toKey(dayDate(weekStart, 7)) < today) return 'past'
+  return toKey(dayDate(weekStart, 1)) <= today ? 'current' : 'upcoming'
+}
+
 export const shortDate = (date: Date) => `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`
 
 /** "Tuần 1: Du lịch" -> "Du lịch"; the week number is shown separately in the badge. */
