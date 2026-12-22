@@ -57,6 +57,14 @@ select:not([multiple]):not([size]):disabled {
   font-size: 14px;
 }
 
+.cf-input.time-select select:not([multiple]):not([size]) {
+  height: 100%;
+  padding: 0 4px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
 .ps-granularity select {
   height: 34px;
   padding: 0 32px 0 11px;
