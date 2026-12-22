@@ -1,4 +1,4 @@
-import { type DragEvent, FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { type DragEvent, FormEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDown, ArrowUp, BarChart3, Calendar, CalendarDays, ChevronDown, Copy, ExternalLink, GripVertical, ListChecks, Map as MapIcon, Pencil, Plus, Send,
   Sparkles, Trash2, Users, Video, X,
@@ -15,7 +15,8 @@ import { SuggestWeekModal } from './SuggestWeekModal'
 import WeekActionButton from './WeekActionButton'
 import WeekProgressTable from './WeekProgressTable'
 import {
-  ACTIVITY_META, DAY_LABELS, dayDate, defaultWeekStart, firstOpenDay, shortDate, stripWeekPrefix, toDateInputKey, weekRangeLabel,
+  ACTIVITY_META, DAY_LABELS, WEEK_PHASE_LABELS, dayDate, defaultWeekStart, firstOpenDay, shortDate, stripWeekPrefix, toDateInputKey,
+  weekPhase, weekRangeLabel,
 } from './weeklyPlanDisplay'
 import { canChangeItem } from '../../lib/currentUser'
 import { courseContentService } from '../../services/courseContentService'
@@ -49,7 +50,7 @@ type DropHint =
 const sortActivities = (activities: CourseWeekActivity[]) =>
   [...activities].sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.sortOrder - b.sortOrder || a.id - b.id)
 
-const isPastWeek = (week: CourseWeek) => firstOpenDay(week.startDate) > DAY_LABELS.length
+const isPastWeek = (week: CourseWeek) => weekPhase(week.startDate) === 'past'
 
 /**
  * Course roadmap accordion matching the learner detail roadmap view, with drag-and-drop reordering across weeks
@@ -62,6 +63,8 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
   const [openWeeks, setOpenWeeks] = useState<Record<number, boolean>>({})
   const [progressWeekIds, setProgressWeekIds] = useState<Record<number, boolean>>({})
   const [progressMap, setProgressMap] = useState<Record<number, CourseWeekProgress>>({})
+  const currentWeekRef = useRef<HTMLLIElement>(null)
+  const scrolledToCurrent = useRef(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -89,14 +92,15 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
         .map(item => ({ week: item.week, activities: sortActivities(item.activities) }))
         .sort((a, b) => a.week.weekNumber - b.week.weekNumber)
       setDetails(list)
+      const defaultOpen = list.find(item => weekPhase(item.week.startDate) === 'current') ?? list[0]
       setOpenWeeks(current => {
         const next: Record<number, boolean> = {}
         const hasAnyOpen = list.some(item => current[item.week.id])
-        list.forEach((item, index) => {
+        list.forEach(item => {
           const id = item.week.id
           if (ensureOpenWeekId !== undefined && id === ensureOpenWeekId) next[id] = true
           else if (id in current) next[id] = current[id]
-          else next[id] = !hasAnyOpen && index === 0
+          else next[id] = !hasAnyOpen && item === defaultOpen
         })
         return next
       })
@@ -108,6 +112,13 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
   }, [courseId])
 
   useEffect(() => { void loadRoadmap() }, [loadRoadmap])
+
+  // Only on the first load: scrolling after every edit would pull the page away from the week being edited.
+  useLayoutEffect(() => {
+    if (scrolledToCurrent.current || details.length === 0) return
+    scrolledToCurrent.current = true
+    currentWeekRef.current?.scrollIntoView({ block: 'start' })
+  }, [details])
 
   useEffect(() => {
     void Promise.allSettled([
@@ -570,6 +581,7 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
             const open = Boolean(openWeeks[week.id])
             const showingProgress = Boolean(progressWeekIds[week.id])
             const canEditWeek = !ended && canChangeItem(role, week.createdBy)
+            const phase = weekPhase(week.startDate)
             const past = isPastWeek(week)
             const canDragWeek = canEditWeek && !busy && details.length > 1
             const titleSuffix = stripWeekPrefix(week.title)
@@ -582,10 +594,13 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
             return (
               <li
                 key={week.id}
+                ref={phase === 'current' ? currentWeekRef : undefined}
+                aria-current={phase === 'current' ? 'date' : undefined}
                 className={[
                   'sd-rm-week',
                   'cw-rm-week',
                   week.status === 'PUBLISHED' ? 'sd-rm--completed' : 'sd-rm--available',
+                  `cw-rm-week--${phase}`,
                   open ? 'sd-rm-week--open' : '',
                   isDraggingWeek ? 'cw-rm-dragging' : '',
                   weekDropBefore ? 'cw-drop--before' : '',
@@ -617,6 +632,7 @@ export default function WeeklyPlanTab({ course, role }: WeeklyPlanTabProps) {
                       <strong title={week.title}>
                         Tuần {week.weekNumber}{titleSuffix ? `: ${titleSuffix}` : ''}
                       </strong>
+                      <span className="cw-rm-phase-badge">{WEEK_PHASE_LABELS[phase]}</span>
                       <span className="sd-rm-week-dates">
                         <CalendarDays size={12} /> {weekRangeLabel(week.startDate)}
                       </span>
