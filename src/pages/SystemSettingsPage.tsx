@@ -1,8 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
-import { Cpu, FlaskConical, History, RefreshCw, SlidersHorizontal } from 'lucide-react'
+import { Cpu, History, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import Button from '../components/common/Button'
 import AlgorithmsPanel from '../components/settings/AlgorithmsPanel'
-import ModelEvaluationPanel from '../components/settings/ModelEvaluationPanel'
 import SectionLayout from '../components/settings/SectionLayout'
 import SettingGroupCard from '../components/settings/SettingGroupCard'
 import SettingHistoryPanel from '../components/settings/SettingHistoryPanel'
@@ -12,18 +11,17 @@ import { leagueService } from '../services/leaderboardService'
 import { systemSettingService } from '../services/systemSettingService'
 import type { AnySystemSetting, LeagueRules, SettingGroup } from '../types'
 
-type Tab = 'formulas' | 'algorithms' | 'evaluation' | 'history'
+type Tab = 'formulas' | 'algorithms' | 'history'
 
 const TABS: Array<{ key: Tab; label: string; icon: ReactNode }> = [
   { key: 'formulas', label: 'Công thức có thể chỉnh', icon: <SlidersHorizontal size={15} aria-hidden="true" /> },
-  { key: 'algorithms', label: 'Thuật toán (chỉ xem)', icon: <Cpu size={15} aria-hidden="true" /> },
-  { key: 'evaluation', label: 'Kiểm chứng mô hình', icon: <FlaskConical size={15} aria-hidden="true" /> },
+  { key: 'algorithms', label: 'Thuật toán', icon: <Cpu size={15} aria-hidden="true" /> },
   { key: 'history', label: 'Lịch sử thay đổi', icon: <History size={15} aria-hidden="true" /> },
 ]
 
 /**
- * Admin only: XP, daily-goal and league formulas an admin may tune, the calibrated algorithms (read only), how well
- * they predict real learners, and the change log.
+ * Admin only: XP, daily-goal and league formulas an admin may tune, the calibrated algorithms (read only),
+ * and the change log.
  */
 export default function SystemSettingsPage() {
   const [tab, setTab] = useState<Tab>('formulas')
@@ -143,7 +141,6 @@ export default function SystemSettingsPage() {
           )
         )}
         {tab === 'algorithms' && <AlgorithmsPanel />}
-        {tab === 'evaluation' && <ModelEvaluationPanel />}
         {tab === 'history' && <SettingHistoryPanel />}
       </section>
     </div>
