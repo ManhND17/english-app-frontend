@@ -2,7 +2,10 @@ import { api, apiBlob } from '../lib/api'
 import type { PageResponse, SyllabusItem, SyllabusItemPayload, SyllabusSummary, TeachingMaterial } from '../types'
 
 export const courseContentService = {
-  listMaterials: (courseId: number) => api<TeachingMaterial[]>(`/courses/${courseId}/materials`),
+  listMaterials: async (courseId: number) => {
+    const materials = await api<TeachingMaterial[]>(`/courses/${courseId}/materials`)
+    return materials.sort((a, b) => b.id - a.id)
+  },
   uploadMaterial: (courseId: number, title: string, file: File) => {
     const data = new FormData()
     data.append('title', title)
