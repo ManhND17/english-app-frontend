@@ -472,7 +472,7 @@ function EditReviewModal({ review, readOnly = false, onClose, onSaved, onPublish
           <div>
             <h2 id="cr-edit-title">Nhận xét học viên: {review.studentName}</h2>
             <small className="cr-modal-subtitle">
-              Khóa học {review.courseName} · {review.periodType === 'WEEK' ? `Tuần ${review.periodIndex}` : review.periodType === 'BLOCK' ? `Khối ${review.periodIndex}` : 'Cuối khóa'}
+              {review.courseName} · {review.periodType === 'WEEK' ? `Tuần ${review.periodIndex}` : review.periodType === 'BLOCK' ? `Khối ${review.periodIndex}` : 'Cuối khóa'}
             </small>
           </div>
           <button type="button" className="cc-modal-close" aria-label="Đóng" disabled={busy} onClick={onClose}>
@@ -480,7 +480,7 @@ function EditReviewModal({ review, readOnly = false, onClose, onSaved, onPublish
           </button>
         </header>
 
-        <div className="cf-modal-body cf-form scroll-area scroll-area--vertical">
+        <div className="cf-modal-body scroll-area scroll-area--vertical">
           <div className="cr-modal-content">
             <MessageComponent type="error" message={error} onClose={() => setError('')} />
 
@@ -508,6 +508,7 @@ function EditReviewModal({ review, readOnly = false, onClose, onSaved, onPublish
                     key={star}
                     type="button"
                     disabled={readOnly}
+                    aria-label={`Đánh giá tổng thể ${star} sao`}
                     className={`cr-star-btn${star <= overallRating ? ' cr-star-btn--active' : ''}`}
                     onClick={() => setOverallRating(star)}
                   >
@@ -533,6 +534,7 @@ function EditReviewModal({ review, readOnly = false, onClose, onSaved, onPublish
                             key={s}
                             type="button"
                             disabled={readOnly}
+                            aria-label={`${SKILL_LABELS[skillKey]} ${s} sao`}
                             className={`cr-skill-star-btn${s <= val ? ' cr-skill-star-btn--active' : ''}`}
                             onClick={() => setSkillRatings(prev => ({ ...prev, [skillKey]: s }))}
                           >
