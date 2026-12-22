@@ -38,9 +38,11 @@ export function SuggestWeekModal({
       .then(res => {
         if (!cancelled && res?.content) {
           setTopics(res.content)
-          if (res.content.length > 0) {
-            setTopicId(res.content[0].id)
-            setTitle(`Tuần ${nextWeekNumber}: ${res.content[0].nameVi || res.content[0].nameEn}`)
+          // A topic needs at least 4 words to be assigned; a newly created one is usually still empty.
+          const first = res.content.find(topic => topic.vocabularyCount >= 4) ?? res.content[0]
+          if (first) {
+            setTopicId(first.id)
+            setTitle(`Tuần ${nextWeekNumber}: ${first.nameVi || first.nameEn}`)
           }
         }
       })
