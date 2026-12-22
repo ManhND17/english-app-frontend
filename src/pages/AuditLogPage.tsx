@@ -230,8 +230,7 @@ export default function AuditLogPage() {
                 <th scope="col" className="al-col-time">Thời gian</th>
                 <th scope="col" className="al-col-actor">Người thực hiện</th>
                 <th scope="col" className="al-col-action">Thao tác</th>
-                <th scope="col" className="al-col-target">Đối tượng</th>
-                <th scope="col">Chi tiết</th>
+                <th scope="col">Đối tượng</th>
                 <th scope="col" className="al-col-view"><span className="al-sr-only">Xem chi tiết</span></th>
               </tr>
             </thead>
@@ -243,13 +242,12 @@ export default function AuditLogPage() {
                     <td><span className="al-skeleton al-skeleton--actor" /></td>
                     <td><span className="al-skeleton al-skeleton--badge" /></td>
                     <td><span className="al-skeleton al-skeleton--target" /></td>
-                    <td><span className="al-skeleton al-skeleton--detail" /></td>
                     <td><span className="al-skeleton al-skeleton--icon" /></td>
                   </tr>
                 ))
               ) : !error && items.length === 0 ? (
                 <tr>
-                  <td colSpan={6}>
+                  <td colSpan={5}>
                     <div className="sm-empty al-empty">
                       <EmptyIllustration />
                       <strong>{hasFilters ? 'Không có thao tác khớp bộ lọc' : 'Chưa có nhật ký quản trị nào'}</strong>
@@ -317,27 +315,13 @@ export default function AuditLogPage() {
                               </button>
                             ) : (
                               <span className="al-target-static">
-                                <span>{target.label}</span>
+                                <span className="al-target-link-text">{target.label}</span>
                                 {target.idText && <span className="al-target-id">{target.idText}</span>}
                                 {target.deleted && <span className="al-deleted-chip">Đã xóa</span>}
                               </span>
                             )}
                           </div>
                         </div>
-                      </td>
-                      <td className="al-detail-cell">
-                        {log.detail ? (
-                          <button
-                            type="button"
-                            className="al-detail-trigger"
-                            title="Nhấn để xem đầy đủ chi tiết"
-                            onClick={() => setSelectedLog(log)}
-                          >
-                            <span className="al-detail-preview">{log.detail}</span>
-                          </button>
-                        ) : (
-                          <span className="al-empty-dash">—</span>
-                        )}
                       </td>
                       <td className="al-view-cell">
                         <Button
