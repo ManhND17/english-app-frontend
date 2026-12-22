@@ -136,11 +136,6 @@ export default function AlgorithmsPanel() {
   const intervalFactor = available.fsrs ? (Math.pow(fsrs.desiredRetention, -2) - 1) / (19 / 81) : 1
   return (
     <SectionLayout items={SECTIONS} active={section} onSelect={key => setSection(key as AlgorithmSection)}>
-      <p className="ss-note">
-        Các tham số này đã được hiệu chỉnh cho thuật toán học thích ứng nên cố ý không cho chỉnh trên giao diện; muốn đổi cần cập nhật cấu hình và triển khai lại.
-        Giá trị hiển thị lấy trực tiếp từ hệ thống đang chạy.
-      </p>
-
       <SectionErrorBoundary key={section}>
       {!available[section] && <OutdatedServer />}
 

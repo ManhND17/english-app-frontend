@@ -39,7 +39,6 @@ export default function SettingGroupCard({ setting, activeLeagueRules, onSaved, 
   }, [group, setting.version, setting.customized])
 
   const dirty = isDirty(group, draft, setting.value)
-  const defaults = toDraft(group, setting.defaultValue)
   const fieldKeys = meta.fields.map(field => field.key)
   const errorOf = (key: string) => errors.find(error => error.field === key)?.message
   const generalErrors = errors.filter(error => !fieldKeys.includes(error.field))
@@ -92,10 +91,12 @@ export default function SettingGroupCard({ setting, activeLeagueRules, onSaved, 
           <h3 id={`ss-${group}-title`}>{meta.title}</h3>
           <p className="ss-muted">{meta.description}</p>
         </div>
-        <span className={`ss-badge${setting.customized ? ' ss-badge--custom' : ''}`}>
-          <i className="ss-badge-dot" aria-hidden="true" />
-          <span>{setting.customized ? 'Đã tùy chỉnh' : 'Mặc định'}</span>
-        </span>
+        {setting.customized && (
+          <span className="ss-badge ss-badge--custom">
+            <i className="ss-badge-dot" aria-hidden="true" />
+            <span>Đã tùy chỉnh</span>
+          </span>
+        )}
       </header>
 
       <Formula formula={meta.formula(draft)} />
@@ -130,12 +131,10 @@ export default function SettingGroupCard({ setting, activeLeagueRules, onSaved, 
                   inputMode={meta.list ? 'text' : 'numeric'}
                   {...(meta.list ? {} : { type: 'number', min: field.min, max: field.max, step: 1 })}
                   aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? `${id}-error` : `${id}-hint`}
+                  aria-describedby={error ? `${id}-error` : undefined}
                   onChange={event => setDraft(current => ({ ...current, [field.key]: event.target.value }))}
                 />
-                {error
-                  ? <span id={`${id}-error`} className="ss-field-error" role="alert">{error}</span>
-                  : <span id={`${id}-hint`} className="cf-hint">Mặc định: {defaults[field.key]}</span>}
+                {error && <span id={`${id}-error`} className="ss-field-error" role="alert">{error}</span>}
               </div>
             )
           })}
@@ -153,14 +152,14 @@ export default function SettingGroupCard({ setting, activeLeagueRules, onSaved, 
         </div>
 
         <footer className="ss-card-footer">
-          <span className="ss-updated-meta">
-            <Clock size={14} aria-hidden="true" />
-            <span>
-              {setting.customized
-                ? `Cập nhật bởi ${setting.updatedByName ?? 'quản trị viên đã xóa'} lúc ${formatDateTime(setting.updatedAt)}`
-                : 'Đang dùng giá trị mặc định của hệ thống.'}
+          {setting.customized && (
+            <span className="ss-updated-meta">
+              <Clock size={14} aria-hidden="true" />
+              <span>
+                {`Cập nhật bởi ${setting.updatedByName ?? 'quản trị viên đã xóa'} lúc ${formatDateTime(setting.updatedAt)}`}
+              </span>
             </span>
-          </span>
+          )}
           <div className="ss-actions">
             <Button
               variant="outline"
