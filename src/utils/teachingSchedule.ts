@@ -1,5 +1,5 @@
 import type { AgendaItem } from '../services/teacherDashboardInsightsService'
-import { fromKey, toKey } from './dateRange'
+import { addDays, fromKey, toKey } from './dateRange'
 
 export const SCHEDULE_START_HOUR = 6
 export const SCHEDULE_END_HOUR = 23
@@ -73,3 +73,68 @@ export function freeStarts(busy: BusySlot[], durationHours: number, limit = 4, g
 
 export const hoursText = (minutes: number) =>
   `${(minutes / 60).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}h`
+
+const dayMonth = (date: Date) => `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`
+
+export const dayMonthOf = (key: string) => dayMonth(fromKey(key))
+
+export const weekRangeText = (monday: string) => {
+  const end = fromKey(addDays(monday, 6))
+  return `${dayMonthOf(monday)} – ${dayMonth(end)}/${end.getFullYear()}`
+}
+
+/** Live sessions whose hours overlap another one that day; cancelled sessions never clash. */
+export function clashingIds(items: AgendaItem[]): Set<number> {
+  const lives = items.filter(item => isLive(item) && !isCancelled(item))
+  const slotOf = (item: AgendaItem): BusySlot => ({ start: hourOf(item.at), end: endHourOf(item) })
+  return new Set(lives
+    .filter(item => lives.some(other => other !== item && dayKeyOf(other.at) === dayKeyOf(item.at) && overlaps(slotOf(item), slotOf(other))))
+    .map(item => item.refId))
+}
+
+const DAY_FIRST_HOUR = 7
+const DAY_LAST_HOUR = 22
+
+/** The whole teaching day, stretched only when a session falls outside it. */
+export const visibleHours = (slots: BusySlot[]) => ({
+  first: Math.max(SCHEDULE_START_HOUR, Math.min(DAY_FIRST_HOUR, ...slots.map(slot => Math.floor(slot.start)))),
+  last: Math.min(SCHEDULE_END_HOUR + 1, Math.max(DAY_LAST_HOUR, ...slots.map(slot => Math.ceil(slot.end)))),
+})
+
+export interface PositionedEvent {
+  item: AgendaItem
+  start: number
+  end: number
+  col: number
+  cols: number
+}
+
+/** Splits overlapping sessions within a single day into side-by-side columns so nothing is hidden underneath. */
+export function layoutDayEvents(dayItems: AgendaItem[]): PositionedEvent[] {
+  const sorted = [...dayItems]
+    .map(item => ({ item, start: hourOf(item.at), end: Math.max(endHourOf(item), hourOf(item.at) + 0.5) }))
+    .sort((a, b) => a.start - b.start || b.end - a.end)
+
+  const placed: PositionedEvent[] = []
+  let cluster: PositionedEvent[] = []
+  let clusterEnd = -1
+
+  const flushCluster = () => {
+    if (cluster.length === 0) return
+    const maxCol = Math.max(...cluster.map(entry => entry.col)) + 1
+    cluster.forEach(entry => { entry.cols = maxCol })
+    placed.push(...cluster)
+    cluster = []
+    clusterEnd = -1
+  }
+
+  for (const entry of sorted) {
+    if (cluster.length > 0 && entry.start >= clusterEnd) flushCluster()
+    let col = 0
+    while (cluster.some(other => other.col === col && other.end > entry.start)) col += 1
+    cluster.push({ ...entry, col, cols: 1 })
+    clusterEnd = Math.max(clusterEnd, entry.end)
+  }
+  flushCluster()
+  return placed
+}
